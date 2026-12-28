@@ -132,3 +132,5 @@ dist
 
 package-lock.json
 .svelte-kit
+.vercel
+.env*

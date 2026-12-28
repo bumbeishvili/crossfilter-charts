@@ -1,0 +1,7 @@
+[
+ { "id": "welcome", "chapter": "Overview", "label": "", "text": "This portal opens in your browser, and every page change goes live in one place." },
+ { "id": "create", "chapter": "Create a page", "label": "New page", "text": "Click New page to start one." },
+ { "id": "fill", "label": "Content", "text": "Give it a title, then set its status to draft while you work." },
+ { "id": "save", "label": "Saved", "text": "Save, and the page is stored with its history." },
+ { "id": "outro", "label": "", "text": "Try it on your own pages." }
+]
