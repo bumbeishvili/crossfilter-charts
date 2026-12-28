@@ -315,6 +315,7 @@ Countries, by their English names or two-letter codes.
 
 - `field`: a category or a list. The country, or a list of countries.
 - `show`: Bubbles for amounts, or filled countries. Use fill for averages. One of `bubbles`, `fill`. By default `'bubbles'`.
+- `hasZoom`: Shows the buttons that zoom, and lets the map be pinched and dragged. By default `true`.
 - Shared: `color`, `sum`, `average`.
 
 ### Flow: `sankey`
@@ -386,7 +387,7 @@ Every chart also takes these:
 | `width` | number | How many of the 12 columns the card takes. By default cards fill each row. |
 | `height` | number | The least height of the chart in pixels. |
 
-Icons: `activity`, `alert`, `apple`, `area`, `bars`, `beef`, `boxes`, `briefcase`, `building`, `calendar`, `candy`, `car`, `cart`, `check`, `clock`, `columns`, `cookie`, `croissant`, `donut`, `drink`, `drop`, `factory`, `film`, `fish`, `flame`, `flow`, `gauge`, `globe`, `grid`, `hash`, `heart`, `home`, `info`, `layout`, `leaf`, `line`, `list`, `map`, `milk`, `money`, `mountain`, `music`, `package`, `palette`, `percent`, `pin`, `pizza`, `plane`, `popcorn`, `range`, `salad`, `save`, `scatter`, `search`, `sparkles`, `star`, `sun`, `swap`, `table`, `tag`, `thermometer`, `trophy`, `truck`, `user`, `users`, `utensils`, `waves`, `wheat`, `wine`, `x`, `zap`.
+Icons: `activity`, `alert`, `apple`, `area`, `bars`, `beef`, `boxes`, `briefcase`, `building`, `calendar`, `candy`, `car`, `cart`, `check`, `clock`, `columns`, `cookie`, `croissant`, `donut`, `drink`, `drop`, `factory`, `film`, `fish`, `flame`, `flow`, `gauge`, `globe`, `grid`, `hash`, `heart`, `home`, `info`, `layout`, `leaf`, `line`, `list`, `map`, `milk`, `minus`, `money`, `mountain`, `music`, `package`, `palette`, `percent`, `pin`, `pizza`, `plane`, `plus`, `popcorn`, `range`, `salad`, `save`, `scatter`, `search`, `sparkles`, `star`, `sun`, `swap`, `table`, `tag`, `thermometer`, `trophy`, `truck`, `user`, `users`, `utensils`, `waves`, `wheat`, `wine`, `x`, `zap`.
 
 ## Themes
 

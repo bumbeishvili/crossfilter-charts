@@ -42,6 +42,7 @@ export type IconName =
 	| 'list'
 	| 'map'
 	| 'milk'
+	| 'minus'
 	| 'money'
 	| 'mountain'
 	| 'music'
@@ -51,6 +52,7 @@ export type IconName =
 	| 'pin'
 	| 'pizza'
 	| 'plane'
+	| 'plus'
 	| 'popcorn'
 	| 'range'
 	| 'salad'
@@ -379,6 +381,8 @@ export interface MapChart extends CardOptions {
 	field: string;
 	/** Bubbles for amounts, or filled countries. Use fill for averages. */
 	show?: 'bubbles' | 'fill';
+	/** Shows the buttons that zoom, and lets the map be pinched and dragged. */
+	hasZoom?: boolean;
 	/** The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart. */
 	color?: string | null;
 	/** Adds up this number field instead of counting rows. */

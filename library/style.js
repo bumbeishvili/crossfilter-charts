@@ -23,6 +23,12 @@ const CSS = `
 .cfc-dot { flex: none; align-self: center; width: 9px; height: 9px; border-radius: 50%; }
 .cfc-search { box-sizing: border-box; position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 34px; padding: 0 12px; font: inherit; font-size: 13px; color: var(--cfc-ink); background: var(--cfc-raised); border: 1px solid transparent; border-radius: var(--cfc-small-radius); }
 .cfc-search::placeholder { color: var(--cfc-muted); opacity: 1; }
+.cfc-chart .cfc-zoom { position: absolute; z-index: 1; bottom: 0; left: 0; display: flex; overflow: hidden; color: var(--cfc-ink); background: var(--cfc-panel); border: 1px solid var(--cfc-frame); border-radius: var(--cfc-small-radius); }
+.cfc-chart .cfc-zoom button { display: grid; place-items: center; min-width: 32px; height: 32px; margin: 0; padding: 0 8px; font: inherit; font-size: 12.5px; color: inherit; background: none; border: 0; cursor: pointer; }
+.cfc-chart .cfc-zoom button + button { border-left: 1px solid var(--cfc-line); }
+.cfc-chart .cfc-zoom button:hover:enabled { background: var(--cfc-raised); }
+.cfc-chart .cfc-zoom button:disabled { color: var(--cfc-muted); opacity: 0.5; cursor: default; }
+.cfc-chart .cfc-zoom button:focus-visible { outline-offset: -3px; }
 
 .cfc-board { container-type: inline-size; box-sizing: border-box; min-height: 100%; background: var(--cfc-page); color: var(--cfc-ink); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 .cfc-board *, .cfc-board *::before { box-sizing: border-box; }

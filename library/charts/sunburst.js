@@ -125,6 +125,10 @@ export class Sunburst extends TreeChart {
 		this.showLast(texts);
 	}
 
+	keepClear() {
+		return this.getState().chart.selectAll('.share-icon, .share, .share-name').nodes();
+	}
+
 	drawMiddle(layer, d, total, radius) {
 		const size = Math.min(34, radius * 0.5);
 		const center = (texts) =>

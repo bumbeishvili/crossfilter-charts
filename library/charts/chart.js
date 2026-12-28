@@ -11,8 +11,11 @@ const ENTER_MS = 800;
 const WAVE_MS = 500;
 const SEEN = 0.25; // the part of a chart that has to be in view before it enters
 const EARLY = '300px'; // a chart starts to count when it is this far from the view
-const PRESS_REACH = 4; // a pointer that moved less than this pressed, and did not drag
+export const PRESS_REACH = 4; // a pointer that moved less than this pressed, and did not drag
 const TIP_WIDTH = 230;
+const TIP_BELOW = 18; // the pointer itself takes some room
+const TIP_ABOVE = 10;
+const TIP_GAP = 6; // between a tip and the words it must not cover
 const FADED = 0.25; // marks that the filter leaves out
 const MOST_COLORS = 8;
 const MOST_ORDERED_COLORS = 24;
@@ -498,15 +501,11 @@ export class Chart {
 	}
 
 	showTip(event, d) {
-		const { d3Container, svgWidth } = this.getState();
+		const { d3Container } = this.getState();
 		if (!d) return d3Container.selectAll('.cfc-tip').remove();
 		const { title, value, rows = [], note } = this.tipOf(d);
 		const [x, y] = d3.pointer(event, d3Container.node());
-		const tip = d3Container
-			._add('div.cfc-tip')
-			.style('width', `${TIP_WIDTH}px`)
-			.style('left', `${Math.max(0, Math.min(x + 14, svgWidth - TIP_WIDTH))}px`)
-			.style('top', `${y + 18}px`);
+		const tip = d3Container._add('div.cfc-tip').style('width', `${TIP_WIDTH}px`);
 		const head = tip._add('div.cfc-tip-head');
 		head._add('span.cfc-tip-title').text(title);
 		head._add('span.cfc-tip-value').text(value ?? '');
@@ -520,7 +519,32 @@ export class Chart {
 		lines._add('span.cfc-tip-name', (row) => [row]).text((row) => row.name);
 		lines._add('span.cfc-tip-number', (row) => [row]).text((row) => row.value);
 		tip._add('div.cfc-tip-note', note ? [note] : []).text(note);
-		return tip;
+		return this.placeTip(tip, x, y);
+	}
+
+	/** The elements that a tip must not cover, such as the words in the middle of a ring. */
+	keepClear() {
+		return [];
+	}
+
+	/** Puts a tip below the pointer. If it would cover something there, it goes just below or above that. */
+	placeTip(tip, x, y) {
+		const { d3Container, svgWidth } = this.getState();
+		const frame = d3Container.node().getBoundingClientRect();
+		const height = tip.node().offsetHeight;
+		const left = Math.max(0, Math.min(x + 14, svgWidth - TIP_WIDTH));
+		const inTheWay = this.keepClear()
+			.map((element) => element.getBoundingClientRect())
+			.filter((box) => box.right > frame.left + left && box.left < frame.left + left + TIP_WIDTH);
+		const highest = d3.min(inTheWay, (box) => box.top) - frame.top - TIP_GAP;
+		const lowest = d3.max(inTheWay, (box) => box.bottom) - frame.top + TIP_GAP;
+		const usual = y + TIP_BELOW;
+		const below = Math.max(usual, lowest);
+		const above = Math.min(y - TIP_ABOVE, highest) - height;
+		const isCovering = inTheWay.length > 0 && usual < lowest && usual + height > highest;
+		const isAboveBetter = y - (above + height) < below - y && frame.top + above > 0;
+		const top = isCovering ? (isAboveBetter ? above : below) : usual;
+		return tip.style('left', `${left}px`).style('top', `${top}px`);
 	}
 
 	// ---- dragging ----

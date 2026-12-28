@@ -341,11 +341,16 @@ export const CHART_TYPES = {
 				default: 'bubbles',
 				values: ['bubbles', 'fill'],
 				about: 'Bubbles for amounts, or filled countries. Use fill for averages.'
+			},
+			hasZoom: {
+				type: 'boolean',
+				default: true,
+				about: 'Shows the buttons that zoom, and lets the map be pinched and dragged.'
 			}
 		},
 		heading: '{field}',
 		about:
-			'A larger bubble has more {rows}. Press a country to filter by it. You can press more than one.',
+			'A larger bubble has more {rows}. Press a country to filter by it. You can press more than one. Zoom with + and −, two fingers, or Ctrl or ⌘ and the wheel, then drag the map.',
 		example: { type: 'map', field: 'countries' }
 	},
 	sankey: {
