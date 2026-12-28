@@ -1,6 +1,9 @@
 const PREFIX = 4; // letters
 
-/** Sorts row numbers by unsigned 32-bit keys: four counting passes, so a million rows take milliseconds. */
+/**
+ * Sorts row numbers by unsigned 32-bit keys: a radix sort with four passes, which takes milliseconds for a
+ * million rows.
+ */
 function radixSort(keys) {
 	const count = keys.length;
 	let rows = Uint32Array.from({ length: count }, (_, i) => i);
@@ -15,7 +18,7 @@ function radixSort(keys) {
 	return rows;
 }
 
-/** Numbers as keys that sort the same way. Missing ones get the largest key, so that they come last. */
+/** Converts numbers to keys with the same order. Missing values get the largest key, so that they come last. */
 function keysOfNumbers(values) {
 	const floats = Float32Array.from(values);
 	const bits = new Uint32Array(floats.buffer);
@@ -28,7 +31,7 @@ function keysOfNumbers(values) {
 	return bits;
 }
 
-/** Puts rows right whose keys were equal although their values were not. Almost all are in place already. */
+/** Sorts rows that have the same key but different values. Almost all of them are already in order. */
 function settle(rows, values) {
 	for (let place = 1; place < rows.length; place++) {
 		const row = rows[place];
@@ -39,7 +42,7 @@ function settle(rows, values) {
 	return rows;
 }
 
-/** Texts by their first letters, then each run with the same first letters by the whole text. */
+/** Sorts text by its first letters, and then rows with the same first letters by the whole text. */
 function sortTexts(count, get) {
 	const lower = Array.from({ length: count }, (_, i) => get(i)?.trim().toLowerCase() || null);
 	const keys = new Uint32Array(count);
@@ -65,7 +68,7 @@ function sortTexts(count, get) {
 	return rows;
 }
 
-/** All row numbers in the order of a field, the smallest first and the missing ones last. */
+/** All row numbers sorted by a field, smallest first and missing values last. */
 export function orderBy(field, count) {
 	if (field.values) return settle(radixSort(keysOfNumbers(field.values)), field.values);
 	if (field.type === 'text') return sortTexts(count, field.get);

@@ -88,7 +88,7 @@ test('mistakes in a config are named with what was probably meant', () => {
 		[{ charts: [{ type: 'donuts' }] }, /charts\[0\]\.type.*"donut"/],
 		[{ charts: [{ type: 'donut' }] }, /a donut needs "field": a category/],
 		[{ charts: [{ type: 'donut', field: 'grad' }] }, /not a field.*"grade"/],
-		[{ charts: [{ type: 'histogram', field: 'brand' }] }, /a category without an order/],
+		[{ charts: [{ type: 'histogram', field: 'brand' }] }, /a category with no order/],
 		[
 			{ charts: [{ type: 'bars', field: 'brand', colour: 'grade' }] },
 			/no setting "colour".*"color"/
@@ -96,7 +96,7 @@ test('mistakes in a config are named with what was probably meant', () => {
 		[{ charts: [{ type: 'number', show: 'median' }] }, /needs "field"/],
 		[{ charts: [{ type: 'stream', field: 'added' }] }, /needs "color"/],
 		[{ charts: [{ type: 'map', field: 'brand' }] }, /countries/],
-		[{ charts: [{ type: 'bars', field: 'brand', sum: 'kcal', average: 'fat' }] }, /Choose one/],
+		[{ charts: [{ type: 'bars', field: 'brand', sum: 'kcal', average: 'fat' }] }, /Use only one/],
 		[{ charts: [{ type: 'table', sort: '-prise' }] }, /sort/],
 		[{ filters: { grad: ['A'] } }, /filters\.grad.*"grade"/]
 	];

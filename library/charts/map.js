@@ -3,19 +3,19 @@ import { allCountries, placeOf } from '../geo/places.js';
 import { iconOf } from '../icons.js';
 import { Chart, isStill, PRESS_REACH } from './chart.js';
 
-const LARGEST = 0.07; // the largest bubble's radius, as a part of the map's width
+const LARGEST = 0.07; // the radius of the largest bubble, as a share of the map width
 const SMALLEST = 2.5;
 const FINGER = 9;
 const PALEST = 0.1;
-const SHAPE = 0.5; // the height of the map, as a part of its width
-const CLOSEST = 8; // how many times the map can be enlarged
+const SHAPE = 0.5; // the height of the map, as a share of its width
+const CLOSEST = 8; // the maximum zoom factor
 const ZOOM_STEP = 2;
 const ZOOM_MS = 350;
 const ZOOM_ICON = 16;
 
 /**
- * The countries of the world, with a bubble for each value, or filled: `show: 'fill'`. Zooming spreads
- * the bubbles and keeps their size, so that small countries come out from under large ones.
+ * A world map with a bubble for each country, or with filled countries: `show: 'fill'`. Zooming spreads
+ * the bubbles without enlarging them, so that small countries are no longer hidden by large ones.
  */
 export class WorldMap extends Chart {
 	constructor(ownAttrs) {
@@ -114,7 +114,7 @@ export class WorldMap extends Chart {
 			._add('circle.hit-area', (d) => [d])
 			.attr('r', (d) => d.reach)
 			.attr('fill', 'transparent');
-		// A bubble that would be too small to see is one dot, in the colour that most of its rows have.
+		// A very small bubble is drawn as one dot, in the most common color of its rows.
 		const isDot = (d) => radius(d.value) < SMALLEST;
 		const ringsOf = (d) => {
 			const { color } = d3.greatest(d.parts, ({ from, to }) => to - from);
@@ -147,7 +147,7 @@ export class WorldMap extends Chart {
 		this.setState({ zoomer, projection, middle: [chartWidth / 2, chartHeight / 2] });
 		svg.call(zoomer).on(
 			'wheel.page',
-			(event) => hasZoomKey(event) && event.preventDefault(), // or the page would zoom at the ends
+			(event) => hasZoomKey(event) && event.preventDefault(), // or the page would zoom at the minimum and maximum
 			{ passive: false }
 		);
 		const hasNewSize = oldMiddle && String(oldMiddle) !== String(this.getState().middle);
@@ -155,7 +155,7 @@ export class WorldMap extends Chart {
 		else this.placeMap(d3.zoomTransform(svg.node()));
 	}
 
-	/** One zoom for the life of the chart, so that a redraw does not end a drag. */
+	/** Created once for each chart, so that a redraw doesn't end a drag. */
 	makeZoomer() {
 		return d3
 			.zoom()
@@ -165,7 +165,7 @@ export class WorldMap extends Chart {
 			.filter((event) => {
 				const isWhole = this.zoomedTo().k === 1;
 				const isOnMark = event.target.closest('[role=button]');
-				// The wheel and one finger scroll the page, and the whole map has nowhere to be dragged.
+				// The wheel and one finger scroll the page. The map can only be dragged when it is zoomed in.
 				if (event.type === 'wheel') return hasZoomKey(event);
 				if (event.type === 'dblclick' || event.type === 'touchend') return !isOnMark;
 				if (event.touches) return !isWhole || event.touches.length > 1;
@@ -178,7 +178,7 @@ export class WorldMap extends Chart {
 			});
 	}
 
-	/** Moves everything on the map to where the zoom puts it. */
+	/** Applies the current zoom to everything on the map. */
 	placeMap(transform) {
 		const { svg, chart, chartWidth, chartHeight } = this.getState();
 		const isWhole = transform.k === 1;
@@ -188,7 +188,7 @@ export class WorldMap extends Chart {
 			.style('touch-action', isWhole ? 'pan-x pan-y' : 'none');
 		chart.selectAll('.land-layer, .fill-layer').attr('transform', transform);
 		chart.selectAll('.bubble').attr('transform', (d) => `translate(${transform.apply(d.at)})`);
-		// The keys must not reach a mark that is out of the view.
+		// Marks outside the visible area can't get keyboard focus.
 		chart.selectAll('.bubble, .country').style('visibility', ({ box, reach }) => {
 			const [[left, top], [right, bottom]] = box.map((corner) => transform.apply(corner));
 			const isInView =
@@ -226,17 +226,17 @@ export class WorldMap extends Chart {
 		box
 			._add('button.zoom-all', k > 1 ? [k] : [])
 			.attr('type', 'button')
-			.text('Whole map')
+			.text('Reset zoom')
 			.on('click', () => this.zoomTo(d3.zoomIdentity));
 	}
 
-	/** Where the zoom is, or where a press on a button is taking it, so that quick presses add up. */
+	/** The current zoom, or the target of a running zoom animation, so that quick clicks add up. */
 	zoomedTo() {
 		const { svg, zoomGoal } = this.getState();
 		return zoomGoal ?? d3.zoomTransform(svg.node());
 	}
 
-	/** The middle of the whole map is an ocean, so the first step goes to the largest amount. */
+	/** The center of the map is ocean, so the first zoom step goes to the country with the largest value. */
 	zoomIn() {
 		const { data, field, projection } = this.getState();
 		const picks = this.picksOf(field);
@@ -252,7 +252,7 @@ export class WorldMap extends Chart {
 		this.zoomTo(this.zoomAround(zoomed.invert(this.getState().middle), k));
 	}
 
-	/** The zoom that has a point of the map in the middle, or as near to it as the map's edges allow. */
+	/** The zoom that centers a point, as far as the edges of the map allow. */
 	zoomAround([x, y], k) {
 		const { zoomer, middle } = this.getState();
 		const zoom = d3.zoomIdentity.translate(middle[0] - k * x, middle[1] - k * y).scale(k);
@@ -266,7 +266,7 @@ export class WorldMap extends Chart {
 		(isMoving ? svg.transition().duration(ZOOM_MS) : svg).call(zoomer.transform, zoom);
 	}
 
-	/** After a change of size, the same place is in the middle as before. */
+	/** Keeps the same point in the center when the size changes. */
 	keepPlace(oldProjection, oldMiddle) {
 		const { projection } = this.getState();
 		const zoomed = this.zoomedTo();

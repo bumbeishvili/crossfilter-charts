@@ -12,14 +12,14 @@ const WORDS = {
 	max: 'highest'
 };
 
-/** One large figure, over a bar that divides the rows by colour. */
+/** One large number, above a bar that splits the rows by color. */
 export class Figure extends Chart {
 	constructor(ownAttrs) {
 		super({ field: null, show: 'count', height: 96, marginTop: 0, marginBottom: 0, ...ownAttrs });
 	}
 
 	openViews() {
-		// The bar shows all colours, also while one of them is picked.
+		// The bar shows all colors, even if one of them is selected.
 		const color = this.colorField();
 		return color ? [this.openView([color], { split: null })] : [];
 	}
@@ -67,7 +67,7 @@ export class Figure extends Chart {
 			show === 'count'
 				? `${formatShare(store.passing / store.count)} of ${formatCount(store.count)} ${rowsName}`
 				: `${WORDS[show]} ${this.fieldOf(field).label.toLowerCase()}`;
-		// The figure and its bar grow with the card, and stand in the middle of its height.
+		// The number and the bar scale with the card and are centered vertically.
 		const size = Math.min(LARGEST, chartWidth / 6, chartHeight * 0.46);
 		const thickness = Math.min(THICKEST, Math.max(THINNEST, chartHeight * 0.1));
 		const block = size + (figure.parts.length ? CAPTION_HEIGHT + thickness : CAPTION_HEIGHT);

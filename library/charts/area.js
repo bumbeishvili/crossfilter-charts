@@ -4,7 +4,7 @@ import { RangeChart } from './range-chart.js';
 
 const LABEL_SIZE = 12;
 
-/** The items of a chart with layers over the bins. `share` makes every bin 100%. */
+/** The items of a chart with stacked layers. `share` scales every bin to 100%. */
 class LayerChart extends RangeChart {
 	constructor(ownAttrs) {
 		super({ share: false, ...ownAttrs });
@@ -38,13 +38,13 @@ class LayerChart extends RangeChart {
 		return this.getState().share ? { ...tip, value: super.formatValue(d.total) } : tip;
 	}
 
-	/** Each count sits in the middle of its bin. The first and the last also reach the chart's edges. */
+	/** Each count is drawn at the center of its bin. The first and last also extend to the edges of the chart. */
 	places() {
 		const { data, along } = this.getState();
 		return [0, ...data.map((d) => d.id + 0.5), data.length].map(along);
 	}
 
-	/** One layer for each colour: its low and high edge in every bin. */
+	/** One layer for each color, with its lower and upper edge in every bin. */
 	layers() {
 		const { data } = this.getState();
 		const bins = [data[0], ...data, data.at(-1)];
@@ -57,7 +57,7 @@ class LayerChart extends RangeChart {
 	}
 
 	/**
-	 * Moves the paths of layers by their pixels: [x, low, high] for each edge. Moving the values would
+	 * Animates layers by their pixel positions: [x, low, high] for each edge. Animating the values would
 	 * draw the old ones on the new scale, far outside the chart.
 	 */
 	drawLayers(paths, shape, pixelsOf = (edge) => edge.map(this.getState().across)) {
@@ -72,7 +72,7 @@ const highOf = ([, , high]) => high;
 const layerShape = d3.area(xOf, lowOf, highOf).curve(d3.curveMonotoneX);
 const edgeShape = d3.line(xOf, highOf).curve(d3.curveMonotoneX);
 
-/** A line for all rows, over areas that divide them by colour. */
+/** A line for all rows, above areas stacked by color. */
 export class Area extends LayerChart {
 	drawMarks() {
 		const { chart, share, color } = this.getState();
@@ -92,13 +92,13 @@ export class Area extends LayerChart {
 	}
 }
 
-/** Layers around a middle line, thicker where there are more rows. */
+/** Layers around a center line, thicker where there are more rows. */
 export class Stream extends LayerChart {
 	constructor(ownAttrs) {
 		super({ hasLevels: false, ...ownAttrs });
 	}
 
-	/** Moves the layers of each bin so that they flow around the middle, which bends them the least. */
+	/** Centers the layers of each bin around one line. */
 	read() {
 		const items = super.read();
 		const keys = items[0].parts.map((part, i) => i);
@@ -138,7 +138,7 @@ export class Stream extends LayerChart {
 			.attr('stroke-width', 0.8);
 		this.drawLayers(areas, layerShape);
 
-		// Each layer has its name where the name has the most room, if it fits into the layer at all.
+		// Each name is placed at the widest part of its layer, if it fits.
 		const labels = layers.flatMap(({ id, name, edges }) => {
 			if (!name) return [];
 			const half = this.widthOf(name, LABEL_SIZE, 600) / 2 + 4;
@@ -165,7 +165,7 @@ export class Stream extends LayerChart {
 	}
 }
 
-/** One line for each colour. `share` shows what part of each bin has it. */
+/** One line for each color. `share` shows it as a share of each bin. */
 export class Lines extends LayerChart {
 	extent() {
 		const { data } = this.getState();
@@ -188,7 +188,7 @@ export class Lines extends LayerChart {
 			.attr('stroke-linejoin', 'round');
 		this.drawLayers(lines, edgeShape, ([low, high]) => [across(0), across(high - low)]);
 
-		// The names stand at the end of the lines that have any rows, moved apart where they would touch.
+		// Lines with rows have their name at the end. Names that would overlap are moved apart.
 		const labels = spread(
 			layers
 				.filter(({ name, edges }) => name && edges.some(([low, high]) => high > low))
@@ -224,7 +224,7 @@ export class Lines extends LayerChart {
 	}
 }
 
-/** Moves labels apart until none touches the next: first down, then up again from the lowest place. */
+/** Moves labels apart until none overlap: first down, then up again from the bottom. */
 function spread(labels, gap, lowest) {
 	const down = d3
 		.sort(labels, (d) => d.y)

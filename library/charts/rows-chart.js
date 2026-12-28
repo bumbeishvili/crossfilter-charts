@@ -6,8 +6,8 @@ const LABEL_SIZE = 12.5;
 const MOST_LABEL_WIDTH = 0.34; // of the chart
 
 /**
- * One row for each value of the category `y`, over the bins of `x`. The brush picks a range of `x`, and
- * the names on the left pick values of `y`. A chart extends it with `drawRow()` marks.
+ * One row for each value of the category `y`, along the bins of `x`. The brush selects a range of `x`, and
+ * the names on the left select values of `y`. Subclasses implement `drawRow()`.
  */
 export class RowsChart extends RangeChart {
 	constructor(ownAttrs) {
@@ -18,7 +18,7 @@ export class RowsChart extends RangeChart {
 		return this.fieldOf(this.getState().x);
 	}
 
-	/** The field that counts along the rows. It can have finer bins than the field that is filtered. */
+	/** The field used for counting. Its bins can be finer than the bins used for filtering. */
 	countedField() {
 		return this.rangeField();
 	}

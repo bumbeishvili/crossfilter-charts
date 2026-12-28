@@ -3,8 +3,8 @@ import { iconOf } from '../icons.js';
 const SVG = 'http://www.w3.org/2000/svg';
 
 /**
- * Makes an element: `make('button.cfc-chip', { onclick, title: 'x' }, 'text', child)`. A child that is
- * null or false is left out.
+ * Creates an element: `make('button.cfc-chip', { onclick, title: 'x' }, 'text', child)`. Children that are
+ * null or false are skipped.
  */
 export function make(tagAndClass, attributes = {}, ...children) {
 	const [tag, ...classes] = tagAndClass.split('.');

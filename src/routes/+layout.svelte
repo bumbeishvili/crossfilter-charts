@@ -33,9 +33,9 @@
 <main class="mx-auto max-w-[1500px]">{@render children()}</main>
 
 <footer class="mx-auto max-w-[1500px] px-4 pt-6 pb-10 text-sm text-muted sm:px-6">
-	Contains data from <a class="underline" href="https://openfoodfacts.org">Open Food Facts</a>,
-	available under the
+	The food data comes from
+	<a class="underline" href="https://openfoodfacts.org">Open Food Facts</a>, under the
 	<a class="underline" href="https://opendatacommons.org/licenses/odbl/1-0/">
 		Open Database License
-	</a>. People add it by hand, so single values can be wrong.
+	</a>. Volunteers enter it by hand, so some values are wrong.
 </footer>

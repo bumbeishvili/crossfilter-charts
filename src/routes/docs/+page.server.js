@@ -23,7 +23,7 @@ export function load() {
 				const cells = (row, tag) =>
 					row.map(({ tokens }) => `<${tag}>${this.parser.parseInline(tokens)}</${tag}>`).join('');
 				const rows = token.rows.map((row) => `<tr>${cells(row, 'td')}</tr>`).join('');
-				return `<div class="table"><table><thead><tr>${cells(token.header, 'th')}</tr></thead><tbody>${rows}</tbody></table></div>\n`;
+				return `<div class="wide"><table><thead><tr>${cells(token.header, 'th')}</tr></thead><tbody>${rows}</tbody></table></div>\n`;
 			}
 		}
 	});

@@ -2,14 +2,14 @@ import * as d3 from 'd3';
 import { ticksOf, withRoom } from './axis.js';
 import { Chart } from './chart.js';
 
-const LEVELS = 3; // lines across the chart that tell the scale
+const LEVELS = 3; // number of horizontal grid lines
 const LABEL_SIZE = 11.5;
-const BEYOND = 12; // pixels that a level moves past the edge while it comes or goes
+const BEYOND = 12; // pixels that a grid line moves past the edge when it enters or leaves
 
 /**
- * Bins in order, with a brush. Drag to pick a range, press a bin to pick it alone, press the picked
- * range to clear it, drag it to move it. On a touch screen a second press stretches the range, and
- * dragging scrolls the page. A chart extends it with `drawMarks()`.
+ * Ordered bins with a brush. Drag to select a range, click a bin to select it, click the selection
+ * to clear it, or drag it to move it. On a touch screen, a second tap extends the range and
+ * dragging scrolls the page. Subclasses implement `drawMarks()`.
  */
 export class RangeChart extends Chart {
 	constructor(ownAttrs) {
@@ -50,7 +50,7 @@ export class RangeChart extends Chart {
 		const label = (level) => this.formatLevel(level);
 		const labelWidth = d3.max(levels, (level) => this.widthOf(label(level), LABEL_SIZE)) ?? -8;
 		if (hasLevels) {
-			// The room for the labels stays when they get shorter, or every filter would push the marks aside.
+			// Keep the space for the labels when they get shorter. Otherwise every filter would move the marks.
 			const { isInstant, marginLeft } = this.getState();
 			const needed = Math.ceil(labelWidth + 8);
 			this.setState({ marginLeft: isInstant ? needed : Math.max(needed, marginLeft) });
@@ -60,7 +60,7 @@ export class RangeChart extends Chart {
 		const { chartWidth, chartHeight, across: lastAcross } = this.getState();
 		this.setState({
 			lastAcross,
-			// A drag can begin a fraction of a pixel outside, where there are no bins.
+			// A drag can start a fraction of a pixel outside the bins.
 			along: d3
 				.scaleLinear()
 				.domain([0, this.rangeField().size])
@@ -87,7 +87,7 @@ export class RangeChart extends Chart {
 			const y = Math.max(-BEYOND, Math.min(chartHeight + BEYOND, scale(d.level)));
 			return `translate(0,${y})`;
 		};
-		// The lines keep their values and move with the scale, also those that come and those that go.
+		// Every line keeps its value and moves with the scale, including lines that enter or leave.
 		const groups = this.marks(
 			chart._add('g.level-layer'),
 			'g.level',
@@ -151,7 +151,7 @@ export class RangeChart extends Chart {
 		return { x: along(from), y: 0, width: along(to) - along(from), height: chartHeight };
 	}
 
-	/** The picked range: [first bin, bin after the last], or null. */
+	/** The selected range: [first bin, bin after the last], or null. */
 	pickedRange() {
 		const { store } = this.getState();
 		const { name, size } = this.rangeField();
@@ -161,7 +161,7 @@ export class RangeChart extends Chart {
 		return picks.length ? [d3.min(picks), d3.max(picks) + 1] : null;
 	}
 
-	/** Dims the bins that the filter leaves out. */
+	/** Fades the bins outside the filter. */
 	drawShade() {
 		const { chart, store } = this.getState();
 		const { name, size } = this.rangeField();
@@ -198,7 +198,7 @@ export class RangeChart extends Chart {
 			Object.entries(box).map(([name, value]) => hover.attr(name, value));
 			this.showTip(event, bin === null ? null : this.itemAt(event, bin));
 			if (bin === null || this.getState().brushing) return;
-			// The cross says that a drag starts here; on a mark the hand says that a press picks it.
+			// A crosshair cursor means that dragging selects a range. A pointer means that the mark can be clicked.
 			group
 				.selectAll('.overlay')
 				.attr('cursor', this.isOnMark(event, bin) ? 'pointer' : 'crosshair');
@@ -220,14 +220,14 @@ export class RangeChart extends Chart {
 			.attr('role', 'group')
 			.attr(
 				'aria-label',
-				`${title}: arrow keys pick a bar, with Shift they stretch the range, Escape clears`
+				`${title}. Use the arrow keys to select a bar, Shift and the arrow keys to extend the selection, and Escape to clear it.`
 			)
 			.on('mousemove', (event) => showHover(event, this.binAt(event)))
 			.on('mouseleave', (event) => showHover(event, null))
 			.on('pointerdown', (event) => this.setState({ isTouch: event.pointerType === 'touch' }))
 			.on('keydown', (event) => this.moveByKey(event));
 
-		// A redraw during a drag must leave the brush to the pointer.
+		// Don't move the brush during a drag, because the pointer controls it.
 		if (this.getState().brushing) return;
 		const range = this.pickedRange();
 		group.call(brush);
@@ -270,7 +270,7 @@ export class RangeChart extends Chart {
 		this.setState({ lastRange: null });
 		const range = this.pickedRange();
 		if (!isPress) return this.pick(lastRange ?? range);
-		// Where the press is counts, not what it hits: a finger easily hits the edge of the range.
+		// Use the position of the click instead of its target, because a finger easily hits the edge of the range.
 		if (range && bin >= range[0] && bin < range[1]) return this.pick(null);
 		return this.pick(
 			range && isTouch ? [Math.min(range[0], bin), Math.max(range[1], bin + 1)] : [bin, bin + 1]
@@ -295,7 +295,7 @@ export class RangeChart extends Chart {
 	}
 }
 
-/** Colours the box of a brush. `selectAll` matters: `select` would replace the data d3 moves the box by. */
+/** Colors the box of a brush. `selectAll` matters: `select` would replace the data d3 moves the box by. */
 export const styleBrush = (group) =>
 	group
 		.selectAll('.selection')

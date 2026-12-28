@@ -6,9 +6,9 @@ import { Store } from './store.js';
 import { nearest } from './nearest.js';
 import { FIELD_OPTIONS } from './options.js';
 
-const HEAD = 200; // rows whose keys are read to learn the names of the columns
+const HEAD = 200; // the number of rows to check for column names
 
-/** Reads a table of text into columns, without an object for every row. */
+/** Parses CSV or TSV into columns, without creating an object for every row. */
 function columnsOfText(text, separator) {
 	let names = [];
 	let columns = [];
@@ -26,11 +26,13 @@ const columnsOfRows = (rows) => {
 	return Object.fromEntries(names.map((name) => [name, rows.map((row) => row[name])]));
 };
 
-/** Downloads a file and tells how much of it has arrived. */
+/** Downloads a file and reports the progress. */
 async function download(url, onProgress) {
 	const response = await fetch(url);
 	if (!response.ok)
-		throw new Error(`The data file ${url} did not load: ${response.status} ${response.statusText}`);
+		throw new Error(
+			`crossfilter-charts: could not load ${url} (${response.status} ${response.statusText}).`
+		);
 	const total = +response.headers.get('content-length');
 	if (!total || !onProgress) return new Uint8Array(await response.arrayBuffer());
 	const chunks = [];
@@ -49,7 +51,7 @@ async function* readAll(reader) {
 	for (let part = await reader.read(); !part.done; part = await reader.read()) yield part.value;
 }
 
-/** What the data holds: { columns } or, from a packed file, { count, bodies, specs }. */
+/** Reads the data: { columns } or, from a packed file, { count, bodies, specs }. */
 async function read(data, onProgress) {
 	if (Array.isArray(data)) return { columns: columnsOfRows(data) };
 	if (typeof data === 'object' && !(data instanceof Uint8Array || data instanceof ArrayBuffer))
@@ -85,13 +87,13 @@ function checkFields(fields, names) {
 		const levelProblem = spec.type === 'tree' &&
 			!spec.levels &&
 			!names.includes(name) && [
-				`fields.${name} is a tree, so it needs levels: the columns from the outside in, such as ["group", "kind"].`
+				`fields.${name} is a tree and needs "levels", the columns that form the hierarchy, such as ["group", "kind"].`
 			];
 		const columnProblems = (names.includes(name) && spec.type !== 'tree' ? [] : sources)
 			.filter((source) => !names.includes(source))
 			.map(
 				(source) =>
-					`fields.${name} needs a column "${source}", which the data does not have. ${nearest(source, names)}`
+					`fields.${name} needs the column "${source}", which is not in the data. ${nearest(source, names)}`
 			);
 		return [unknown, typeProblem, levelProblem, columnProblems].flat().filter(Boolean);
 	});
@@ -99,8 +101,8 @@ function checkFields(fields, names) {
 }
 
 /**
- * Makes a store from rows, columns, a CSV, TSV or JSON file, or a packed file. The types of the fields
- * are worked out from the data. `fields` overrides them, adds trees, or leaves a column out with false.
+ * Creates a store from rows, columns, a CSV, TSV or JSON file, or a packed file. Field types are
+ * detected from the data. `fields` overrides them, adds trees, or leaves a column out with false.
  */
 export async function loadStore(data, { fields = {}, onProgress } = {}) {
 	if (data instanceof Store) return data;

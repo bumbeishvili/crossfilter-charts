@@ -24,7 +24,7 @@ const THEME_TYPES = {
 	topRule: 'number',
 	isDark: 'boolean'
 };
-/** Options whose type says more than their kind. */
+/** Options that need a more specific type. */
 const FINER = {
 	board: {
 		fields: 'Record<string, false | FieldType | FieldOptions>',
@@ -58,7 +58,7 @@ const nameOf = (type) => `${type[0].toUpperCase()}${type.slice(1)}Chart`;
 
 function chartType([type, { use, fields, options, shared }]) {
 	const roles = Object.entries(fields).map(([name, { accepts, isOptional, about }]) =>
-		lineOf(name, 'string', `${wordsFor(accepts)}. ${about}`, !isOptional)
+		lineOf(name, 'string', `The name of ${wordsFor(accepts)} field. ${about}`, !isOptional)
 	);
 	const taken = Object.fromEntries(shared.map((name) => [name, SHARED_OPTIONS[name]]));
 	const lines = [`\ttype: '${type}';`, ...roles, linesOf(options), linesOf(taken, FINER.chart)];
@@ -86,10 +86,19 @@ export interface FieldOptions {
 ${linesOf(FIELD_OPTIONS, FINER.field)}
 }
 
-/** The address of a file, rows, or columns. */
+/** The URL or content of a file, an array of row objects, or an object of column arrays. */
 export type Data = string | object[] | Record<string, ArrayLike<unknown>> | Uint8Array | ArrayBuffer;
-/** Values, or [from, to] for numbers and dates, where null leaves a side open. */
-export type FilterValue = string | number | boolean | null | Array<string | number | boolean | Date | null>;
+/**
+ * A value, a list of values, or [from, to] for numbers and dates, with null for an open end.
+ * For lists, { all: [...] } keeps only the rows that have every value.
+ */
+export type FilterValue =
+	| string
+	| number
+	| boolean
+	| null
+	| Array<string | number | boolean | Date | null>
+	| { all: Array<string | number | boolean | null> };
 export type Filters = Record<string, FilterValue>;
 
 export interface CardOptions {
@@ -99,7 +108,7 @@ ${linesOf(CARD_OPTIONS)}
 ${Object.entries(CHART_TYPES).map(chartType).join('\n\n')}
 
 /**
- * Types that \`addChartType\` added. To let a config use one:
+ * Chart types added with \`addChartType\`. Declare yours here so that configs can use them:
  * declare module 'crossfilter-charts' { interface OwnCharts { waffle: { type: 'waffle'; field: string } } }
  */
 export interface OwnCharts {}
@@ -123,17 +132,17 @@ export interface Part {
 export interface Item {
 	id: string | number;
 	name: string;
-	/** Rows, or the sum or average that was asked for. */
+	/** The number of rows, or the sum or average if the config asks for one. */
 	value: number;
 	count: number;
-	/** Its part of the whole, from 0 to 1. */
+	/** The item's part of the total, from 0 to 1. */
 	share: number;
 	color: string;
-	/** False when the filter of its own field leaves it out. */
+	/** False if the chart's own filter excludes the item. */
 	isOn: boolean;
-	/** The value divided by the colour field. */
+	/** The value split by the color field. */
 	parts: Part[];
-	/** The names of both values, when two fields are counted. */
+	/** The names of both values, for pairs of values. */
 	names?: [string, string];
 	from?: number | Date;
 	to?: number | Date;
@@ -141,31 +150,31 @@ export interface Item {
 	parent?: string | null;
 }
 
-/** What a linked chart gets, now and after each change. */
+/** What a linked chart receives, first when it is connected and then after every change. */
 export interface LinkContext {
 	items: Item[];
 	total: number;
 	passing: number;
 	theme: ThemeOptions;
-	/** True while a drag goes on. */
+	/** True while the reader is dragging. */
 	isLive: boolean;
-	/** Whether to show a change as a movement: not during a drag, and not for visitors who want no motion. */
+	/** Whether to animate this change. False during a drag and for readers who prefer reduced motion. */
 	isMoving: boolean;
 	format(value: number): string;
 	rows(limit?: number): Promise<Array<Record<string, unknown>>>;
-	/** Filters by an item, or takes that back. Null clears the filter. */
+	/** Filters by an item, or removes that filter if it is already set. Null clears the filter. */
 	pick(item: Item | null): void;
 	filter(name: string, value: FilterValue): void;
 }
 
 export interface DrawContext extends LinkContext {
-	/** Yours. It stays between two draws. */
+	/** An element for your chart. It is kept between draws. */
 	element: HTMLDivElement;
 	width: number;
 	height: number;
-	/** The chart's own settings. */
+	/** The values of the chart type's options. */
 	settings: Record<string, any>;
-	/** Stays between two draws: the place for the chart object of another library. */
+	/** Kept between draws. Use it to store the chart instance of another library. */
 	state: Record<string, any>;
 	tip(event: MouseEvent, item: Item | null): void;
 }
@@ -173,10 +182,12 @@ export interface DrawContext extends LinkContext {
 export interface ChartTypeDefinition {
 	draw?(context: DrawContext): void;
 	destroy?(context: { state: Record<string, any> }): void;
-	/** Instead of \`draw\`: a class that extends Chart. */
+	/** A class that extends Chart, as an alternative to \`draw\`. */
 	Chart?: new () => unknown;
 	fields?: Record<string, { accepts?: Kind[]; isOptional?: boolean; about?: string }>;
 	options?: Record<string, { type?: string; default?: unknown; values?: string[]; about?: string }>;
+	/** Counts which values of a list appear together. \`items\` then has one entry for each pair of values. */
+	hasPairs?: boolean;
 	shared?: Array<${oneOf(Object.keys(SHARED_OPTIONS))}>;
 	title?: string;
 	icon?: IconName;
@@ -227,7 +238,7 @@ export interface Board {
 	destroy(): void;
 }
 
-/** The rows, their filters and the counts. Several boards can share one. */
+/** Holds the rows, the filters and the counts. Several boards can share a store. */
 export class Store {
 	readonly count: number;
 	readonly passing: number;
@@ -246,17 +257,17 @@ export function packStore(
 	store: Store,
 	options?: { name?: string; later?: string[] }
 ): Promise<Array<{ name: string; bytes: Uint8Array }>>;
-/** Everything that is wrong with a config, in sentences. */
+/** Checks a config and returns a list of error messages. */
 export function checkConfig(config: BoardConfig, store: Store): string[];
-/** Adds a chart type of your own. */
+/** Adds a custom chart type. */
 export function addChartType(name: string, definition: ChartTypeDefinition): void;
-/** The shapes of the countries, as GeoJSON features. */
+/** Returns the country shapes as GeoJSON features. */
 export function allCountries(): Array<{ type: 'Feature'; geometry: unknown; properties: { name: string } }>;
-/** Where a country is, by its English name or two-letter code: its middle as [longitude, latitude], and its shape. */
+/** Finds a country by its English name or two-letter code. Returns its center as [longitude, latitude], and its shape. */
 export function placeOf(
 	name: string
 ): { point: [number, number]; shape?: ReturnType<typeof allCountries>[number] } | undefined;
-/** What board.link does, for a store without a board. */
+/** Connects a chart to a store directly, like board.link does for a board. */
 export function linkTo(
 	store: Store,
 	fields: string | string[],
@@ -264,13 +275,13 @@ export function linkTo(
 	settings?: LinkSettings & { theme?: ThemeOptions }
 ): Link;
 export const THEMES: Record<ThemeName, ThemeOptions>;
-/** Sets a theme on an element as CSS variables, for a page that wears the look of its charts. */
+/** Sets the theme's colors and fonts as CSS variables on an element, so that your page can match the charts. */
 export function applyTheme(element: HTMLElement, theme: ThemeOptions): void;
 export function themeOf(theme?: Theme): ThemeOptions;
 export const CHART_TYPES: Record<string, any>;
 export const ICONS: Record<IconName, unknown>;
 
-/** The classes behind the types: new Donut().container('#box').store(store).field('region').render() */
+/** The base class of all charts. To use a chart without a board: new Donut().container('#box').store(store).field('region').render() */
 export class Chart {
 	constructor(attributes?: Record<string, unknown>);
 	render(): this;

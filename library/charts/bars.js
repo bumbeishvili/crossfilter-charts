@@ -5,11 +5,11 @@ import { fitText } from './text.js';
 const ROW_HEIGHT = 34;
 const BAR_HEIGHT = 6;
 const SEARCH_HEIGHT = 44;
-const MANY = 30; // with more values than this there is a search box
+const MANY = 30; // a field with more values than this gets a search box
 
 /**
- * One row for each value, the largest first: its name and number over a bar. It shows as many as there
- * is room for. The picked ones stay on the list, and a search finds the others.
+ * One row for each value, largest first, with its name and number above a bar. It shows as many rows as
+ * fit. Selected values stay in the list, and the search finds the others.
  */
 export class Bars extends Chart {
 	constructor(ownAttrs) {
@@ -70,7 +70,7 @@ export class Bars extends Chart {
 		}));
 	}
 
-	/** The value of each code, without the parts, for finding the largest among many. */
+	/** The value of each code without the color split, for finding the largest ones quickly. */
 	amountsOf({ counts, sums, known, parts }) {
 		const { sum, average } = this.getState();
 		if (average) return (code) => (known[code] ? sums[code] / known[code] : -Infinity);
@@ -152,7 +152,7 @@ export class Bars extends Chart {
 			.attr('y', 20)
 			.attr('font-size', 13)
 			.attr('fill', 'var(--cfc-muted)')
-			.text('Nothing with these letters');
+			.text('No matches');
 	}
 
 	drawSearch() {
@@ -162,7 +162,7 @@ export class Bars extends Chart {
 			._add('input.cfc-search')
 			.attr('type', 'search')
 			.attr('placeholder', `Search ${d3.format(',')(size)} values`)
-			.attr('aria-label', `Search in ${label}`)
+			.attr('aria-label', `Search ${label}`)
 			.property('value', words)
 			.on('input', (event) => {
 				this.setState({ words: event.target.value });
@@ -171,7 +171,7 @@ export class Bars extends Chart {
 	}
 }
 
-/** The codes with the largest amounts, without sorting all of them. */
+/** Finds the codes with the largest values without sorting all of them. */
 function largest(codes, amounts, count) {
 	const best = [];
 	codes.map((code) => {

@@ -8,10 +8,10 @@ const NODE_WIDTH = 12;
 const LABEL_SIZE = 12.5;
 const LINE_HEIGHT = 14;
 const NODE_GAP = 9;
-const BAND_ROOM = 12; // a finger cannot hit a thin band itself
-const LABEL_SHARE = 0.27; // the most room that the names on one side may take
+const BAND_ROOM = 12; // pixels, the minimum height of the area that reacts to a finger
+const LABEL_SHARE = 0.27; // the maximum share of the width for the names on one side
 
-/** How the values of one field go together with those of another. Wider bands have more rows. */
+/** Shows how two categories relate. Wider bands have more rows. */
 export class Sankey extends Chart {
 	constructor(ownAttrs) {
 		super({
@@ -130,7 +130,7 @@ export class Sankey extends Chart {
 						[first.name, this.codeOf(first, d.a)],
 						[second.name, this.codeOf(second, d.b)]
 					]);
-		// Room to hit a thin band, below all the bands, so that it takes no press from another one.
+		// A larger invisible target for each thin band. It is below all bands, so that it doesn't cover another one.
 		const rooms = chart
 			._add('g.room-layer')
 			._add('path.band-room', bandData)
@@ -169,7 +169,7 @@ export class Sankey extends Chart {
 					? null
 					: this.togglePick(d.field, this.codeOf(this.fieldOf(d.field), d.code, d.side))
 		});
-		// The bar, its name and the gap between them are one target.
+		// The bar, its name and the gap between them are one click target.
 		nodes
 			._add('rect.node-room', (d) => [d])
 			.attr('fill', 'transparent')
@@ -212,7 +212,7 @@ export class Sankey extends Chart {
 		this.showLast(labels);
 	}
 
-	/** The shortened field counts "no value" after "Other"; the store knows it by the size of the field. */
+	/** The shortened field has "no value" after "Other". In the store, its code is the size of the field. */
 	codeOf(shown, code) {
 		const field = this.fieldOf(shown.name);
 		const { size } = this.sides().find(({ name }) => name === shown.name);

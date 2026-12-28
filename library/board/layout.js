@@ -3,7 +3,7 @@ import * as d3 from 'd3';
 const COLUMNS = 12;
 const HALF = 6;
 
-/** Puts cards into rows of 12 columns, in their order. */
+/** Places the cards, in order, in rows of 12 columns. */
 const rowsOf = (cards, widthOf) =>
 	cards.reduce((rows, card) => {
 		const row = rows.at(-1);
@@ -12,8 +12,8 @@ const rowsOf = (cards, widthOf) =>
 	}, []);
 
 /**
- * How many columns each card takes: { wide, medium }. Cards without a width of their own grow, so that no
- * row has a hole at its end. `medium` is for tablets, where a row holds one card or two.
+ * The number of columns of each card: { wide, medium }. Cards without a set width stretch, so that every
+ * row is full. `medium` is for tablets, where a row has one or two cards.
  */
 export function layOut(cards) {
 	const wide = rowsOf(cards, ({ width }) => width).flatMap((row) => {

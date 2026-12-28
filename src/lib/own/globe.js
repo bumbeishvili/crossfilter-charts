@@ -3,9 +3,9 @@ import { addChartType, allCountries, placeOf } from 'crossfilter-charts';
 
 addChartType('globe', {
 	icon: 'globe',
-	use: 'A globe drawn with D3 on a canvas. It turns to the country with the most rows.',
+	use: 'A globe drawn on canvas with D3. It rotates to the country with the most rows.',
 	about:
-		'A darker country has more {rows}. Drag to turn the globe. Press a country to filter by it.',
+		'Darker countries have more {rows}. Drag to rotate the globe, and click a country to filter by it.',
 	fields: { field: { accepts: ['category', 'list'] } },
 	options: { limit: { type: 'number', default: 300 } },
 	height: 400,
@@ -30,7 +30,7 @@ addChartType('globe', {
 		);
 		const path = d3.geoPath(globe, pen);
 
-		// How dark and how solid each country is: before, and now.
+		// The shade and opacity of each country, before and after this change.
 		const placed = items.filter(({ name }) => placeOf(name)?.shape);
 		const itemOf = new Map(placed.map((item) => [placeOf(item.name).shape, item]));
 		const most = d3.max(items, ({ value }) => value) || 1;
@@ -66,7 +66,7 @@ addChartType('globe', {
 			);
 		};
 
-		// The globe turns to the largest country that the filter keeps, while the colours change.
+		// Rotate to the country with the most rows while the colors change.
 		const largest = d3.greatest(
 			placed.filter(({ isOn }) => isOn),
 			({ value }) => value

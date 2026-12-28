@@ -1,32 +1,33 @@
 import * as d3 from 'd3';
 
-/** What a theme is made of. It is a plain object, so a new look needs no CSS. */
+/** The keys of a theme. A theme is a plain object, so changing the look requires no CSS. */
 export const THEME_OPTIONS = {
-	base: 'The theme to start from. The rest changes it.',
-	page: 'The background of the page.',
-	panel: 'The background of a card.',
-	raised: 'The background of buttons, and of empty bars.',
-	line: 'Thin lines.',
-	ink: 'The text.',
-	muted: 'Text that matters less.',
-	accent: 'Marks without a colour field, buttons, and the frame of a card that filters.',
-	onAccent: 'Text on the accent colour.',
-	accentSoft: 'Behind icons and filters. By default a pale accent.',
-	palette: 'A list of colours for values without an order.',
-	scale: 'A list of colours for values with an order, from the first to the last.',
-	other: 'The colour of "Other".',
-	missing: 'The colour of rows without a value. By default that of "Other".',
-	land: 'The countries of the map.',
-	font: 'A CSS font family. Load the font on your page.',
-	headingFont: 'The font of the headings.',
-	headingWeight: 'How bold the headings are: 400 to 900.',
-	radius: 'How round the corners are, in pixels.',
-	border: 'How thick the frame of a card is, in pixels.',
-	topRule: 'How thick the line on top of a card is, in pixels.',
-	frame: 'The colour of the frame.',
-	shadow: 'A CSS shadow for the cards.',
-	isDark: 'True for a dark theme.',
-	label: 'The name in the switch.'
+	base: 'The theme to start from. The other keys override it.',
+	page: 'The page background.',
+	panel: 'The card background.',
+	raised: 'The background of buttons and empty bars.',
+	line: 'The color of thin lines.',
+	ink: 'The text color.',
+	muted: 'The color of secondary text.',
+	accent:
+		'The color of buttons, of marks without a color field, and of the border around a card with an active filter.',
+	onAccent: 'The color of text on top of the accent color.',
+	accentSoft: 'The background of icons and filter labels. Defaults to a light tint of the accent.',
+	palette: 'The colors for unordered values, as a list.',
+	scale: 'The colors for ordered values, as a list from first to last.',
+	other: 'The color of the "Other" group.',
+	missing: 'The color of rows without a value. Defaults to the color of "Other".',
+	land: 'The color of countries on the map.',
+	font: 'A CSS font family. Your page has to load the font.',
+	headingFont: 'The font for titles.',
+	headingWeight: 'The font weight of titles, from 400 to 900.',
+	radius: 'The corner radius in pixels.',
+	border: 'The width of the card border in pixels.',
+	topRule: 'The width of the line at the top of a card in pixels.',
+	frame: 'The color of the card border.',
+	shadow: 'A CSS box shadow for cards.',
+	isDark: 'Set to true for dark themes.',
+	label: 'The name shown in the theme switcher.'
 };
 
 const SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif";
@@ -185,14 +186,14 @@ export const THEMES = {
 
 export const THEME_NAMES = Object.keys(THEMES);
 
-/** A theme by its name, or one made from `base` with changes: { base: 'paper', accent: '#00f' }. */
+/** Returns a theme by name, or a copy of `base` with changes: { base: 'paper', accent: '#00f' }. */
 export function themeOf(theme = 'clean') {
 	if (typeof theme === 'string') return { name: theme, ...THEMES[theme] };
 	const { base = 'clean', ...changes } = theme;
 	return { ...themeOf(base), name: 'own', label: 'Own', ...changes };
 }
 
-/** The theme with the colours that it does not name, which then follow from the others. */
+/** Fills in the colors that a theme leaves out, based on the ones it has. */
 export function completeTheme(theme) {
 	const mixed = (color, share) => d3.interpolateRgb(theme.panel, color)(share);
 	return {
@@ -205,7 +206,7 @@ export function completeTheme(theme) {
 	};
 }
 
-/** Puts a theme on an element as CSS variables, for everything inside it. */
+/** Sets a theme's values as CSS variables on an element. */
 export function applyTheme(element, options) {
 	const theme = completeTheme(options);
 	const variables = {
@@ -240,9 +241,9 @@ export function applyTheme(element, options) {
 const PALEST_SHADE = 0.28;
 
 /**
- * The colour of each value of a field, and at the end the one for rows without a value. `isSecond` is for
- * a field beside the one that colours the board: its order shows as shades of the accent colour, so that
- * one colour never stands for two things.
+ * The color of each value of a field. The last color is for rows without a value. Set `isSecond` for
+ * a field other than the board's color field: it gets shades of the accent color, so that the palette
+ * is only used for one field.
  */
 export function colorsOf(field, theme, { isSecond = false } = {}) {
 	const shade = d3.interpolateLab(theme.panel, theme.accent);

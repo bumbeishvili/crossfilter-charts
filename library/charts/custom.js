@@ -7,38 +7,42 @@ import { TreeChart } from './tree-chart.js';
 const MOST_ITEMS = 100;
 
 /**
- * A chart that code from outside the library draws. It does the counting and the filtering, and hands the
- * result to `drawWith` as plain items. `addChartType` makes chart types of it, and `linkTo` uses it without
- * a place on the page.
+ * A chart that is drawn by code outside the library. It does the counting and filtering, and passes the
+ * result to `drawWith` as plain items. `addChartType` creates chart types from it, and `linkTo` uses it
+ * without an element on the page.
  */
 export class CustomChart extends TreeChart {
 	constructor(ownAttrs) {
 		super({
-			by: null, // the names of the fields, or else the `roles` tell which settings hold them
+			by: null, // the names of the fields. Without it, `roles` lists the settings that contain them
 			roles: [],
-			options: [], // the names of the chart's own settings
+			options: [], // the names of the settings of this type
+			hasPairs: false, // counts how often two values of a list appear together
 			drawWith: () => {},
 			stopWith: () => {},
-			memory: {}, // stays between two draws: the place for a chart object of another library
+			memory: {}, // passed to `draw` as `state` and kept between draws
 			limit: MOST_ITEMS,
 			...ownAttrs
 		});
 	}
 
-	/** The fields that are counted: the first two with values that can be counted. */
+	/** The fields that are counted: the first two that aren't text. */
 	counted() {
 		const state = this.getState();
 		const names = (state.by ?? state.roles.map((role) => state[role])).filter(Boolean);
-		const fields = names
-			.map((name) => this.fieldOf(name))
-			.filter(({ codes }) => codes)
-			.slice(0, 2);
+		const [first, second] = names.map((name) => this.fieldOf(name)).filter(({ codes }) => codes);
+		const fields = [first, state.hasPairs ? first : second].filter(Boolean);
 		const tree = fields.length > 1 && fields.find(({ nodes }) => nodes);
 		if (tree)
 			throw new Error(
-				`crossfilter-charts: "${tree.name}" is a tree, which cannot be counted together with another field. Use one level of it: "${tree.name}.1".`
+				`crossfilter-charts: "${tree.name}" is a tree, and a tree cannot be combined with a second field. Use one of its levels instead, such as "${tree.name}.1".`
 			);
 		return fields;
+	}
+
+	/** Whether both values of a pair come from the same field. */
+	isWithin([first, second] = this.counted()) {
+		return first !== undefined && first === second;
 	}
 
 	treeField() {
@@ -49,7 +53,7 @@ export class CustomChart extends TreeChart {
 		return [this.openView(this.counted().map(({ name }) => name))];
 	}
 
-	/** The values of a field that are shown: all of an ordered one, else the largest now. */
+	/** The values to show: all values of an ordered field, or the currently largest values of other fields. */
 	shownCodes(field, sizeOf) {
 		const codes = d3.range(field.size);
 		const { limit } = this.getState();
@@ -76,47 +80,69 @@ export class CustomChart extends TreeChart {
 				...rangeOf(first, code),
 				...this.amountOf(view, code)
 			}));
-		const columns = this.shownCodes(second, (code) =>
-			d3.sum(rows, (a) => countOf((a * across + code) * parts, parts))
-		);
-		return d3.cross(rows, columns).map(([a, b]) => ({
-			id: `${a} ${b}`,
-			codes: [a, b],
-			name: `${first.names[a]}, ${second.names[b]}`,
-			names: [first.names[a], second.names[b]],
-			...this.amountOf(view, a * across + b)
-		}));
+		const isWithin = this.isWithin([first, second]);
+		const columns = isWithin
+			? rows
+			: this.shownCodes(second, (code) =>
+					d3.sum(rows, (a) => countOf((a * across + code) * parts, parts))
+				);
+		return d3.cross(rows, columns).map(([a, b]) => {
+			const names = [first.names[a], second.names[b]];
+			return {
+				id: `${a} ${b}`,
+				codes: [a, b],
+				// A value paired with itself counts all rows with that value.
+				name: isWithin ? [...new Set(names)].join(' + ') : names.join(', '),
+				names,
+				...this.amountOf(view, a * across + b)
+			};
+		});
 	}
 
-	/** Whether the filter of its own fields keeps an item. */
+	/** Whether an item passes the filters on the chart's own fields. */
 	keeps(item) {
 		const fields = this.counted();
 		if (!fields.length) return true;
 		if (fields[0].nodes) return this.isOn(item);
+		if (this.isWithin(fields)) return this.keepsPair(fields[0].name, [...new Set(item.codes)]);
 		return fields.every(({ name }, i) => {
 			const picks = this.picksOf(name);
 			return !picks.length || picks.includes(item.codes ? item.codes[i] : item.id);
 		});
 	}
 
-	/** Picks an item, or takes the pick back. Without an item it clears the filter of its own fields. */
+	/** Whether rows with both of these list values can pass the filter. */
+	keepsPair(name, codes) {
+		const { picks, hasAll } = this.getState().store.selection(name) ?? {};
+		if (!picks) return true;
+		const isPicked = (code) => picks.includes(code);
+		return hasAll ? codes.every(isPicked) : codes.some(isPicked);
+	}
+
+	/**
+	 * Filters by an item, or removes that filter. Without an item, it clears the filters on the chart's own
+	 * fields.
+	 */
 	pick(item) {
 		const { store } = this.getState();
 		const fields = this.counted();
-		if (!item) return store.clear(fields.map(({ name }) => name));
+		if (!item) return store.clear([...new Set(fields.map(({ name }) => name))]);
 		if (!fields.length) return undefined;
 		if (item.codes) return this.togglePair(fields.map(({ name }, i) => [name, item.codes[i]]));
 		const id = item.isRest ? item.parent : item.id;
 		return id === null ? undefined : this.togglePick(fields[0].name, id);
 	}
 
-	/** What a draw gets. Nothing in it belongs to the library, so it can be changed and kept. */
+	/** The object passed to `draw`. The items are copies, so custom code can change and store them. */
 	context() {
 		const { data, store, theme, chartWidth, chartHeight, memory, options } = this.getState();
 		const [field] = this.counted();
 		const colors = field && !field.nodes ? this.colorsOf(field) : [];
 		const tops = field?.nodes ? this.topColors() : null;
-		const outer = data.filter(({ level = 1 }) => level === 1);
+		const isWithin = this.isWithin();
+		const outer = data.filter(
+			({ level = 1, codes }) => level === 1 && (!isWithin || codes[0] === codes[1])
+		);
 		const total = d3.sum(outer, ({ value }) => value);
 		const items = data.map((item) => ({
 			...item,
@@ -143,7 +169,7 @@ export class CustomChart extends TreeChart {
 		};
 	}
 
-	/** Other libraries bring their own elements, so there is no SVG. */
+	/** Other libraries create their own elements, so there is no SVG. */
 	drawSvgAndWrappers() {
 		this.setSize();
 	}
@@ -151,7 +177,7 @@ export class CustomChart extends TreeChart {
 	draw() {
 		const { d3Container, hasEntered, drawWith } = this.getState();
 		const element = d3Container._add('div.cfc-custom').node();
-		// It enters the page with its first draw, so that the other library can show its own entrance.
+		// The element is added with the first draw, so that the other library can play its own entrance animation.
 		if (!hasEntered) return;
 		try {
 			drawWith({
@@ -160,8 +186,8 @@ export class CustomChart extends TreeChart {
 				...this.context()
 			});
 		} catch (error) {
-			// A mistake in one chart must not stop the others from following the filters.
-			element.textContent = `This chart could not be drawn: ${error.message}`;
+			// An error in one chart must not stop the others from updating.
+			element.textContent = `Could not draw this chart: ${error.message}`;
 			reportError(error);
 		}
 	}
@@ -173,7 +199,7 @@ export class CustomChart extends TreeChart {
 	}
 }
 
-/** Where a bin of a number or a date begins and ends. */
+/** The start and end of a number or date bin. */
 const rangeOf = ({ edges, isDate }, code) => {
 	if (!edges) return {};
 	const write = (edge) => (isDate ? new Date(edge) : edge);

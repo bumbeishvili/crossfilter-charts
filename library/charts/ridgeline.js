@@ -2,9 +2,9 @@ import * as d3 from 'd3';
 import { formatCount } from './chart.js';
 import { RowsChart } from './rows-chart.js';
 
-const OVERLAP = 1.35; // a hill can reach into the row above
+const OVERLAP = 1.35; // a ridge can overlap the row above
 
-/** One hill for each value of `y`: how its rows spread over `x`. Every hill has the same height. */
+/** One ridge for each value of `y`, with the distribution of its rows along `x`. All ridges have the same height. */
 export class Ridgeline extends RowsChart {
 	constructor(ownAttrs) {
 		super({ marginTop: 18, ...ownAttrs });

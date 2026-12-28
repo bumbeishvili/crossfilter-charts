@@ -3,7 +3,7 @@ import * as d3 from 'd3';
 const TARGET_BINS = 36;
 const MOST_DATE_BINS = 160;
 const TAIL = 0.995; // values above this quantile go into the last, open bin
-const SKEWED = 40; // a top this many times larger than the middle asks for a log scale
+const SKEWED = 40; // use a log scale if the maximum is this many times larger than the median
 const LOG_STEPS = [1, 2, 5];
 const DAY = 86_400_000;
 
@@ -18,7 +18,7 @@ const DATE_STEPS = [
 ];
 export const DATE_STEP_NAMES = ['hour', '6 hours', 'day', 'week', 'month', 'quarter', 'year'];
 
-/** An even sample of the values that are numbers, sorted. */
+/** A sorted, evenly spaced sample of the numbers. */
 function sampleOf(values, size = 20_000) {
 	const step = Math.max(1, Math.floor(values.length / size));
 	const sample = [];
@@ -35,7 +35,7 @@ function logEdges(low, high) {
 	return [0, ...steps.filter((edge) => edge >= low && edge <= high)];
 }
 
-/** Splits numbers into bins: [edge, edge, …]. The first bin also takes what is below, the last what is above. */
+/** Splits numbers into bins: [edge, edge, …]. The first and last bin also contain the values outside the edges. */
 export function numberBins(values, { bins, scale, domain } = {}) {
 	const sample = sampleOf(values);
 	const isInteger = sample.every(Number.isInteger);
@@ -64,7 +64,7 @@ export function numberBins(values, { bins, scale, domain } = {}) {
 	};
 }
 
-/** Splits dates into calendar steps, short enough to show a shape and few enough to draw. */
+/** Splits dates into calendar steps, choosing a step that gives a useful number of bins. */
 export function dateBins(values, { step } = {}) {
 	const [first, last] = d3.extent(values);
 	if (first === undefined) return { edges: [0, DAY], format: d3.utcFormat('%Y') };
@@ -77,7 +77,7 @@ export function dateBins(values, { step } = {}) {
 	return { edges: [...starts, end].map(Number), format: d3.utcFormat(chosen.format) };
 }
 
-/** Which bin each value is in. What is missing gets the number after the last bin. */
+/** The bin of each value. Missing values get the number after the last bin. */
 export function binCodes(values, edges) {
 	const count = edges.length - 1;
 	const codes = new Uint16Array(values.length);
@@ -96,7 +96,7 @@ export function binCodes(values, edges) {
 	return codes;
 }
 
-/** The same bins, each cut into `parts` even ones. */
+/** The same bins, each split into `parts` equal bins. */
 export const finer = (edges, parts) => [
 	...d3
 		.pairs(edges)

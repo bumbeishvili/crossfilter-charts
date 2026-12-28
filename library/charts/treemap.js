@@ -4,28 +4,28 @@ import { fitText, wrapText } from './text.js';
 import { ROOT, TreeChart } from './tree-chart.js';
 
 const LINE_HEIGHT = 1.22;
-const WIDER = 1.7; // tiles come out about this many times wider than high, so that names fit
-const NARROW = 560; // below this width the chart leaves out the last level, to keep room for the names
-const FILL_OPACITY = 0.42; // light enough for text on every colour
+const WIDER = 1.7; // the approximate ratio of width to height, so that names fit
+const NARROW = 560; // below this width the last level is left out, so that the names fit
+const FILL_OPACITY = 0.42; // light enough for text on every color
 const FADED = 0.22;
-const SMALL = 0.7; // the size from which a box grows in the entrance
-const SMALLEST = 3; // pixels, below which a tile is not drawn
+const SMALL = 0.7; // the initial scale of a box in the entrance animation
+const SMALLEST = 3; // pixels, smaller tiles are not drawn
 
-// How a box looks that holds others, by its level. `gap` is the space after it, `head` the height of
-// its heading and `side` the space around what it holds.
+// The spacing of boxes that contain other boxes, by level. `gap` is the space after the box, `head` the
+// height of its heading, and `side` the padding.
 const BOXES = {
 	1: { gap: 10, head: 32, side: 7, fontSize: 14.5, fill: 'var(--cfc-raised)', icon: 17 },
 	2: { gap: 5, head: 25, side: 4, fontSize: 12.5, fill: 'var(--cfc-panel)', icon: 0 }
 };
 const TILE = { gap: 2, padding: 6, fontSize: 12 };
 
-/** Boxes in boxes, larger for more rows. The innermost ones are tiles, divided by colour. */
+/** Nested boxes, sized by number of rows. The innermost boxes are tiles, stacked by color. */
 export class Treemap extends TreeChart {
 	constructor(ownAttrs) {
 		super({ height: 460, marginTop: 0, marginBottom: 0, ...ownAttrs });
 	}
 
-	/** How many levels are drawn: those the tree has, one less on a narrow chart. */
+	/** The number of levels to draw. A narrow chart draws one level less. */
 	depth() {
 		const { levels, svgWidth } = this.getState();
 		const deepest = d3.max(this.treeField().nodes ?? [], ({ level }) => level) ?? 1;
@@ -33,7 +33,7 @@ export class Treemap extends TreeChart {
 		return svgWidth < NARROW ? Math.min(2, wanted) : wanted;
 	}
 
-	/** The boxes have their places from the start. `placeGroups` hides them until the entrance. */
+	/** The boxes are positioned right away. `placeGroups` hides them until the entrance animation. */
 	emptied(data) {
 		return data;
 	}
@@ -45,7 +45,7 @@ export class Treemap extends TreeChart {
 		this.drawTiles(nodes.filter((d) => d.isTile));
 	}
 
-	/** The place and size of every box, the outer ones first. */
+	/** The position and size of every box, outer boxes first. */
 	layOut(depth) {
 		const { data, chartWidth, chartHeight } = this.getState();
 		const shown = data.filter((d) => d.level <= depth && d.value > 0);
@@ -95,12 +95,12 @@ export class Treemap extends TreeChart {
 				y: node.y0,
 				width: Math.max(0, (node.x1 - node.x0) * WIDER - gapOf(node)),
 				height: Math.max(0, node.y1 - node.y0 - gapOf(node)),
-				// The entrance goes from the outer boxes to the inner ones, and from the top left.
+				// The entrance animation runs from outer to inner boxes, starting at the top left.
 				order: (node.depth - 1 + (node.x0 * WIDER + node.y0) / (chartWidth + chartHeight)) / depth
 			}));
 	}
 
-	/** Adds groups in their places, as buttons. */
+	/** Adds positioned groups that work as buttons. */
 	placeGroups(parent, classSelector, data) {
 		const { hasEntered } = this.getState();
 		const groups = this.marks(parent, classSelector, data, {
@@ -212,7 +212,7 @@ export class Treemap extends TreeChart {
 			.text((d) => d.text);
 	}
 
-	/** The name and the number of a tile, or only the name, or nothing: as much as there is room for. */
+	/** The name and number of a tile, only the name, or nothing, depending on the space. */
 	linesFor({ name, value, width, height }) {
 		const inner = width - 2 * TILE.padding;
 		const room = Math.floor((height - 2 * TILE.padding + 4) / (TILE.fontSize * LINE_HEIGHT));

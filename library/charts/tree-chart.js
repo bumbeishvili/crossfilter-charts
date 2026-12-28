@@ -5,7 +5,7 @@ import { Chart } from './chart.js';
 export const ROOT = 'root';
 
 /**
- * What charts of a tree share: the numbers of every node, from its leaves. A category works too, as a
+ * The base class of tree charts. It adds up the leaves for every node. A category works as well, as a
  * tree with one level. An item has an `id`, a `name`, a `level` from 1, its `parent` and `children`.
  */
 export class TreeChart extends Chart {
@@ -21,7 +21,7 @@ export class TreeChart extends Chart {
 		return [this.openView([this.getState().field])];
 	}
 
-	/** The nodes to show, the outer ones first. Small ones share one item, called "Other". */
+	/** The nodes to show, outer nodes first. Small nodes are grouped into "Other". */
 	read() {
 		const { views, levels, limit } = this.getState();
 		const field = this.treeField();
@@ -42,7 +42,7 @@ export class TreeChart extends Chart {
 				...node.leaves.map((leaf) => leaves[leaf]).reduce(add, nothing)
 			}));
 			const largest = children.slice(0, limit);
-			// What the parent has on top of the children shown: small children, and rows that name no child.
+			// The rest of the parent: children that are too small to show, and rows without a child.
 			const shown = d3.sum(largest, (d) => d.value);
 			const total = parent ? parent.value : d3.sum(children, (d) => d.value);
 			const hasRest =
@@ -69,7 +69,7 @@ export class TreeChart extends Chart {
 		return grow(null, 1);
 	}
 
-	/** The children of each node, the largest of the whole data first, which keeps their places steady. */
+	/** The children of each node, sorted by their size in the whole dataset, so that the order never changes. */
 	childrenOf(nodes) {
 		if (!this.children) {
 			const { codes, size } = this.treeField();
@@ -81,7 +81,7 @@ export class TreeChart extends Chart {
 		return this.children;
 	}
 
-	/** The colour of a node: that of the outermost node around it. */
+	/** The color of a node, which comes from its top-level ancestor. */
 	topColors() {
 		const { theme } = this.getState();
 		const { colors } = this.treeField();
@@ -91,7 +91,7 @@ export class TreeChart extends Chart {
 		]);
 	}
 
-	/** Whether a node is picked, lies in a picked one, or holds a picked one. */
+	/** Whether a node, one of its ancestors or one of its descendants is selected. */
 	isOn(d) {
 		const picks = this.picksOf(this.treeField().name);
 		if (!picks.length) return true;
@@ -104,7 +104,7 @@ export class TreeChart extends Chart {
 		);
 	}
 
-	/** Makes nodes pick themselves. "Other" picks the node around it. */
+	/** Makes nodes clickable. Clicking "Other" selects its parent. */
 	asNodes(marks) {
 		const { field } = this.getState();
 		return this.asButtons(marks, field, {
@@ -125,7 +125,7 @@ export class TreeChart extends Chart {
 
 const addParts = (a, b) => ({ ...a, from: a.from + b.from, to: a.to + b.to });
 
-/** The parts of the whole without those of the items shown. */
+/** The parts of a node minus the parts of its visible children. */
 const restParts = (all, items) =>
 	all.map((part, i) => ({
 		...part,

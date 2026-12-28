@@ -3,7 +3,7 @@ import { placeAmongBins } from '../data/fields.js';
 import { formatCount } from './chart.js';
 import { GridChart } from './grid-chart.js';
 
-const REACH = 12; // how far from a dot the pointer still finds it
+const REACH = 12; // pixels, the maximum distance between the pointer and a dot
 const FADED = 0.12;
 
 /** One dot for each row, or for an even sample of them when there are many. Drawn on a canvas. */
@@ -22,7 +22,7 @@ export class Scatter extends GridChart {
 
 	openViews() {
 		const { x, y, store } = this.getState();
-		// Its counts tell how many rows the dots stand for.
+		// This view counts the rows that the dots represent.
 		return [store.view({ fields: [], names: [x, y] })];
 	}
 
@@ -75,7 +75,7 @@ export class Scatter extends GridChart {
 		const box = this.pickedBox();
 		const isIn = (d) =>
 			!box || (d.x >= box.x[0] && d.x <= box.x[1] && d.y >= box.y[0] && d.y <= box.y[1]);
-		// More dots are smaller and fainter, so that the crowded places stay readable.
+		// The more dots there are, the smaller and more transparent they are, so that dense areas stay readable.
 		const crowd = data.length / (chartWidth * svgHeight);
 		const radius = crowd > 0.05 ? 1.4 : crowd > 0.01 ? 2 : 3.2;
 		const strength = crowd > 0.05 ? 0.5 : 0.7;
@@ -102,7 +102,7 @@ export class Scatter extends GridChart {
 		canvas.interrupt();
 		if (!hasEntered) return;
 		if (!isEntering) return this.crossfade(canvas, before, () => paint(1));
-		// In the entrance the dots arrive one after the other.
+		// In the entrance animation, the dots appear one after the other.
 		canvas
 			.transition()
 			.duration(900)
@@ -110,14 +110,14 @@ export class Scatter extends GridChart {
 			.tween('paint', () => paint);
 	}
 
-	/** A copy of what the canvas shows, or null when nothing is going to move. */
+	/** A copy of the canvas, or null if the change isn't animated. */
 	pictureNow() {
 		const canvas = this.getState().d3Container.select('.cfc-canvas').node();
 		if (!canvas?.width || !canvas.height || !this.isMoving()) return null;
 		return copyOf(canvas);
 	}
 
-	/** Dots that stay keep their places, new ones fade in, and the ones that go fade out. */
+	/** Remaining dots keep their positions, new dots fade in, and removed dots fade out. */
 	crossfade(canvas, before, paint) {
 		paint();
 		const node = canvas.node();
@@ -139,7 +139,7 @@ export class Scatter extends GridChart {
 		this.animate(canvas).tween('crossfade', () => show);
 	}
 
-	/** The names of the two fields at the ends of their sides, and how many rows the dots show. */
+	/** The names of both axes, and the number of rows that the dots represent. */
 	drawNames() {
 		const { chart, chartWidth, chartHeight, marginLeft, data, views, x, y, rowsName } =
 			this.getState();

@@ -6,9 +6,9 @@ const NUMBER_LABEL_WIDTH = 52;
 const GAP = 8; // between two labels
 
 /**
- * The marks of an axis along the bins of a field: [{ id, at, label }], where `at` counts bins from the
- * start. `length` is the room in pixels, which decides how many there are. A bin for one whole number has
- * its mark in the middle, unless `isExact` asks for the place of the number itself.
+ * The ticks of an axis along the bins of a field: [{ id, at, label }], where `at` counts bins from the
+ * start. `length` is the available space in pixels, which sets the number of ticks. If a bin is one whole
+ * number, its tick is centered, unless `isExact` asks for the exact position of the number.
  */
 export function ticksOf(field, length, { isExact = false } = {}) {
 	const { edges, size, names } = field;
@@ -35,8 +35,8 @@ export function ticksOf(field, length, { isExact = false } = {}) {
 }
 
 /**
- * Leaves out labels that would touch the one before. `widthOf` measures a label, `positionOf` places it.
- * A label at the end moves in so that it stays inside `length`.
+ * Removes labels that would overlap the previous one. `widthOf` measures a label, `positionOf` places it.
+ * A label at the end is moved inwards to stay inside `length`.
  */
 export function withRoom(ticks, positionOf, widthOf, length = Infinity) {
 	return ticks.reduce((kept, tick) => {

@@ -3,7 +3,7 @@
 	import { crossfilterCharts } from 'crossfilter-charts';
 	import { look } from './look.svelte.js';
 
-	// A board from a config, in the theme of the site. `onready` gets the board, to steer it from code.
+	// Creates a board from a config, with the theme of the site. `onready` receives the board.
 	let { config, onready = () => {} } = $props();
 
 	let box;

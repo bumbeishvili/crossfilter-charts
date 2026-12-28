@@ -1,8 +1,8 @@
-Charts that filter each other, for up to millions of rows. One plain config makes the page: no framework, no CSS file, no code for each chart. A press or a drag on one chart filters all the others.
+crossfilter-charts is a JavaScript library for dashboards where every chart filters the others. You describe the page in one config object. The library loads the data, draws the charts and updates all of them when a filter changes. It handles datasets of a million rows or more, works without a framework and needs no CSS file.
 
-## Start
+## Quick start
 
-One HTML file is enough:
+Save this as an HTML file and serve it next to your data:
 
 ```html
 <!doctype html>
@@ -30,7 +30,7 @@ One HTML file is enough:
 </body>
 ```
 
-With a bundler, install it from GitHub and import it by its name:
+If you use a bundler, install the package from GitHub:
 
 ```sh
 npm install github:bumbeishvili/crossfilter-charts
@@ -40,35 +40,35 @@ npm install github:bumbeishvili/crossfilter-charts
 import { crossfilterCharts } from 'crossfilter-charts';
 ```
 
-`crossfilterCharts(element, config)` takes an element or a CSS selector, and returns a promise of the board. In React, Vue or Svelte, call it when the component is mounted, and call `board.destroy()` when it goes.
+`crossfilterCharts(element, config)` accepts an element or a CSS selector and returns a promise that resolves to the board. In React, Vue or Svelte, call it when the component mounts, and call `board.destroy()` when it unmounts.
 
 ## Config
 
 {{board}}
 
-Leave out `charts` and the board picks charts that fit the data. That is a good way to see a new file for the first time.
+If you don't know the data yet, leave out `charts`. The board then chooses charts based on the fields it finds.
 
 ## Data
 
-`data` is one of these:
+`data` can be any of these:
 
-- the address of a CSV, TSV or JSON file, or of a packed file (see "Large data")
-- a list of rows: `[{ region: 'North', price: 12 }, …]`
-- columns: `{ region: ['North', …], price: [12, …] }`
-- a store from `loadStore(data, { fields })`, which several boards can share
+- the URL of a CSV, TSV or JSON file, or of a packed file (see [Large datasets](#large-datasets))
+- an array of row objects: `[{ region: 'North', price: 12 }, …]`
+- an object of column arrays: `{ region: ['North', …], price: [12, …] }`
+- a store created with `loadStore(data, { fields })`, which several boards can share
 
-The type of each column is worked out from its values:
+The library detects the type of each column:
 
-| Type       | What it is                                                                  |
-| ---------- | --------------------------------------------------------------------------- |
-| `number`   | Every value is a number.                                                    |
-| `date`     | Every value looks like `2024-05-31` or `2024-05-31T18:00`, or is a `Date`.  |
-| `category` | Texts that repeat.                                                          |
-| `list`     | Several values in one cell: arrays, or texts divided by `\|` or `;`.        |
-| `text`     | Texts that hardly repeat, such as names. Only the table and tips show them. |
-| `tree`     | Several columns from the outside in. You have to name them.                 |
+| Type       | When it is used                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------------- |
+| `number`   | Every value is a number.                                                                              |
+| `date`     | Every value is a `Date` or looks like `2024-05-31` or `2024-05-31T18:00`.                             |
+| `category` | The column contains text that repeats.                                                                |
+| `list`     | Cells contain several values, either as arrays or as text separated by `\|` or `;`.                   |
+| `text`     | The column contains mostly unique text, such as names. It appears only in tables and tooltips.        |
+| `tree`     | Several columns form a hierarchy. Trees are never detected automatically, so define them in `fields`. |
 
-`fields` corrects a type or adds to it. A type alone can be written as a text, and `false` leaves a column out:
+Use `fields` to change a type or add details such as labels and units. A string sets only the type, and `false` leaves the column out:
 
 ```js
 fields: {
@@ -82,16 +82,16 @@ fields: {
 
 {{fields}}
 
-Two kinds of fields are there without being asked for:
+Dates and trees also give you extra fields:
 
-- Parts of a date: `date.hour`, `date.weekday`, `date.month`, `date.year`. They are categories with an order.
-- Levels of a tree: `place.1` is the outermost level.
+- Every date has `date.hour`, `date.weekday`, `date.month` and `date.year`. They are ordered categories.
+- Every tree has one field per level. `place.1` is the top level.
 
-A time without a zone is shown as it is written. A time with a zone is shown in UTC.
+Times without a time zone are shown as written. Times with a time zone are converted to UTC.
 
 ## Charts
 
-Each chart is an object with a `type`, the fields it shows, and its settings:
+A chart is an object with a `type`, the fields to show and any settings:
 
 ```js
 { type: 'histogram', field: 'price' }
@@ -99,19 +99,19 @@ Each chart is an object with a `type`, the fields it shows, and its settings:
 
 {{charts}}
 
-These settings are shared by the types that name them:
+Some settings are shared by several chart types. Each type above lists the ones it supports:
 
 {{shared}}
 
-Every chart also takes these:
+These settings work on every chart:
 
 {{card}}
 
-Icons: {{icons}}.
+Available icons: {{icons}}.
 
 ## Themes
 
-`theme` is a name ({{themes}}), or an object that changes one:
+Set `theme` to one of the built-in themes ({{themes}}), or customize one with an object:
 
 ```js
 theme: { base: 'clean', accent: '#7c3aed', radius: 4, font: "'Inter', sans-serif" }
@@ -119,30 +119,36 @@ theme: { base: 'clean', accent: '#7c3aed', radius: 4, font: "'Inter', sans-serif
 
 {{theme}}
 
-`board.theme(theme)` changes it later. The themes name web fonts but do not load them: without the font on your page, a system font takes its place.
+To change the theme later, call `board.theme(theme)`. The library doesn't load web fonts. If your page doesn't load the theme's font either, the browser uses a system font.
 
-## From code
+## JavaScript API
 
 ```js
 const board = await crossfilterCharts('#app', config);
 board.filter('region', ['North']).filter('price', [10, 50]);
 ```
 
-| Call                                     | What it does                                                                                                                                                                 |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `board.filter(name, value)`              | Sets a filter: a list of values, or `[from, to]` for numbers and dates, where `null` leaves a side open. Numbers and dates snap to the steps of the field. `null` clears it. |
-| `board.filterRows(name, test)`           | Filters rows by your own test: `(get) => get('price') > 10`. The name shows among the filters. `null` as the test clears it. Returns a promise.                              |
-| `board.filters()`                        | The filters now, in a form that `config.filters` takes. Good for the address bar.                                                                                            |
-| `board.clear()`                          | Clears all filters.                                                                                                                                                          |
-| `board.rows(limit)`                      | A promise of the rows that pass the filters, as objects.                                                                                                                     |
-| `board.csv(limit)`                       | A promise of the same rows as CSV.                                                                                                                                           |
-| `board.onChange(listener)`               | Calls the listener after each change of a filter. Returns what stops it.                                                                                                     |
-| `board.link(fields, listener, settings)` | Links a chart outside the board, see "Your own charts".                                                                                                                      |
-| `board.theme(theme)`                     | Changes the theme.                                                                                                                                                           |
-| `board.report()`                         | What the board shows, in plain data: counts, filters, fields, and the title, size and number of marks of each chart.                                                         |
-| `board.destroy()`                        | Takes the board off the page.                                                                                                                                                |
+| Method                                   | Description                                                                                                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `board.filter(name, value)`              | Filters a field. See the list of values below. `null` clears the filter.                                                                                              |
+| `board.filterRows(name, test)`           | Filters rows with your own function, such as `(get) => get('price') > 10`. `name` is the label of the filter. Pass `null` as the test to clear it. Returns a promise. |
+| `board.filters()`                        | Returns the active filters in the format that `config.filters` accepts, so you can store them in a URL.                                                               |
+| `board.clear()`                          | Clears all filters.                                                                                                                                                   |
+| `board.rows(limit)`                      | Returns a promise of the filtered rows as objects.                                                                                                                    |
+| `board.csv(limit)`                       | Returns a promise of the filtered rows as CSV.                                                                                                                        |
+| `board.onChange(listener)`               | Calls the listener whenever a filter changes. Returns a function that removes the listener.                                                                           |
+| `board.link(fields, listener, settings)` | Connects a chart that is outside the board. See [Custom charts](#custom-charts).                                                                                      |
+| `board.theme(theme)`                     | Changes the theme.                                                                                                                                                    |
+| `board.report()`                         | Returns the state of the board as plain data: row counts, filters, fields, and the title, size and number of marks of each chart.                                     |
+| `board.destroy()`                        | Removes the board from the page.                                                                                                                                      |
 
-Several boards can share one store. Their charts then filter each other, wherever they stand on the page:
+The value you pass to `board.filter` depends on the field:
+
+- For numbers and dates, pass `[from, to]`. Use `null` for an open end. The range is rounded to the nearest bins.
+- For categories, lists and trees, pass a list of values. Rows with any of them match.
+- For lists, you can also pass `{ all: ['milk', 'gluten'] }`. Only rows with all of these values match.
+
+Boards that share a store also share its filters, wherever they are on the page:
 
 ```js
 const store = await loadStore('orders.csv');
@@ -154,9 +160,9 @@ crossfilterCharts('#top', {
 crossfilterCharts('#side', { data: store, charts: [{ type: 'donut', field: 'region' }] });
 ```
 
-## Your own charts
+## Custom charts
 
-`addChartType` adds a type that configs then use by its name. The library counts, filters, checks the config and makes the card. Your function draws, by hand or with any other library:
+Use `addChartType` to add your own chart type. You write the function that draws it, with or without another chart library. crossfilter-charts takes care of the counting, the filtering, the config checks and the card around the chart.
 
 ```js
 import { addChartType, crossfilterCharts } from 'crossfilter-charts';
@@ -179,35 +185,52 @@ addChartType('buttons', {
 crossfilterCharts('#app', { data: 'orders.csv', charts: [{ type: 'buttons', field: 'region' }] });
 ```
 
-What the second argument takes:
+The second argument accepts these keys:
 
-| Name                                                          | What it is                                                                                                                                                 |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `draw(context)`                                               | Draws. It runs again after each change of a filter, of the size and of the theme.                                                                          |
-| `destroy({ state })`                                          | Runs when the chart is taken away.                                                                                                                         |
-| `fields`                                                      | What the config has to name: `{ field: { accepts: ['category'], isOptional: false } }`. A type accepts any of {{kinds}}. The first two fields are counted. |
-| `options`                                                     | Settings of its own: `{ radius: { type: 'number', default: 4 } }`.                                                                                         |
-| `shared`                                                      | Which of `color`, `sum` and `average` it takes: `['color']`.                                                                                               |
-| `title`, `icon`, `width`, `height`, `use`, `about`, `heading` | The name, the icon, the width of 12 columns, what it is for, the text behind the info button, and the heading: `'{field}'`.                                |
-| `Chart`                                                       | Instead of `draw`: a class that extends `Chart` or `RangeChart`, which this library exports.                                                               |
+| Key                  | Description                                                                                                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `draw(context)`      | Draws the chart. It runs again when a filter, the size or the theme changes.                                                                                            |
+| `destroy({ state })` | Runs when the chart is removed.                                                                                                                                         |
+| `fields`             | The fields a config has to provide: `{ field: { accepts: ['category'], isOptional: false } }`. `accepts` takes any of {{kinds}}. Only the first two fields are counted. |
+| `hasPairs`           | Set it to `true` to count which values of a list appear together. `items` then has one entry for each pair of values.                                                   |
+| `options`            | The settings of the chart type: `{ radius: { type: 'number', default: 4 } }`.                                                                                           |
+| `shared`             | The shared settings it supports, from `color`, `sum` and `average`: `['color']`.                                                                                        |
+| `title`, `icon`      | The name and icon of the chart type.                                                                                                                                    |
+| `width`, `height`    | The default width in columns, out of 12, and the default height in pixels.                                                                                              |
+| `use`, `about`       | A description for developers, and the text that readers see behind the info button.                                                                                     |
+| `heading`            | The default card title, such as `'{field}'`.                                                                                                                            |
+| `Chart`              | A class that extends `Chart` or `RangeChart`, as an alternative to `draw`. This library exports both.                                                                   |
 
-What `draw` gets:
+`draw` receives an object with these properties:
 
-| Name                                               | What it is                                                                                                                                                                                                                                                                                                                  |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `element`                                          | An empty element that is yours. It stays between two draws.                                                                                                                                                                                                                                                                 |
-| `items`                                            | One for each value: `{ name, value, count, share, color, isOn, parts }`. `isOn` is false when the filter leaves it out. Numbers and dates also have `from` and `to`. With two fields there is one for each pair, with `names`. In a tree they have a `level` and a `parent`. `parts` divides the value by the colour field. |
-| `pick(item)`                                       | Filters by the item, or takes that back. `pick(null)` clears the filter.                                                                                                                                                                                                                                                    |
-| `filter(name, value)`                              | Sets any filter, as `board.filter` does. A slider can call it on every move.                                                                                                                                                                                                                                                |
-| `state`                                            | An empty object that stays between two draws: the place for the chart object of another library.                                                                                                                                                                                                                            |
-| `tip(event, item)`                                 | Shows the tip. With `null` it hides it.                                                                                                                                                                                                                                                                                     |
-| `isMoving`                                         | Whether to show a change as a movement. It is false while a drag goes on, because a movement would lag behind, and for visitors who asked for no motion.                                                                                                                                                                    |
-| `width`, `height`, `theme`, `settings`             | The room, the colours and fonts, and the chart's own settings.                                                                                                                                                                                                                                                              |
-| `total`, `passing`, `format(value)`, `rows(limit)` | The sum of the items, how many rows pass the filters, how to write a value, and a promise of those rows.                                                                                                                                                                                                                    |
+| Property              | Description                                                                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `element`             | An empty element for your chart. It is kept between draws.                                                                                            |
+| `items`               | One item for each value, or for each pair of values if there are two fields. See the list of properties below.                                        |
+| `pick(item)`          | Filters by an item, or removes that filter if it is already set. `pick(null)` clears the chart's filter.                                              |
+| `filter(name, value)` | Filters any field, like `board.filter`. Changes are applied once per frame, so you can call it while a slider is being dragged.                       |
+| `tip(event, item)`    | Shows the tooltip for an item. `tip(event, null)` hides it.                                                                                           |
+| `state`               | An empty object that is kept between draws. Use it to store the chart instance of another library.                                                    |
+| `isMoving`            | Whether to animate this change. It is `false` while the reader drags, because animations would lag behind, and for readers who prefer reduced motion. |
+| `width`, `height`     | The available space in pixels.                                                                                                                        |
+| `theme`, `settings`   | The colors and fonts of the theme, and the values of your `options`.                                                                                  |
+| `total`, `passing`    | The sum of all items, and the number of rows that match every filter.                                                                                 |
+| `format(value)`       | Formats a value the way the built-in charts do.                                                                                                       |
+| `rows(limit)`         | Returns a promise of the filtered rows.                                                                                                               |
 
-For a map of your own, `allCountries()` gives the shapes of the countries, and `placeOf('France')` gives `{ point, shape }`. Both are exports of this library.
+Each item has these properties:
 
-Another library keeps its chart object in `state`:
+- `name`, `value`, `count` and `color`.
+- `share`: the item's part of the total, from 0 to 1.
+- `isOn`: `false` if the chart's own filter excludes the item.
+- `parts`: the value split by the color field.
+- `from` and `to`, for numbers and dates.
+- `names`, for pairs of values.
+- `level` and `parent`, for trees.
+
+If you want to draw your own map, `allCountries()` returns the country shapes, and `placeOf('France')` returns `{ point, shape }`. The library exports both.
+
+To use a chart from another library, create it once and keep it in `state`:
 
 ```js
 draw({ element, items, pick, state }) {
@@ -217,18 +240,18 @@ draw({ element, items, pick, state }) {
 }
 ```
 
-A chart that already stands somewhere else on the page joins with `board.link`. The listener gets what `draw` gets, without `element` and `tip`:
+If the chart already exists somewhere else on the page, connect it with `board.link`. The listener receives `items`, `pick`, `filter`, `theme` and the other properties that `draw` receives, except for the ones that only matter inside a card, such as `element` and `tip`:
 
 ```js
 const link = board.link('region', ({ items }) => myChart.setData(items));
 myChart.on('click', (index) => link.filter('region', ['North']));
 ```
 
-`link.pick`, `link.filter` and `link.stop` can be called at any time. A third argument takes `color`, `sum`, `average` and `limit`. With two fields, pass a list: `board.link(['region', 'product'], …)`.
+The link has the methods `pick`, `filter` and `stop`. The optional third argument accepts `color`, `sum`, `average` and `limit`. To count pairs of values, pass two fields: `board.link(['region', 'product'], …)`.
 
-## Large data
+## Large datasets
 
-A CSV with a million rows works, but takes seconds to download and read. A packed file opens much faster, because the counting starts on its numbers as they are:
+A CSV file with a million rows works, but it takes a few seconds to download and parse. A packed file opens much faster because the browser doesn't have to parse it. Create one with Node.js:
 
 ```js
 import { writeFileSync } from 'node:fs';
@@ -239,29 +262,40 @@ const files = await packStore(store, { name: 'orders', later: ['name'] });
 files.map(({ name, bytes }) => writeFileSync(`static/${name}`, bytes));
 ```
 
-Then `data: '/orders.cfc'`. The texts named in `later` go into files of their own, which load after the charts are there.
+Then set `data` to `'/orders.cfc'`. Text fields listed in `later` are saved in separate files, which load after the charts appear.
 
-- Up to 31 fields can have a filter at the same time.
-- Charts out of view do not count, so a long page is as fast as a short one.
-- A scatter draws an even sample, 20,000 dots by default.
+Some limits and defaults to know about:
 
-## When something is wrong
+- Up to 31 fields can be filtered at the same time.
+- Charts that are scrolled out of view aren't updated until you scroll back to them.
+- Scatter charts draw an even sample of 20,000 rows by default.
 
-A mistake in the config throws an error and shows it on the page. It names the place and what was probably meant:
+## Errors
+
+If the config has a mistake, `crossfilterCharts` throws an error and shows it on the page. The message says where the problem is and suggests a fix:
 
 ```
 charts[0].field is "prise", which is not a field. Did you mean "price"?
 ```
 
-`checkConfig(config, store)` gives the same sentences as a list, without a page.
+To check a config without drawing anything, call `checkConfig(config, store)`. It returns the same messages as a list.
 
-## For AI tools
+## Instructions for AI tools
 
-1. Look at the first rows of the data before choosing charts. Without a look at them, leave out `charts`, and read `board.report().fields` for the names and types.
-2. Name what a row is with `rows`, and give fields labels and units: `price: { label: 'Price', prefix: '$' }`.
-3. Choose `color` first: a category with 2 to 6 values that matters to the reader. All charts divide their marks by it.
-4. Take 4 to 9 charts, each with another question, and end with a table. Do not show one field twice.
-5. Choose the type by the field: a date → `area`; a number → `histogram`; a category with up to 8 values → `donut`; with more → `bars`; countries → `map`; a tree → `treemap`; two numbers → `scatter`; two categories → `sankey` or `mosaic`; a number for each category → `box`.
-6. Run it, and read the error if there is one. Then check `board.report()`: no chart should have 0 marks.
+1. Look at the first rows of the data before you choose charts. If you can't, leave out `charts` and read the names and types from `board.report().fields`.
+2. Set `rows` to what one row represents, and give fields labels and units: `price: { label: 'Price', prefix: '$' }`.
+3. Choose `color` first. Pick a category with 2 to 6 values that matters to the reader, because every chart uses it.
+4. Use 4 to 9 charts that each answer a different question, and end with a table. Don't show the same field twice.
+5. Choose the chart type by field:
+   - a date: `area`
+   - a number: `histogram`
+   - a category with up to 8 values: `donut`
+   - a category with more values: `bars`
+   - countries: `map`
+   - a tree: `treemap`
+   - two numbers: `scatter`
+   - two categories: `sankey` or `mosaic`
+   - a number for each category: `box`
+6. Run the page and fix any error it shows. Then check `board.report()`. Every chart should have more than 0 marks.
 
-The same guide as one text file: {{site}}/llms.txt. The JSON schema of a config: {{site}}/schema.json. The TypeScript types come with the package.
+This guide is also available as a text file at {{site}}/llms.txt. The JSON schema of the config is at {{site}}/schema.json. The package includes TypeScript types.

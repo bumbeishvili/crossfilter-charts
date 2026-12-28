@@ -4,7 +4,7 @@ const DOTS = '…';
 let pen;
 const widths = new Map();
 
-/** How wide a text is on the screen, in pixels. */
+/** The width of a text in pixels. */
 export function textWidth(text, { size = 12, weight = 400, font = 'sans-serif' } = {}) {
 	const key = `${weight} ${size}px ${font}|${text}`;
 	if (widths.size > 20_000) widths.clear();
@@ -16,10 +16,10 @@ export function textWidth(text, { size = 12, weight = 400, font = 'sans-serif' }
 	return widths.get(key);
 }
 
-/** Forgets the widths, which change when a web font arrives. */
+/** Clears the cached widths, which change when a web font loads. */
 export const forgetWidths = () => widths.clear();
 
-/** The text, cut short with dots if it is too wide. Gives an empty text when not even two letters fit. */
+/** Shortens a text with an ellipsis if it is too wide. Returns an empty string if fewer than two letters fit. */
 export function fitText(text, width, style) {
 	if (textWidth(text, style) <= width) return text;
 	const length =
@@ -29,7 +29,7 @@ export function fitText(text, width, style) {
 	return length < 2 ? '' : text.slice(0, length).trimEnd() + DOTS;
 }
 
-/** The text in as many lines as it needs, if they fit a room of this height, else one line that is cut short. */
+/** Splits a text into lines if they fit the height, or else returns one shortened line. */
 export function linesFor(text, width, height, lineHeight, style) {
 	const lines = wrapText(text, width, style);
 	return lines.length && lines.length * lineHeight <= height
@@ -37,7 +37,7 @@ export function linesFor(text, width, height, lineHeight, style) {
 		: [fitText(text, width, style)];
 }
 
-/** Splits a text into lines that fit the width, or gives none when a word is too long. */
+/** Splits a text into lines that fit the width. Returns no lines if a word is too long. */
 export function wrapText(text, width, style) {
 	const fits = (line) => textWidth(line, style) <= width;
 	const lines = text.split(' ').reduce((all, word) => {

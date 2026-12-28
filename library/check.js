@@ -14,33 +14,37 @@ import {
 export const BOARD_OPTIONS = {
 	data: {
 		type: 'data',
-		about: 'Rows as objects, columns as arrays, or the address of a CSV, TSV, JSON or packed file.'
+		about:
+			'An array of row objects, an object of column arrays, or the URL of a CSV, TSV, JSON or packed file.'
 	},
 	fields: {
 		type: 'object',
 		about:
-			'Overrides the types that are worked out from the data: { price: "number" }. False leaves a column out.'
+			'Overrides the detected field types: { price: "number" }. Set a field to false to leave it out.'
 	},
-	charts: { type: 'array', about: 'The charts, in order. Without it the board picks some.' },
-	color: { type: 'field', about: 'The category that colours all charts.' },
-	title: { type: 'string', about: 'The heading of the page.' },
-	subtitle: { type: 'string', about: 'A line under the heading.' },
-	rows: { type: 'string', about: 'What one row is, in the plural: "foods".' },
+	charts: {
+		type: 'array',
+		about: 'The charts, in order. If you leave it out, the board chooses charts for your data.'
+	},
+	color: { type: 'field', about: 'The category that colors all charts.' },
+	title: { type: 'string', about: 'The page title.' },
+	subtitle: { type: 'string', about: 'A line of text below the title.' },
+	rows: { type: 'string', about: 'What the rows are called, in the plural: "orders".' },
 	theme: {
 		type: 'theme',
-		about: `One of ${THEME_NAMES.join(', ')}, or an object: { base: "paper", accent: "#00f" }.`
+		about: `One of ${THEME_NAMES.join(', ')}, or an object that customizes one: { base: "paper", accent: "#00f" }.`
 	},
-	themes: { type: 'boolean', about: 'Shows a switch for the themes.' },
-	filters: { type: 'object', about: 'Filters to start with: { grade: ["A"], kcal: [100, 300] }.' },
+	themes: { type: 'boolean', about: 'Shows a theme switcher.' },
+	filters: { type: 'object', about: 'The initial filters: { grade: ["A"], kcal: [100, 300] }.' },
 	hasBar: {
 		type: 'boolean',
 		about:
-			'False hides the bar with the count and the filters, for charts that stand inside your own page.'
+			'Shows the bar with the row count and active filters. Set it to false when you embed charts in an existing page.'
 	},
 	hasSpeed: { type: 'boolean', about: 'Shows how long the last filter took.' }
 };
 const THEME_KEYS = Object.keys(THEME_OPTIONS);
-const FEW_PLACES = 0.3; // fewer names than this on the map is a mistake
+const FEW_PLACES = 0.3; // if a smaller share of the names is found on the map, the config is probably wrong
 
 const TYPE_TESTS = {
 	string: (value) => typeof value === 'string',
@@ -71,10 +75,10 @@ function checkField(store, path, name, accepts) {
 	const fitting = names.filter((other) => isAccepted(store.field(other), accepts));
 	const kind =
 		field.type === 'category' && !field.isOrdered && accepts.includes('ordered')
-			? 'category without an order'
+			? 'category with no order'
 			: field.type;
 	return [
-		`${path} is "${name}", a ${kind}, but it has to be ${wordsFor(accepts)}. ${fitting.length ? `These fit: ${fitting.join(', ')}.` : 'The data has no such field.'}`
+		`${path} is "${name}", a ${kind}, but this setting needs ${wordsFor(accepts)}. ${fitting.length ? `Fields you can use: ${fitting.join(', ')}.` : 'The data has no field of that type.'}`
 	];
 }
 
@@ -86,20 +90,20 @@ function checkOption(store, path, value, { type, values, accepts }) {
 	if (type === 'fields')
 		return Array.isArray(value)
 			? value.flatMap((name, i) => checkField(store, `${path}[${i}]`, name))
-			: [`${path} has to be a list of fields.`];
+			: [`${path} must be a list of fields.`];
 	if (type === 'icon')
 		return Array.isArray(value) || value in ICONS
 			? []
 			: [`${path} is "${value}". ${nearest(value, Object.keys(ICONS))}`];
 	const test = TYPE_TESTS[type];
 	return test && !test(value)
-		? [`${path} has to be a ${type}, but it is ${JSON.stringify(value)}.`]
+		? [`${path} must be a ${type}, but it is ${JSON.stringify(value)}.`]
 		: [];
 }
 
 function checkChart(store, config, chart, i) {
 	const path = `charts[${i}]`;
-	if (!chart || typeof chart !== 'object') return [`${path} has to be an object with a type.`];
+	if (!chart || typeof chart !== 'object') return [`${path} must be an object with a type.`];
 	const type = CHART_TYPES[chart.type];
 	if (!type)
 		return [`${path}.type is ${JSON.stringify(chart.type)}. ${nearest(chart.type, typeNames())}`];
@@ -130,14 +134,16 @@ function checkChart(store, config, chart, i) {
 		checkOption(store, `${path}.${name}`, chart[name], option)
 	);
 	const both =
-		chart.sum && chart.average ? [`${path} has both "sum" and "average". Choose one.`] : [];
+		chart.sum && chart.average
+			? [`${path} has both "sum" and "average". Use only one of them.`]
+			: [];
 	const color =
 		needsColor && !(chart.color ?? config.color)
-			? [`${path}: a ${chart.type} needs "color", the category whose values it compares.`]
+			? [`${path}: a ${chart.type} needs "color", the category to compare.`]
 			: [];
 	const measure =
 		chart.type === 'number' && chart.show && chart.show !== 'count' && !chart.field
-			? [`${path}: show "${chart.show}" needs "field", a number.`]
+			? [`${path}: show "${chart.show}" needs "field", the number to measure.`]
 			: [];
 	const sort =
 		chart.type === 'table' && chart.sort
@@ -152,11 +158,11 @@ function checkPlaces(field, path) {
 	return found.length >= names.length * FEW_PLACES
 		? []
 		: [
-				`${path} is "${field.name}", but only ${found.length} of its ${names.length} most common values are countries. Use English names or two-letter codes.`
+				`${path} is "${field.name}", but only ${found.length} of its ${names.length} most common values were recognized as countries. Use English names or two-letter codes.`
 			];
 }
 
-/** Everything that is wrong with a config, in sentences that say how to put it right. */
+/** Returns a message for every problem in a config. Each message says how to fix it. */
 export function checkConfig(config, store) {
 	const { charts, color, theme, filters } = config;
 	const unknown = Object.keys(config)
@@ -184,7 +190,7 @@ export function checkConfig(config, store) {
 			? []
 			: Array.isArray(charts)
 				? charts.flatMap((chart, i) => checkChart(store, config, chart, i))
-				: ['charts has to be a list.'];
+				: ['charts must be a list.'];
 	const filterProblems = Object.keys(filters ?? {}).flatMap((name) =>
 		checkField(store, `filters.${name}`, name)
 	);

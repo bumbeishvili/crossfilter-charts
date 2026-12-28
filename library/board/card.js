@@ -7,11 +7,11 @@ import { icon, make } from './elements.js';
 import { legendOf } from './legend.js';
 
 const OWN = ['type', 'title', 'about', 'icon', 'width'];
-const NAMED = ['lines', 'table']; // their colours have names in the chart, or no meaning of their own
-const SELF_EVIDENT = ['number', 'donut', 'sunburst']; // they say it themselves
-const FACT_MS = 120; // the line under the heading waits until a drag pauses
+const NAMED = ['lines', 'table']; // these charts don't need a legend
+const SELF_EVIDENT = ['number', 'donut', 'sunburst']; // these charts don't need a summary line
+const FACT_MS = 120; // the summary line updates when a drag pauses
 
-/** Fills the names of a config into a text: "How many {rows} there are for each {field}." */
+/** Replaces placeholders in a text with names from the config: "How many {rows} there are for each {field}." */
 function fillIn(text, names) {
 	return text.replace(/\{(\w+)\}/g, (_, name) => {
 		if (name === 'Rows') return names.rows.charAt(0).toUpperCase() + names.rows.slice(1);
@@ -19,7 +19,7 @@ function fillIn(text, names) {
 	});
 }
 
-/** One chart with its heading, an explanation, a line that sums it up, and a button to clear its filter. */
+/** A card with a chart, its title, an explanation, a summary line and a button to clear its filter. */
 export class Card {
 	constructor({ config, store, theme, rows, boardColor }) {
 		const type = CHART_TYPES[config.type];
@@ -53,9 +53,9 @@ export class Card {
 			([name, value]) => !OWN.includes(name) && value !== undefined
 		);
 		given.map(([name, value]) => this.chart[name]?.(value));
-		// The board explains its own colours. Any others need a legend in the card.
+		// The board has a legend for its color field. Other color fields need a legend in the card.
 		this.hasLegend = Boolean(color) && color !== boardColor && !NAMED.includes(config.type);
-		// The table marks the values of the colour field, although it has no colours of its own.
+		// The table marks the values of the color field, although it has no `color` setting.
 		if (config.type === 'table') this.chart.color(boardColor);
 		this.element = this.build();
 	}
@@ -74,10 +74,10 @@ export class Card {
 		this.foot = make('div.cfc-foot');
 		const info = make(
 			'button.cfc-info',
-			{ 'aria-label': `What this shows: ${title}`, hidden: !this.about },
+			{ 'aria-label': `About this chart: ${title}`, hidden: !this.about },
 			icon('info')
 		);
-		// A finger also "enters", just before its press, and must not open the text twice.
+		// On touch screens, "enter" fires just before "click" and would open the text twice.
 		info.addEventListener(
 			'pointerenter',
 			(event) => event.pointerType === 'mouse' && this.showAbout(true)
@@ -130,7 +130,7 @@ export class Card {
 		URL.revokeObjectURL(address);
 	}
 
-	/** Draws the chart. The card has to be on the page. */
+	/** Draws the chart. The card has to be in the DOM. */
 	start() {
 		const { chart, store, theme, title, rows } = this;
 		chart
@@ -148,9 +148,9 @@ export class Card {
 	update() {
 		const isFiltering = this.fields.some(({ name }) => this.store.selection(name));
 		this.element.classList.toggle('is-filtering', isFiltering);
-		// It keeps its room, so that the heading never wraps anew and moves the chart under the finger.
+		// The button keeps its space, so that the title doesn't wrap differently and move the chart.
 		this.clearButton.style.visibility = isFiltering ? '' : 'hidden';
-		if (this.chart.getState().isActive === false) return; // it is updated when it comes into view
+		if (this.chart.getState().isActive === false) return; // it updates when it becomes visible
 		this.updateFoot();
 		this.updateLegend();
 		clearTimeout(this.timer);
@@ -167,15 +167,20 @@ export class Card {
 		const { store, rows, fields, config } = this;
 		const isTable = config.type === 'table';
 		const fact = isTable
-			? { value: formatCount(store.passing), text: 'pass the filters' }
+			? { value: formatCount(store.passing), after: 'match the filters' }
 			: !SELF_EVIDENT.includes(config.type) && fields.length === 1
 				? factOf(store, fields[0], rows)
 				: null;
-		this.fact.replaceChildren(...(fact ? [make('b', {}, fact.value), ` ${fact.text}`] : []));
+		const { before = '', value = '', after = '' } = fact ?? {};
+		this.fact.replaceChildren(
+			`${before} `.trimStart(),
+			make('b', {}, value),
+			` ${after}`.trimEnd()
+		);
 		this.fact.style.display = fact ? '' : 'none';
 	}
 
-	/** Rows without a value are not in the chart. A button tells how many there are, and picks them. */
+	/** Rows without a value aren't in the chart. This button shows how many there are and filters by them. */
 	updateFoot() {
 		const { fields, store, config } = this;
 		if (['table', 'number', 'sankey'].includes(config.type)) return;
@@ -199,13 +204,13 @@ export class Card {
 		this.foot.style.display = buttons.length ? '' : 'none';
 	}
 
-	/** How many rows have no value in a field, under all other filters. */
+	/** The number of rows without a value in a field, among rows that pass all other filters. */
 	countMissing(field) {
 		this.missingViews ??= new Map();
 		if (!this.missingViews.has(field)) {
 			const view = this.store.missingView(field.name);
 			this.missingViews.set(field, view);
-			// The chart pauses, resumes and releases it together with its own views.
+			// The chart pauses, resumes and releases this view together with its own views.
 			if (view) this.chart.getState().views.push(view);
 		}
 		return this.missingViews.get(field)?.counts[1] ?? 0;

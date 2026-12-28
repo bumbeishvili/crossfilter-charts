@@ -13,11 +13,11 @@ import { layOut } from './layout.js';
 import { legendOf } from './legend.js';
 import { csvOf, rowsOf } from './rows.js';
 
-/** A page of charts that filter each other, made from one plain config. See `crossfilterCharts`. */
+/** A page of linked charts, created from one config object. See `crossfilterCharts`. */
 export class Board {
 	constructor(container, config) {
 		const box = typeof container === 'string' ? document.querySelector(container) : container;
-		if (!box) throw new Error(`crossfilter-charts: there is no element "${container}".`);
+		if (!box) throw new Error(`crossfilter-charts: no element matches "${container}".`);
 		Object.assign(this, { box, config, cards: [], links: new Set(), listeners: new Set() });
 	}
 
@@ -53,14 +53,14 @@ export class Board {
 		return this;
 	}
 
-	/** Shows what is wrong on the page too, where whoever writes the config is looking. */
+	/** Shows the error on the page as well, so that nobody has to open the console to see it. */
 	showError({ message }) {
 		const lines = message.replace('crossfilter-charts: ', '').split('\n');
 		this.element.replaceChildren(
 			make(
 				'div.cfc-errors',
 				{ role: 'alert' },
-				make('b', {}, 'The charts could not be made.'),
+				make('b', {}, 'The charts could not be created.'),
 				make('ul', {}, ...lines.map((line) => make('li', {}, line)))
 			)
 		);
@@ -150,8 +150,8 @@ export class Board {
 	}
 
 	/**
-	 * The bar can get a line for the filters while it sticks to the top. Browsers then keep the page where
-	 * it is, except Safari, where the chart would jump away from under the finger.
+	 * When a filter is added, the sticky bar can grow by a line. Browsers then keep the scroll position,
+	 * except Safari, where the chart would move away from the finger.
 	 */
 	withoutJump(change) {
 		const before = this.bar.offsetHeight;
@@ -198,7 +198,7 @@ export class Board {
 			store.version > 0 &&
 			make(
 				'span.cfc-speed',
-				{ title: 'How long it took to count all charts in view again' },
+				{ title: 'Time taken to update the counts of all visible charts' },
 				`filtered in ${Math.max(1, Math.round(store.lastMs))} ms`
 			);
 		this.bar.replaceChildren(
@@ -211,7 +211,7 @@ export class Board {
 		);
 	}
 
-	/** The colours that all charts share. A press on one filters by it. */
+	/** The legend for all charts. Clicking a value filters by it. */
 	buildLegend() {
 		const { store, color, look } = this;
 		if (!color) return null;
@@ -220,9 +220,12 @@ export class Board {
 		return legendOf(store, field, colorsOf(field, look));
 	}
 
-	// ---- for code ----
+	// ---- public methods ----
 
-	/** Changes the look: the name of a theme, or an object such as { base: 'paper', accent: '#00f' }. Without an argument, gives the current one. */
+	/**
+	 * Sets the theme: a name, or an object such as { base: 'paper', accent: '#00f' }. Without an argument,
+	 * returns the current theme.
+	 */
 	theme(theme) {
 		if (theme === undefined) return this.look;
 		if (typeof theme === 'string' && !THEMES[theme])
@@ -238,7 +241,7 @@ export class Board {
 		return this;
 	}
 
-	/** Sets a filter in the words of the data: board.filter('grade', ['A']), board.filter('kcal', [100, 300]), or null to clear it. */
+	/** Filters a field: board.filter('grade', ['A']), board.filter('kcal', [100, 300]), or null to clear it. */
 	filter(name, value) {
 		const field = this.store.field(name);
 		if (!field) throw new Error(`crossfilter-charts: the data has no field "${name}".`);
@@ -247,8 +250,8 @@ export class Board {
 	}
 
 	/**
-	 * Filters rows by a test of your own: `board.filterRows('Cheap', (get) => get('price') < 10)`. The name
-	 * shows among the filters. Null as the test takes it off.
+	 * Filters rows with your own function: `board.filterRows('Cheap', (get) => get('price') < 10)`. The name is
+	 * the label of the filter. Pass null as the test to remove it.
 	 */
 	async filterRows(name, test) {
 		await this.store.filterRows(name, test);
@@ -256,8 +259,8 @@ export class Board {
 	}
 
 	/**
-	 * Links anything outside the cards to the filters, such as a chart of another library. The listener gets
-	 * `{ items, pick, filter, theme, … }`, now and after each change, as `draw` of `addChartType` does.
+	 * Connects something outside the board to the filters, such as a chart from another library. The
+	 * listener gets `{ items, pick, filter, theme, … }` now and after every change, like `draw` does.
 	 * Returns `{ pick, filter, stop }`.
 	 */
 	link(fields, listener, settings = {}) {
@@ -270,7 +273,7 @@ export class Board {
 		return { ...link, stop: () => this.links.delete(link) && link.stop() };
 	}
 
-	/** All filters of fields, in a form that `config.filters` takes again. */
+	/** The active field filters, in the format that `config.filters` accepts. */
 	filters() {
 		return Object.fromEntries(
 			this.store
@@ -291,19 +294,19 @@ export class Board {
 		return rowsOf(this.store, limit);
 	}
 
-	/** The rows that pass the filters, as a CSV text. */
+	/** The rows that pass the filters, as CSV. */
 	async csv(limit) {
 		await this.store.loadAll();
 		return csvOf(this.store, limit);
 	}
 
-	/** Calls the listener after each change of a filter. Returns what stops it. */
+	/** Calls the listener whenever a filter changes. Returns a function that removes the listener. */
 	onChange(listener) {
 		this.listeners.add(listener);
 		return () => this.listeners.delete(listener);
 	}
 
-	/** What the board shows now, in plain data: for tests, and for tools that cannot see the page. */
+	/** The current state of the board as plain data, for tests and for tools that can't see the page. */
 	report() {
 		const { store, cards } = this;
 		return {

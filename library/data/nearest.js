@@ -2,7 +2,7 @@ import * as d3 from 'd3';
 
 const MOST_LISTED = 40;
 
-/** How many letters have to change to turn one word into the other. */
+/** The number of letters to change to turn one word into the other (Levenshtein distance). */
 function distance(a, b) {
 	const first = d3.range(b.length + 1);
 	return [...a].reduce(
@@ -18,7 +18,7 @@ function distance(a, b) {
 	)[b.length];
 }
 
-/** Help for a name that does not exist: the one that was probably meant, and all there are. */
+/** The hint for an unknown name: the closest match, and the list of valid names. */
 export function nearest(name, names) {
 	const word = String(name).toLowerCase();
 	const best = d3.least(names, (other) => distance(word, other.toLowerCase()));

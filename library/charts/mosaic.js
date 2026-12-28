@@ -6,7 +6,7 @@ import { fitText } from './text.js';
 const GAP = 2;
 const LABEL_SIZE = 12;
 
-/** A column for each value of `x`, wider for more rows, divided by the shares of `y`. */
+/** One column for each value of `x`, wider for more rows, split by the shares of `y`. */
 export class Mosaic extends Chart {
 	constructor(ownAttrs) {
 		super({
@@ -133,7 +133,7 @@ export class Mosaic extends Chart {
 			.attr('fill', 'var(--cfc-ink)')
 			.text((d) => fitText(d.name, d.width - 4, this.textStyle(LABEL_SIZE, 600)));
 
-		// A cell tells its value and share where both fit.
+		// A cell shows its value and share if both fit.
 		const labels = columns.flatMap(({ left, width, cells: own }) =>
 			own.flatMap((cell) => {
 				const text = [

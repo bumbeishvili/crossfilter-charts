@@ -45,10 +45,10 @@ crossfilterCharts('#app', {
 </script>
 
 <svelte:head>
-	<title>crossfilter-charts: linked charts for a million rows</title>
+	<title>crossfilter-charts: linked charts for JavaScript dashboards</title>
 	<meta
 		name="description"
-		content="{gallery.length} chart types that filter each other, from one plain config, for up to millions of rows."
+		content="A JavaScript library with {gallery.length} linked chart types. Click or drag on one chart to filter all the others, with datasets of a million rows or more."
 	/>
 </svelte:head>
 
@@ -60,8 +60,8 @@ crossfilterCharts('#app', {
 			Charts that filter each other
 		</h1>
 		<p class="mt-4 max-w-[52ch] text-lg text-muted">
-			{gallery.length} chart types for up to millions of rows, from one plain config. Here is each of
-			them once, on 854,837 real foods. Press or drag on any chart and the others follow.
+			A JavaScript library with {gallery.length} chart types, set up with one config object. Click or
+			drag on any chart below to filter the others. The demo uses 854,837 products from Open Food Facts.
 		</p>
 	</div>
 	<Code code={EXAMPLE} />
@@ -93,11 +93,11 @@ crossfilterCharts('#app', {
 			</section>
 		{/each}
 		<div class="lg:col-span-12">
-			<h2 id="own" class="scroll-mt-20 text-3xl font-bold tracking-tight">Add your own charts</h2>
+			<h2 id="own" class="scroll-mt-20 text-3xl font-bold tracking-tight">Custom charts</h2>
 			<p class="mt-2 max-w-[70ch] text-muted">
-				<code>addChartType</code> takes a function that draws. The library counts, filters, checks
-				the config and makes the card. The function can draw by hand or hand the numbers to another
-				library. These {own.length} are not part of crossfilter-charts, and they filter all the others.
+				With <code>addChartType</code> you can draw a chart yourself or use one from another
+				library, and it filters together with the built-in charts. The {own.length} examples below are
+				not part of the library. Their full code is next to them.
 			</p>
 		</div>
 		{#each own as { chart, code } (chart.type)}

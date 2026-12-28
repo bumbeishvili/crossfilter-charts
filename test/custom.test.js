@@ -3,6 +3,7 @@ import test from 'node:test';
 import { addChartType, linkTo } from '../library/custom.js';
 import { checkConfig } from '../library/check.js';
 import { loadStore } from '../library/data/load.js';
+import { selectionOf, valuesOf as valuesInWords } from '../library/data/selection.js';
 
 const rows = [
 	{ name: 'Apple', kind: 'Fruit', price: 1, color: 'red' },
@@ -69,6 +70,64 @@ test('a link counts two fields, sums and colours', async () => {
 	);
 });
 
+test('pairs inside a list are counted, and filter by both values', async () => {
+	const baskets = [['milk', 'eggs'], ['milk', 'eggs', 'nuts'], ['milk'], ['nuts'], []];
+	const store = await loadStore(baskets.map((tags, id) => ({ id, tags })));
+	const type = addChartType('pairs', {
+		fields: { field: { accepts: ['list'] } },
+		hasPairs: true,
+		draw() {}
+	});
+	const chart = new type.Chart();
+	chart.setState({ store, field: 'tags' });
+	assert.deepEqual(
+		chart.counted().map(({ name }) => name),
+		['tags', 'tags']
+	);
+
+	let now;
+	const link = linkTo(store, ['tags', 'tags'], (next) => (now = next));
+	const itemOf = (name) => now.items.find((item) => item.name === name);
+	assert.deepEqual(
+		['milk', 'milk + eggs', 'eggs + milk', 'nuts + milk'].map((name) => itemOf(name).value),
+		[3, 2, 2, 1]
+	);
+	assert.equal(now.total, 7); // values in the rows, and not pairs
+
+	link.pick(itemOf('milk + eggs'));
+	assert.equal(store.passing, 2);
+	assert.equal(store.describe('tags'), 'milk + eggs');
+	assert.deepEqual(
+		['milk', 'nuts', 'milk + eggs', 'milk + nuts'].map((name) => itemOf(name).isOn),
+		[true, false, true, false]
+	);
+	link.pick(itemOf('milk + eggs'));
+	assert.equal(store.passing, 5);
+
+	link.pick(itemOf('milk'));
+	assert.equal(store.passing, 3);
+	assert.deepEqual(
+		['milk', 'milk + nuts', 'eggs + nuts'].map((name) => itemOf(name).isOn),
+		[true, true, false]
+	);
+	link.pick(null);
+	assert.equal(store.passing, 5);
+});
+
+test('a list can be filtered by all of some values, in words that can be saved', async () => {
+	const store = await loadStore([
+		{ tags: ['a', 'b'], size: 'S' },
+		{ tags: ['b'], size: 'M' }
+	]);
+	const tags = store.field('tags');
+	store.filter('tags', selectionOf(tags, { all: ['a', 'b'] }));
+	assert.equal(store.passing, 1);
+	assert.deepEqual(valuesInWords(tags, store.selection('tags')), { all: ['a', 'b'] });
+	store.filter('tags', selectionOf(tags, ['a', 'b']));
+	assert.equal(store.passing, 2);
+	assert.throws(() => selectionOf(store.field('size'), { all: ['S'] }), /one value per row/);
+});
+
 test('rows can be filtered by a test of one’s own', async () => {
 	const store = await loadStore(rows, { fields });
 	await store.filterRows('Has an e', (get) => get('name').includes('e'));
@@ -84,7 +143,7 @@ test('rows can be filtered by a test of one’s own', async () => {
 	assert.equal(store.passing, 5);
 	await assert.rejects(
 		store.filterRows('price', () => true),
-		/"price" is a field/
+		/"price" is already the name of a field/
 	);
 	await assert.rejects(
 		store.filterRows('x', (get) => get('prize')),
@@ -98,11 +157,11 @@ test('a type of one’s own is checked like the others', async () => {
 	assert.deepEqual(checkConfig({ charts: [{ type: 'waffle', field: 'kind' }] }, store), []);
 	assert.match(
 		checkConfig({ charts: [{ type: 'waffle', field: 'price' }] }, store)[0],
-		/has to be a category/
+		/needs a category/
 	);
 	assert.match(checkConfig({ charts: [{ type: 'wafle' }] }, store)[0], /waffle/);
 	assert.throws(() => addChartType('donut', { draw() {} }), /already/);
-	assert.throws(() => addChartType('list', {}), /needs a function "draw"/);
+	assert.throws(() => addChartType('list', {}), /needs a "draw" function/);
 	assert.throws(
 		() => addChartType('list', { draw() {}, fields: { field: { accepts: ['categories'] } } }),
 		/category/

@@ -21,7 +21,7 @@ function cellOf(value) {
 	return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-/** The rows that pass the filters, as a CSV text. Lists are joined with "|", which reads back as a list. */
+/** The rows that pass the filters, as CSV. Lists are joined with "|", which `loadStore` detects as a list. */
 export function csvOf(store, limit = MOST_ROWS) {
 	const fields = baseFields(store);
 	const lines = Array.from(store.rows().subarray(0, limit), (row) =>

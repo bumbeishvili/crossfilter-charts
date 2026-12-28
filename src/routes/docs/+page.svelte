@@ -6,7 +6,7 @@
 	<title>Docs: crossfilter-charts</title>
 	<meta
 		name="description"
-		content="How to make charts that filter each other: the config, every chart type, themes, and charts of your own."
+		content="How to set up linked charts with crossfilter-charts: config, data, chart types, themes, JavaScript API and custom charts."
 	/>
 </svelte:head>
 
@@ -51,7 +51,7 @@
 		ul,
 		ol,
 		pre,
-		.table {
+		.wide {
 			margin: 0.75rem 0;
 		}
 		p,
@@ -92,7 +92,7 @@
 			padding: 0;
 			background: none;
 		}
-		.table {
+		.wide {
 			overflow-x: auto;
 		}
 		table {

@@ -2,13 +2,13 @@ import * as d3 from 'd3';
 import { DATE_PARTS, MISSING, datePart, finishField, firstValues, treeLevel } from './fields.js';
 import { orderBy } from './order.js';
 
-const MOST_FILTERS = 31; // one bit of a number for each filtered field
+const MOST_FILTERS = 31; // each filter uses one bit of a 32-bit integer
 
 /**
  * The rows, their filters, and the counts that the charts draw.
  *
- * Each field can have one filter. A row has a bit for every filter that it fails. A view counts the rows
- * that pass all filters but those of its own fields, as in Crossfilter. When a filter changes, only the
+ * Each field can have one filter. Each row stores one bit for every filter that it fails. A view counts the rows
+ * that pass all filters except those on its own fields, as in Crossfilter. When a filter changes, only the
  * rows whose bit changed are added to or taken from the views.
  */
 export class Store {
@@ -18,20 +18,20 @@ export class Store {
 		this.failed = new Uint32Array(count);
 		this.changed = new Uint32Array(count);
 		this.filters = new Map(); // field name to { bit, selection }
-		this.tests = new Map(); // name to a field with two values, for filters that are functions
+		this.tests = new Map(); // filter name to a field with two values, for `filterRows`
 		this.views = new Set();
 		this.listeners = new Set();
 		this.orders = new Map();
 		this.shortened = new Map();
-		this.waiting = new Map(); // changes that a drag asked for since the last frame
+		this.waiting = new Map(); // filter changes since the last frame, during a drag
 		this.passing = count;
-		this.lastMs = 0; // how long the last change of a filter took
-		this.isLive = false; // true while a drag goes on, when charts follow without a transition
+		this.lastMs = 0; // how long the last filter change took
+		this.isLive = false; // true during a drag, when charts update without a transition
 		this.version = 0;
 	}
 
 	/**
-	 * A field by its name. Two kinds are made when they are first asked for: parts of a date, such as
+	 * Returns a field by name. Two kinds are created on first use: parts of a date, such as
 	 * `added.weekday`, and levels of a tree, such as `kind.1`.
 	 */
 	field(name) {
@@ -57,7 +57,7 @@ export class Store {
 		return undefined;
 	}
 
-	/** A category with its first values only and the rest as "Other", for the colours of a chart. */
+	/** A category with its first values, and the rest grouped into "Other", for the colors of a chart. */
 	firstValues(name, limit) {
 		const key = `${name} ${limit}`;
 		if (!this.shortened.has(key)) this.shortened.set(key, firstValues(this.field(name), limit));
@@ -65,9 +65,9 @@ export class Store {
 	}
 
 	/**
-	 * Counts rows for a chart: by one field, or by two for a grid. `split` divides every count by the
-	 * values of another field. `sum` also adds up a number field. Each is a name or a field. The view does
-	 * not listen to the filters of `names`, which are its own fields unless told otherwise.
+	 * Counts rows for a chart: by one field, or by two for a grid. `split` splits every count by the
+	 * values of another field. `sum` also adds up a number field. Each one is a name or a field. The view
+	 * ignores the filters on `names`, which are its own fields by default.
 	 */
 	view({ fields, split, sum, names }) {
 		const find = (field) => (typeof field === 'string' ? this.field(field) : field);
@@ -88,7 +88,7 @@ export class Store {
 			Object.assign(view, { sums: new Float64Array(size), known: new Int32Array(size) });
 		this.views.add(view);
 		view.release = () => this.views.delete(view);
-		// A chart that is out of sight pauses its view, which then costs nothing until the chart is back.
+		// A chart that is out of view pauses its view, so it isn't updated until the chart is visible again.
 		view.pause = () => (view.isPaused = true);
 		view.resume = () => {
 			view.isPaused = false;
@@ -109,17 +109,17 @@ export class Store {
 		return this.view({ fields: [{ name, codes: own, size: 1 }] });
 	}
 
-	/** How many rows have no value in a field, in the whole data. */
+	/** The number of rows without a value in a field, in the whole dataset. */
 	countMissing(name) {
 		return countMissing(this.field(name), this.count);
 	}
 
-	/** The bits of the filters that a view does not listen to: those of its own fields. */
+	/** The bits of the filters that a view ignores: those on its own fields. */
 	ownBits(view) {
 		return view.names.reduce((bits, name) => bits | (this.filters.get(name)?.bit ?? 0), 0);
 	}
 
-	/** Counts a view from the start. */
+	/** Counts all rows for a view. */
 	refill(view) {
 		view.isStale = false;
 		view.counts.fill(0);
@@ -135,29 +135,30 @@ export class Store {
 
 	/**
 	 * Sets the filter of a field. The selection is null for none, { range: [from, after] } for bins that
-	 * lie side by side, or { picks: [code, …] }. In a tree the picks are the ids of nodes.
+	 * are next to each other, or { picks: [code, …] }. In a tree, picks are node ids. A row with a list
+	 * passes if it has any of the picks, or with `hasAll: true` only if it has all of them.
 	 */
 	filter(name, selection) {
 		return this.batch([[name, selection]]);
 	}
 
 	/**
-	 * Filters rows by a test of your own, next to the filters of the fields. The test gets a function that
-	 * reads a field of the row: `(get) => get('name')?.includes('bio')`. Null takes the filter off. It
-	 * waits for the texts of a packed file if the test reads one.
+	 * Filters rows with a custom function, in addition to the field filters. The test gets a function that
+	 * reads a field of the row: `(get) => get('name')?.includes('bio')`. Null removes the filter. If
+	 * the test reads a text field of a packed file, the filter waits until that file has loaded.
 	 */
 	async filterRows(name, test) {
 		if (!test) return this.tests.has(name) ? this.filter(name, null) : this;
 		if (this.field(name) && !this.tests.has(name))
 			throw new Error(
-				`crossfilter-charts: "${name}" is a field. Give the filter of your own another name.`
+				`crossfilter-charts: "${name}" is already the name of a field. Choose another name for your filter.`
 			);
 		const codes = await this.runTest(test);
 		this.tests.set(name, { name, label: name, codes, size: 1, names: [name], isTest: true });
 		return this.filter(name, { picks: [0] });
 	}
 
-	/** 0 for each row that passes the test, else 1, which stands for "missing" and so fails the filter. */
+	/** 0 for each row that passes the test, or else 1, which means "missing" and fails the filter. */
 	async runTest(test) {
 		const codes = new Uint8Array(this.count);
 		let row = 0;
@@ -174,18 +175,18 @@ export class Store {
 		return this.runTest(test);
 	}
 
-	/** Loads the texts that a packed file keeps apart, for whatever needs all fields. */
+	/** Loads the separate text files of a packed file, for features that need all fields. */
 	loadAll() {
 		return Promise.all([...this.fields.values()].map((field) => field.load?.()));
 	}
 
-	/** Sets filters in the next frame. A drag asks more often than the screen can follow. */
+	/** Sets filters in the next frame, because a drag fires more events than the screen can show. */
 	soon(changes) {
 		if (!this.waiting.size) requestAnimationFrame(() => this.waiting.size && this.batch([]));
 		changes.map(([name, selection]) => this.waiting.set(name, selection));
 	}
 
-	/** Sets a few filters at once, and tells the listeners once. */
+	/** Sets several filters and notifies the listeners once. */
 	batch(asked) {
 		const changes = [...this.waiting, ...asked];
 		this.waiting.clear();
@@ -201,24 +202,27 @@ export class Store {
 		const field = this.field(name);
 		if (!this.filters.has(name)) {
 			if (this.filters.size === MOST_FILTERS)
-				throw new Error(`No more than ${MOST_FILTERS} fields can be filtered.`);
+				throw new Error(
+					`crossfilter-charts: up to ${MOST_FILTERS} fields can be filtered at the same time.`
+				);
 			this.filters.set(name, { bit: 1 << this.filters.size, selection: null });
 		}
 		const filter = this.filters.get(name);
 		filter.selection = isWhole(selection) ? null : selection;
-		const passes = passTable(field, filter.selection);
+		const { passes, all } = passTable(field, filter.selection);
 
 		const { failed, changed, count } = this;
 		const { codes, offsets } = field;
 		const { bit } = filter;
-		let found = 0;
+		let moved = 0;
 		let gained = 0;
 		for (let i = 0; i < count; i++) {
-			let isIn = offsets ? 0 : passes[codes[i]];
+			let found = offsets ? 0 : passes[codes[i]];
 			if (offsets)
-				for (let j = offsets[i]; j < offsets[i + 1] && !isIn; j++) isIn = passes[codes[j]];
-			if (((failed[i] & bit) === 0) === (isIn === 1)) continue;
-			changed[found++] = i;
+				for (let j = offsets[i]; j < offsets[i + 1] && found !== all; j++)
+					found |= passes[codes[j]];
+			if (((failed[i] & bit) === 0) === (found === all)) continue;
+			changed[moved++] = i;
 			if (failed[i] === 0) gained--;
 			else if (failed[i] === bit) gained++;
 		}
@@ -227,9 +231,9 @@ export class Store {
 			const own = this.ownBits(view);
 			if ((own & bit) !== 0) continue;
 			if (view.isPaused) view.isStale = true;
-			else addRows(view, changed, found, { failed, others: ~own, bit });
+			else addRows(view, changed, moved, { failed, others: ~own, bit });
 		}
-		for (let j = 0; j < found; j++) failed[changed[j]] ^= bit;
+		for (let j = 0; j < moved; j++) failed[changed[j]] ^= bit;
 	}
 
 	selection(name) {
@@ -245,7 +249,7 @@ export class Store {
 		return this.batch(names.map((name) => [name, null]));
 	}
 
-	/** What a filter keeps, in words. */
+	/** Describes a filter in words. */
 	describe(name) {
 		const field = this.field(name);
 		const selection = this.selection(name);
@@ -253,16 +257,16 @@ export class Store {
 		if (selection.range) return field.nameOfRange(...selection.range);
 		return selection.picks
 			.map((pick) => (field.nodes ? (pick ?? MISSING) : (field.names[pick] ?? MISSING)))
-			.join(', ');
+			.join(selection.hasAll ? ' + ' : ', ');
 	}
 
-	/** All rows in the order of a field, sorted once. */
+	/** All rows sorted by a field. The result is cached. */
 	order(name) {
 		if (!this.orders.has(name)) this.orders.set(name, orderBy(this.field(name), this.count));
 		return this.orders.get(name);
 	}
 
-	/** One figure about a number field, for the rows that pass every filter. */
+	/** A statistic of a number field, for the rows that pass every filter. */
 	measure(name, kind) {
 		if (kind === 'count') return this.passing;
 		const { values } = this.field(name);
@@ -300,7 +304,7 @@ export class Store {
 		if (order && !descending)
 			for (let j = 0; j < count; j++) if (failed[order[j]] === 0) rows[found++] = order[j];
 		if (order && descending) {
-			// The rows without a value stay at the end.
+			// Rows without a value stay at the end.
 			const known = count - countMissing(field, count);
 			for (let j = known - 1; j >= 0; j--) if (failed[order[j]] === 0) rows[found++] = order[j];
 			for (let j = known; j < count; j++) if (failed[order[j]] === 0) rows[found++] = order[j];
@@ -309,13 +313,13 @@ export class Store {
 	}
 
 	/**
-	 * Rows that pass all filters but those of some fields, up to `limit`, picked from all over the data.
-	 * `isKnown` can leave rows out.
+	 * An even sample of up to `limit` rows that pass all filters except those on some fields.
+	 * `isKnown` can exclude rows.
 	 */
 	sample(limit, names, isKnown = () => true) {
 		const others = ~this.ownBits({ names });
 		const { failed, count } = this;
-		// Steps of about 0.618 of the data spread evenly, and always visit rows in the same order.
+		// Steps of about 0.618 of the dataset cover it evenly and always give the same rows.
 		let step = Math.max(1, Math.round(count * 0.6180339887));
 		while (greatestDivisor(step, count) !== 1) step++;
 		const rows = [];
@@ -324,7 +328,7 @@ export class Store {
 		return rows;
 	}
 
-	/** Calls the listener after each change of a filter. Returns what stops it. */
+	/** Calls the listener whenever a filter changes. Returns a function that removes the listener. */
 	onChange(listener) {
 		this.listeners.add(listener);
 		return () => this.listeners.delete(listener);
@@ -341,30 +345,37 @@ function countMissing(field, count) {
 	return field.missing;
 }
 
-/** A derived field has no spec, so that it is not packed: it can be made again. */
+/** A derived field has no spec, so it isn't packed. It can be created again. */
 const unsaved = (field) => ({ ...field, spec: undefined });
 
 const greatestDivisor = (a, b) => (b ? greatestDivisor(b, a % b) : a);
 
 const isWhole = (selection) => !selection || selection.picks?.length === 0;
 
-/** For each code of a field, 1 if the filter keeps it. */
+/**
+ * The bits that each code gives to its row, and `all`, the bits that a row needs to pass. This is
+ * one shared bit for all selected codes, or with `hasAll` one bit for each pick.
+ */
 function passTable(field, selection) {
-	const passes = new Uint8Array(field.size + 1);
-	if (!selection) return passes.fill(1);
-	if (selection.range) return passes.fill(1, ...selection.range);
+	const passes = new Int32Array(field.size + 1);
+	if (!selection) return { passes: passes.fill(1), all: 1 };
+	if (selection.range) return { passes: passes.fill(1, ...selection.range), all: 1 };
+	if (selection.hasAll) {
+		selection.picks.map((code, i) => (passes[code] = 1 << i));
+		return { passes, all: 2 ** selection.picks.length - 1 };
+	}
 	const codes = field.nodes
 		? selection.picks.flatMap((id) =>
 				id === null ? [field.size] : field.nodes.find((node) => node.id === id).leaves
 			)
 		: selection.picks;
 	codes.map((code) => (passes[code] = 1));
-	return passes;
+	return { passes, all: 1 };
 }
 
 /**
- * Adds rows to a view. With `change`, a row is added when the bit was the only one that kept it out,
- * and taken away when it was in and the bit now keeps it out.
+ * Adds rows to a view. With `change`, a row is added if this bit was the only one that excluded it, and
+ * removed if it was included and the bit now excludes it.
  */
 function addRows(view, rows, count, change) {
 	const { first, second, splitField, sumField, across, parts, counts, sums, known } = view;

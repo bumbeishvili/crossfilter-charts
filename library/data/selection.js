@@ -3,9 +3,10 @@ import { MISSING } from './fields.js';
 import { nearest } from './nearest.js';
 
 /**
- * Filters in the words of the data, for code and for saving:
- *   numbers and dates   [from, to], where null leaves a side open. They snap to the bins of the field.
+ * Converts filters between values and codes. Filters are written as:
+ *   numbers and dates   [from, to], with null for an open end. The range is rounded to the bins.
  *   others              a value or a list of values. In a tree: "Drinks" or "Drinks › Juice".
+ *   lists               also { all: [value, …] }, for rows that have all of the values.
  */
 export function selectionOf(field, value) {
 	if (value === null || value === undefined) return null;
@@ -18,8 +19,22 @@ export function selectionOf(field, value) {
 		const start = Math.min(first, size - 1);
 		return { range: [start, Math.max(start + 1, Math.min(size, last))] };
 	}
+	if (value.all) return allOf(field, value.all);
 	const values = Array.isArray(value) ? value : [value];
 	return { picks: values.map((one) => codeOf(field, one)) };
+}
+
+const MOST_NEEDED = 31; // the store uses one bit for each value
+
+function allOf(field, values) {
+	const picks = [...new Set(values.map((one) => codeOf(field, one)))];
+	if (!field.offsets)
+		throw new Error(
+			`crossfilter-charts: "${field.name}" has one value per row. Only list fields can be filtered with { all: […] }.`
+		);
+	if (picks.length > MOST_NEEDED)
+		throw new Error(`crossfilter-charts: { all: […] } accepts up to ${MOST_NEEDED} values.`);
+	return { picks, hasAll: true };
 }
 
 const closest = (edges, value) => d3.minIndex(edges, (edge) => Math.abs(edge - value));
@@ -37,11 +52,15 @@ function codeOf(field, value) {
 	return field.nodes ? names[code] : code;
 }
 
-/** The reverse: a selection as plain values that can be saved. */
+/** Converts a selection back to plain values that can be saved. */
 export function valuesOf(field, selection) {
 	if (!selection) return null;
-	if (selection.picks)
-		return selection.picks.map((pick) => (field.nodes ? pick : (field.names[pick] ?? null)));
+	if (selection.picks) {
+		const values = selection.picks.map((pick) =>
+			field.nodes ? pick : (field.names[pick] ?? null)
+		);
+		return selection.hasAll ? { all: values } : values;
+	}
 	const [from, after] = selection.range;
 	if (!field.edges) return field.names.slice(from, after);
 	const { edges, size, isDate, isUnit } = field;

@@ -18,7 +18,7 @@ function chartFor(field) {
 	return { type: 'bars', field: name };
 }
 
-/** Charts for a store, when the config names none: one for each field that a chart can show, and the table. */
+/** Chooses the charts if the config has none: one for each field that a chart can show, and a table. */
 export function chooseCharts(store) {
 	const fields = [...store.fields.values()];
 	const charts = fields.map(chartFor).filter(Boolean).slice(0, MOST_CHARTS);
@@ -31,7 +31,7 @@ export function chooseCharts(store) {
 	];
 }
 
-/** The category that colours the charts, when the config names none: the first with few values. */
+/** Chooses the color field if the config has none: the first category with few values. */
 export const chooseColor = (store) =>
 	[...store.fields.values()].find(({ type, size }) => type === 'category' && size > 1 && size <= 6)
 		?.name ?? null;

@@ -2,7 +2,7 @@ import * as d3 from 'd3';
 import { feature } from 'topojson-client';
 import { SMALL_PLACES, WORLD } from './world.js';
 
-// Other names for the same country, next to the one the map uses.
+// Alternative names for countries whose name on the map is different.
 const OTHER_NAMES = {
 	'United States of America': ['United States', 'USA', 'U.S.', 'America'],
 	'United Kingdom': ['UK', 'Great Britain', 'England'],
@@ -70,7 +70,7 @@ const OTHER_NAMES = {
 	'Br. Indian Ocean Ter.': ['British Indian Ocean Territory']
 };
 
-// Places without a shape of their own on this map, and countries whose far parts pull the middle away.
+// Places that have no shape on this map, and countries whose distant territories would move the center.
 const POINTS = {
 	'United States of America': [-98, 39],
 	France: [2.5, 46.6],
@@ -93,7 +93,7 @@ const plain = (name) =>
 		.replace(/[^a-z]+/g, ' ')
 		.trim();
 
-let world; // made when the first map asks for it
+let world; // created when the first map needs it
 
 function prepare() {
 	const countries = feature(WORLD, WORLD.objects.countries).features.filter(
@@ -114,7 +114,7 @@ function prepare() {
 /** The shapes of all countries. */
 export const allCountries = () => (world ??= prepare()).countries;
 
-/** Where a country is: { shape, point }. It goes by its English name or by its two-letter code. */
+/** Finds a country by its English name or two-letter code. Returns { shape, point }. */
 export function placeOf(name) {
 	const { places, names, regions } = (world ??= prepare());
 	const found = names.get(plain(name));

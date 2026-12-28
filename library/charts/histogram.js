@@ -1,9 +1,9 @@
 import { RangeChart } from './range-chart.js';
 
-const BAR_GAP = 0.16; // as a part of a bar
+const BAR_GAP = 0.16; // as a share of the bar width
 const PART_GAP = 1;
 
-/** One bar for each bin, divided by colour. */
+/** One bar for each bin, stacked by color. */
 export class Histogram extends RangeChart {
 	drawMarks() {
 		const { chart, data, along, across } = this.getState();

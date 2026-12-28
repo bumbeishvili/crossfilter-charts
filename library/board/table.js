@@ -7,8 +7,8 @@ import { make } from './elements.js';
 const ROW_HEIGHT = 36;
 const HEAD_HEIGHT = 38;
 const SPARE_ROWS = 3;
-const TALLEST = 6_000_000; // browsers stop growing an element somewhat above this many pixels
-const LINE = 40; // pixels, for wheels that count in lines
+const TALLEST = 6_000_000; // pixels, a little below the maximum element height in browsers
+const LINE = 40; // pixels, for mouse wheels that report lines
 const SETTLE_MS = 120;
 const MOVE_MS = 400;
 const LEAVE_MS = 240;
@@ -21,7 +21,7 @@ const WIDE_DATES = Array.from({ length: 12 }, (_, month) => new Date(Date.UTC(20
 const ARROWS = { ascending: ' ↑', descending: ' ↓', none: '' };
 
 /**
- * The rows that pass the filters. Only those in view are on the page, so millions scroll well. It has the
+ * The rows that pass the filters. Only the visible rows are in the DOM, so it can handle millions. It has the
  * same methods as a chart: `new Table().container('#box').store(store).columns(['name']).render()`.
  */
 export class Table {
@@ -64,7 +64,7 @@ export class Table {
 		return this;
 	}
 
-	/** The rows on the page with their distance from the top, by their number in the data. */
+	/** The rows in the DOM and their distance from the top, by row number. */
 	placesNow() {
 		const { rows, view, store } = this.getState();
 		if (store.isLive || isStill()) return null;
@@ -79,7 +79,10 @@ export class Table {
 		);
 	}
 
-	/** After a filter or a sort: rows that stay move to their places, new ones fade in, and others fade out. */
+	/**
+	 * After a filter or a sort: remaining rows move to their new positions, new rows fade in, and the
+	 * others fade out.
+	 */
 	moveFrom(before) {
 		const now = this.placesNow();
 		if (!before?.size || !now) return;
@@ -135,7 +138,7 @@ export class Table {
 			this.draw();
 		});
 		resizer.observe(scroller);
-		// Reading a million rows takes some milliseconds, which only a table in view is worth.
+		// Reading a million rows takes a few milliseconds, so a table that is out of view doesn't do it.
 		const watcher = new IntersectionObserver(
 			(entries) => {
 				const isActive = entries.at(-1).isIntersecting;
@@ -162,7 +165,7 @@ export class Table {
 
 	restyle(theme) {
 		this.setState({ theme });
-		this.widths = null; // another font has other widths
+		this.widths = null; // the widths depend on the font
 		this.drawHead();
 		this.draw();
 	}
@@ -172,7 +175,7 @@ export class Table {
 		this.setState({ order: store.rows({ sort: sorted?.name, descending: sorted?.descending }) });
 	}
 
-	/** How wide a column has to be for its heading and its most common values. Texts take what is left. */
+	/** The width a column needs for its heading and most common values. Text columns share the rest. */
 	widthOf(field) {
 		this.widths ??= new Map();
 		if (!this.widths.has(field)) {
@@ -194,7 +197,7 @@ export class Table {
 		return this.widths.get(field);
 	}
 
-	/** The columns that there is room for. The first ones matter most. */
+	/** The columns that fit. If there isn't room for all, the last ones are left out. */
 	shownColumns() {
 		const { store, columns, scroller } = this.getState();
 		const names =
@@ -251,7 +254,7 @@ export class Table {
 		);
 	}
 
-	/** The first press sorts, the second turns the order round, the third goes back to the order of the data. */
+	/** The first click sorts, the second reverses the order, and the third restores the original order. */
 	sortBy(field) {
 		const { sorted } = this.getState();
 		const isLargestFirst = field.type === 'number' || field.type === 'date';
@@ -266,7 +269,7 @@ export class Table {
 		return this.render();
 	}
 
-	/** The height of all rows, and the height of the scrolled element, which has a limit. */
+	/** The height of all rows, and of the scrolled element, which browsers limit. */
 	heights() {
 		const { order, scroller } = this.getState();
 		const real = order.length * ROW_HEIGHT + HEAD_HEIGHT;
@@ -281,8 +284,8 @@ export class Table {
 	}
 
 	/**
-	 * Follows the scroll bar. With millions of rows the element is shorter than the rows are together.
-	 * Small steps then move by the same number of pixels, and a jump of the bar goes to the same share.
+	 * Follows the scroll bar. With millions of rows, the scrolled element is shorter than all rows together.
+	 * Small scroll steps then move the rows by the same number of pixels, and dragging the bar moves them in proportion.
 	 */
 	scrolled() {
 		const { scroller, lastScroll, top, isSettling } = this.getState();
@@ -301,12 +304,12 @@ export class Table {
 		return this.draw();
 	}
 
-	/** Puts the bar where the rows are, after small steps have moved the two apart. */
+	/** Moves the scroll bar to match the rows, because small steps make the two drift apart. */
 	settle() {
 		const { scroller, top } = this.getState();
 		const { furthest, furthestScroll } = this.heights();
 		const place = Math.round((top / furthest) * furthestScroll);
-		// The ends are kept for the ends of the rows.
+		// The bar only reaches either end when the rows do.
 		const inside =
 			top > 0 && top < furthest ? Math.max(1, Math.min(furthestScroll - 1, place)) : place;
 		if (Math.abs(inside - scroller.scrollTop) < 1) return;
@@ -317,7 +320,7 @@ export class Table {
 	draw() {
 		const { rows, spacer, order, top, fields, template, store } = this.getState();
 		const { seen, scrolled } = this.heights();
-		// The sticky view takes its own height out of what is scrolled.
+		// The sticky view is part of the scrolled height, so subtract it.
 		spacer.style.height = `${Math.max(0, scrolled - seen)}px`;
 		const linked = fields.flatMap(({ link }) =>
 			[...(link ?? '').matchAll(/\{(\w+)\}/g)].map(([, name]) => store.field(name))
@@ -379,7 +382,10 @@ export class Table {
 		return cell;
 	}
 
-	/** The first value of a list and how many more there are. A picked one comes first, to show why the row is here. */
+	/**
+	 * The first value of a list and the number of other values. Filtered values come first, to show why the
+	 * row matches.
+	 */
 	listOf(field, values) {
 		const picks = this.picksOf(field).map((code) => field.names[code]);
 		const [first, ...others] = [
@@ -418,7 +424,7 @@ export class Table {
 	}
 }
 
-/** Fills in a link: "https://example.com/{code}" takes the value of the field `code` in this row. */
+/** Fills in a link: "https://example.com/{code}" gets the value of the field `code` in this row. */
 const linkOf = (link, value, row, store) => {
 	const address = link.replace(/\{(\w+)\}/g, (_, name) => {
 		const field = store.field(name);

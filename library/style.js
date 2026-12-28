@@ -1,6 +1,6 @@
 const STYLE_ID = 'cfc-style';
 
-/** The CSS of the charts and the board. It comes with the script, so there is no file to link. */
+/** The CSS of the charts and the board. It is part of the script, so there is no separate file to load. */
 const CSS = `
 [data-cfc-theme] { font-family: var(--cfc-font); color: var(--cfc-ink); }
 .cfc-chart { position: relative; width: 100%; height: 100%; font-family: var(--cfc-font); }
@@ -80,7 +80,7 @@ const CSS = `
 .cfc-board .cfc-info:hover { color: var(--cfc-accent); }
 .cfc-board .cfc-info[hidden] { display: none; }
 .cfc-info .cfc-icon { width: 15px; height: 15px; }
-.cfc-fact { margin: 0; color: var(--cfc-muted); font-size: 13.5px; }
+.cfc-fact { margin: 0; overflow: hidden; color: var(--cfc-muted); font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
 .cfc-fact b { color: var(--cfc-ink); font-weight: 650; }
 .cfc-board .cfc-clear { display: flex; flex: none; gap: 4px; align-items: center; margin-left: auto; padding: 3px 10px 3px 7px; font-size: 12px; font-weight: 650; color: var(--cfc-on-accent); background: var(--cfc-accent); border-radius: var(--cfc-pill); }
 .cfc-board .cfc-save { display: flex; flex: none; gap: 6px; align-items: center; margin-left: auto; padding: 4px 11px; font-size: 12.5px; background: var(--cfc-raised); border-radius: var(--cfc-pill); }
@@ -138,7 +138,7 @@ const CSS = `
 }
 `;
 
-/** Puts the CSS on the page, once. */
+/** Adds the CSS to the page once. */
 export function injectStyle() {
 	if (document.getElementById(STYLE_ID)) return;
 	const style = document.createElement('style');

@@ -74,7 +74,7 @@ import {
 	Zap
 } from 'lucide';
 
-/** The icons that a config can name. A Lucide icon can also be given itself: import it from "lucide". */
+/** The icons that a config can use by name. You can also pass an icon imported from "lucide". */
 export const ICONS = {
 	activity: Activity,
 	alert: TriangleAlert,
@@ -151,5 +151,5 @@ export const ICONS = {
 	zap: Zap
 };
 
-/** An icon by its name, or the Lucide icon itself. */
+/** Returns an icon by name. A Lucide icon is returned as it is. */
 export const iconOf = (icon) => (Array.isArray(icon) ? icon : ICONS[icon]);

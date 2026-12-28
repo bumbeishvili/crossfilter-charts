@@ -2,13 +2,16 @@ import * as d3 from 'd3';
 import { Chart, formatCount, formatShare } from './chart.js';
 import { fitText } from './text.js';
 
-const RING = 0.3; // the ring's thickness, as a part of the radius
+const RING = 0.3; // the thickness of the ring, as a share of the radius
 const ICON_SIZE = 22;
 const ROW_HEIGHT = 26;
 const LEGEND_WIDTH = 190;
 const GAP = 24;
 
-/** The share of each value. The middle tells one of them in words: the one under the pointer, else the picked one, else the largest. */
+/**
+ * The share of each value. The middle shows one value: the one under the pointer, the selected one, or the
+ * largest.
+ */
 export class Donut extends Chart {
 	constructor(ownAttrs) {
 		super({
@@ -23,7 +26,7 @@ export class Donut extends Chart {
 		});
 	}
 
-	/** The field with its first values, and the others as one. */
+	/** The field with its first values. The rest are grouped into "Other". */
 	shownField() {
 		const { field, limit, store } = this.getState();
 		return store.firstValues(field, limit);
@@ -38,7 +41,7 @@ export class Donut extends Chart {
 		return this.itemsOf(this.getState().views[0]).map((d) => ({ ...d, color: colors[d.id] }));
 	}
 
-	/** The ring with the list beside it, or under it when the chart is narrow. */
+	/** The ring with the legend beside it, or below it on a narrow chart. */
 	places() {
 		const { chartWidth, chartHeight, hasLegend, data } = this.getState();
 		const listHeight = data.length * ROW_HEIGHT;
@@ -94,7 +97,7 @@ export class Donut extends Chart {
 		const resting =
 			data.find((d) => d.id === picks[0]) ?? d3.greatest(data, (d) => d.value) ?? data[0];
 		this.drawMiddle(layer, resting, radius);
-		// Under the pointer the words change at once.
+		// Change the text immediately when the pointer moves.
 		const showMiddle = (d) => this.withoutMotion(() => this.drawMiddle(layer, d, radius));
 		const slices = this.asButtons(layer._add('path.slice', data), name, this.pickOptions())
 			.attr('fill', (d) => d.color)
@@ -109,7 +112,7 @@ export class Donut extends Chart {
 		if (list) this.drawList(list, listWidth, name);
 	}
 
-	/** "Other" stands for many values, so a press on it does nothing. */
+	/** "Other" contains many values, so it can't be clicked. */
 	pickOptions() {
 		const { hasOther, size, name } = this.shownField();
 		return { pick: (d) => (hasOther && d.id === size - 1 ? null : this.togglePick(name, d.id)) };
@@ -117,7 +120,7 @@ export class Donut extends Chart {
 
 	drawMiddle(layer, item, radius) {
 		const { data } = this.getState();
-		const d = { ...item, id: 'middle' }; // the same words for any item, so that the number counts
+		const d = { ...item, id: 'middle' }; // one id for all items, so that the number is animated
 		const all = d3.sum(data, ({ value }) => value);
 		const { icons } = this.shownField();
 		const icon = icons?.[d.name];

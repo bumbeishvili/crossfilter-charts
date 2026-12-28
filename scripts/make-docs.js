@@ -1,6 +1,6 @@
 /**
- * Writes everything that describes the library from its own lists of charts, settings and themes, so that
- * the docs cannot fall behind:
+ * Generates the docs from the lists of charts, settings and themes in the library, so that they are
+ * always up to date:
  *
  *   static/llms.txt                     the guide, also shown on /docs
  *   skills/crossfilter-charts/SKILL.md  the guide as a skill for Claude Code and others
@@ -35,7 +35,7 @@ const tableOf = (head, rows) =>
 		.join('\n');
 const code = (text) => `\`${text}\``;
 
-/** A config as it is written in JavaScript. */
+/** Formats a config as JavaScript. */
 function asCode(value) {
 	if (Array.isArray(value)) return `[${value.map(asCode).join(', ')}]`;
 	if (value && typeof value === 'object')
@@ -49,7 +49,8 @@ const valuesIn = ({ values }) => (values ? ` One of ${values.map(code).join(', '
 const defaultIn = (option) =>
 	option.default === undefined || option.default === null
 		? ''
-		: ` By default ${code(asCode(option.default))}.`;
+		: ` Default: ${code(asCode(option.default))}.`;
+const OPTION_HEAD = ['Setting', 'Type', 'Description'];
 const optionRows = (options) =>
 	Object.entries(options).map(([name, option]) => [
 		code(name),
@@ -61,14 +62,14 @@ function chartText([type, { title, use, fields, options, shared, needsColor, exa
 	const own = [
 		...Object.entries(fields).map(
 			([name, { accepts, isOptional, about }]) =>
-				`- ${code(name)}: ${wordsFor(accepts)}${isOptional ? ', optional' : ''}. ${about}`
+				`- ${code(name)} (${wordsFor(accepts)}${isOptional ? ', optional' : ''}): ${about}`
 		),
 		...Object.entries(options).map(
 			([name, option]) => `- ${code(name)}: ${option.about}${valuesIn(option)}${defaultIn(option)}`
 		),
 		...(shared.length
 			? [
-					`- Shared: ${shared.map(code).join(', ')}.${needsColor ? ' It needs a `color`, here or on the board.' : ''}`
+					`- Shared settings: ${shared.map(code).join(', ')}.${needsColor ? ' `color` is required, either on the chart or on the board.' : ''}`
 				]
 			: [])
 	];
@@ -82,9 +83,9 @@ function chartText([type, { title, use, fields, options, shared, needsColor, exa
 
 const parts = {
 	site,
-	board: tableOf(['Setting', 'Type', 'What it does'], optionRows(BOARD_OPTIONS)),
+	board: tableOf(OPTION_HEAD, optionRows(BOARD_OPTIONS)),
 	fields: tableOf(
-		['Setting', 'For', 'What it does'],
+		['Setting', 'Field types', 'Description'],
 		Object.entries(FIELD_OPTIONS).map(([name, option]) => [
 			code(name),
 			option.for?.join(', ') ?? 'all',
@@ -92,18 +93,18 @@ const parts = {
 		])
 	),
 	charts: Object.entries(CHART_TYPES).map(chartText).join('\n\n'),
-	shared: tableOf(['Setting', 'Type', 'What it does'], optionRows(SHARED_OPTIONS)),
-	card: tableOf(['Setting', 'Type', 'What it does'], optionRows(CARD_OPTIONS)),
+	shared: tableOf(OPTION_HEAD, optionRows(SHARED_OPTIONS)),
+	card: tableOf(OPTION_HEAD, optionRows(CARD_OPTIONS)),
 	icons: Object.keys(ICONS).map(code).join(', '),
 	themes: THEME_NAMES.map(code).join(', '),
 	theme: tableOf(
-		['Key', 'What it is'],
+		['Key', 'Description'],
 		Object.entries(THEME_OPTIONS).map(([name, about]) => [code(name), about])
 	),
 	kinds: KINDS.map((kind) => `${code(kind)} (${KIND_WORDS[kind]})`).join(', ')
 };
 
-/** All files, by their path in the repository. */
+/** All generated files, by path. */
 export function makeDocs() {
 	const template = readFileSync(new URL('docs/guide.md', root), 'utf8');
 	const guide = template.replace(/\{\{(\w+)\}\}/g, (_, name) => {
@@ -113,7 +114,7 @@ export function makeDocs() {
 	});
 	const skill = `---
 name: crossfilter-charts
-description: Build a page of charts that filter each other from a CSV, JSON or rows, for up to millions of rows, with one plain config. Use for dashboards, data exploration and any set of linked charts, and to add an own chart or one of another library to the same filtering.
+description: Build a dashboard of linked charts, where a click or drag on one chart filters all the others, from CSV, JSON or row data with up to millions of rows. Use it for dashboards and data exploration, and to connect custom charts or charts from another library to the same filters.
 ---
 `;
 	return {

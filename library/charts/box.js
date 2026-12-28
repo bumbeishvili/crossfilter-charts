@@ -3,13 +3,13 @@ import { inParts } from '../data/fields.js';
 import { formatCount } from './chart.js';
 import { RowsChart } from './rows-chart.js';
 
-const PARTS = 16; // each bin is cut this fine, so that the middle of a row is close to exact
+const PARTS = 16; // each bin is split into this many parts, for a more precise median
 const SHARES = { low: 0.05, first: 0.25, middle: 0.5, third: 0.75, high: 0.95 };
 const THICKNESS = 0.46; // of a row
 
 /**
- * One box for each value of `y`: the middle half of its rows along `x`, with a line at the median and
- * whiskers from 5% to 95%.
+ * One box for each value of `y`. It covers the middle 50% of the rows, with a line at the median and
+ * whiskers from the 5th to the 95th percentile.
  */
 export class Box extends RowsChart {
 	countedField() {
@@ -73,7 +73,7 @@ export class Box extends RowsChart {
 		return this.rowAt(event);
 	}
 
-	/** The value of `x` at a place among its bins. */
+	/** Converts a position among the bins to a value of `x`. */
 	valueAt(place) {
 		const { edges, size } = this.rangeField();
 		const bin = Math.min(size - 1, Math.floor(place));
@@ -101,7 +101,7 @@ export class Box extends RowsChart {
 	}
 }
 
-/** Where the shares of the rows lie, counted in bins. Inside a fine bin the rows are taken as even. */
+/** Finds percentiles as positions among the bins, assuming that rows are spread evenly inside a bin. */
 function marksOf(counts, total) {
 	if (!total) return null;
 	const upTo = d3.cumsum(counts);

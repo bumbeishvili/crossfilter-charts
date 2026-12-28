@@ -1,6 +1,6 @@
 <script>
-	// A piece of code with a button that copies it.
-	// `isFilling` makes it as high as what stands beside it on a wide screen.
+	// A code block with a copy button.
+	// With `isFilling`, it is as tall as the element next to it on wide screens.
 	let { code, isFilling = false, class: className = '' } = $props();
 
 	const SHOWN_MS = 1500;

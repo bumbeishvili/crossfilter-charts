@@ -6,9 +6,9 @@ import { ROOT, TreeChart } from './tree-chart.js';
 const HOLE = 0.3; // of the radius
 const LABEL_SIZE = 11;
 const LINE_HEIGHT = 13;
-const PALER = 0.28; // how much paler each ring is than the one inside it
+const PALER = 0.28; // how much lighter each ring is than the one inside it
 
-/** Rings around a middle, the outer values inside. The middle tells the share of one value. */
+/** Nested rings, with the top level on the inside. The middle shows the share of one value. */
 export class Sunburst extends TreeChart {
 	constructor(ownAttrs) {
 		super({
@@ -92,7 +92,7 @@ export class Sunburst extends TreeChart {
 		this.morph(arcs, (d) => d.angles, arc);
 		writeMiddle(resting);
 
-		// A name is written along the ring's width, in as many lines as it needs if the arc has room for them.
+		// Names run from the center outwards, in as many lines as they need if the arc is wide enough.
 		const width = ring(1) - ring(0) - 6;
 		const middleOf = (level) => (ring(level) + ring(level - 1)) / 2;
 		const named = items.flatMap((d) => {
@@ -117,7 +117,7 @@ export class Sunburst extends TreeChart {
 			.attr('pointer-events', 'none')
 			.attr('fill', (d) => readableOn(colorOf(d)))
 			.text((d) => d.line);
-		// The names go round with their arcs, and turn over in the lower half to stay readable.
+		// Names rotate with their arcs, and are flipped where they would be upside down.
 		this.morph(
 			texts,
 			({ angles: [start, end, level] }) => [(start + end) / 2, middleOf(level)],
@@ -135,7 +135,7 @@ export class Sunburst extends TreeChart {
 	}
 
 	drawMiddle(layer, item, total, radius) {
-		const d = { ...item, id: 'middle' }; // the same words for any item, so that the number counts
+		const d = { ...item, id: 'middle' }; // one id for all items, so that the number is animated
 		const size = Math.min(34, radius * 0.5);
 		const center = (texts) =>
 			texts
@@ -160,7 +160,7 @@ export class Sunburst extends TreeChart {
 	}
 }
 
-/** Black or white, whichever is easier to read on a colour. */
+/** Returns black or white, whichever has more contrast with a color. */
 export function readableOn(color) {
 	const { r, g, b } = d3.rgb(color);
 	const bright = d3.sum([0.2126 * r, 0.7152 * g, 0.0722 * b]);

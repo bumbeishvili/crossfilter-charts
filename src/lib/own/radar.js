@@ -5,8 +5,8 @@ Chart.register(...registerables);
 
 addChartType('radar', {
 	icon: 'sparkles',
-	use: 'A chart of another library, here Chart.js.',
-	about: 'How many {rows} there are in each step. Press a point to filter by it.',
+	use: 'A Chart.js radar chart, connected to the same filters.',
+	about: 'Points further from the center have more {rows}. Click a point to filter by it.',
 	fields: { field: { accepts: ['ordered'] } },
 	draw({ element, items, pick, theme, state, isMoving }) {
 		if (!state.chart) {

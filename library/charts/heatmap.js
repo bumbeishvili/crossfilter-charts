@@ -3,9 +3,9 @@ import { GridChart } from './grid-chart.js';
 
 const GAP = 1.5;
 const PALEST = 0.09;
-const ROOT = 0.4; // lifts the small counts, which most grids have many of
+const ROOT = 0.4; // makes small counts easier to see
 
-/** Two fields as a grid. The darker a cell, the more rows it has, or the higher their average. */
+/** A grid of two fields. Darker cells have more rows, or a higher average. */
 export class Heatmap extends GridChart {
 	constructor(ownAttrs) {
 		super({ color: undefined, ...ownAttrs });

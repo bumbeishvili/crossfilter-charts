@@ -8,8 +8,8 @@ const LABEL_SIZE = 11.5;
 const MOST_LABEL_WIDTH = 0.3; // of the chart
 
 /**
- * Two fields, one along each side. When both have an order, a drag picks a box and a press picks a cell
- * or clears the box. A chart extends it with `drawMarks()`.
+ * Two fields, one on each axis. If both are ordered, dragging selects a box, and clicking selects a cell
+ * or clears the box. Subclasses implement `drawMarks()`.
  */
 export class GridChart extends Chart {
 	constructor(ownAttrs) {
@@ -20,24 +20,24 @@ export class GridChart extends Chart {
 			height: 300,
 			marginTop: 6,
 			marginBottom: 26,
-			isExact: false, // marks stand at the value itself, and not in the middle of its bin
+			isExact: false, // marks are placed at the exact value instead of the center of its bin
 			...ownAttrs
 		});
 	}
 
-	/** The field of a side, and how many of its values are shown: all when they have an order. */
+	/** The field of an axis, and the number of values to show, which is all of them for an ordered field. */
 	side(name) {
 		const { limit } = this.getState();
 		const field = this.fieldOf(this.getState()[name]);
 		return { field, size: field.isOrdered ? field.size : Math.min(limit, field.size) };
 	}
 
-	/** Whether a drag can pick a box. */
+	/** Whether dragging can select a box. */
 	canDrag() {
 		return this.side('x').field.isOrdered && this.side('y').field.isOrdered;
 	}
 
-	/** The labels of `y`: marks of an axis for numbers and dates, else a name for every row. */
+	/** The labels of `y`: axis ticks for numbers and dates, or a name for every row. */
 	rowTicks(room) {
 		const { field, size } = this.side('y');
 		if (field.edges) return ticksOf(field, room * 1.6, this.getState());
@@ -60,7 +60,7 @@ export class GridChart extends Chart {
 		const [x, y] = [this.side('x'), this.side('y')];
 		this.setState({
 			alongX: d3.scaleLinear().domain([0, x.size]).range([0, chartWidth]).clamp(true),
-			// Numbers go up, names go down as they are read.
+			// Numbers increase upwards. Names are listed from top to bottom.
 			alongY: d3
 				.scaleLinear()
 				.domain([0, y.size])
@@ -127,7 +127,7 @@ export class GridChart extends Chart {
 			.text((d) => fitText(d.label, marginLeft - 10, this.textStyle(LABEL_SIZE)));
 	}
 
-	/** The picked box: the range of both sides, or null when neither is filtered. */
+	/** The selected box: the range on both axes, or null if neither is filtered. */
 	pickedBox() {
 		const { store } = this.getState();
 		const rangeOf = ({ field }) => {
@@ -155,7 +155,7 @@ export class GridChart extends Chart {
 			._add('g.cfc-brush')
 			.attr('tabindex', 0)
 			.attr('role', 'group')
-			.attr('aria-label', `${title}: arrow keys pick a cell, Escape clears`)
+			.attr('aria-label', `${title}. Use the arrow keys to select a cell, and Escape to clear it.`)
 			.on('mousemove', (event) => this.showTip(event, this.itemAt(this.cellAt(event))))
 			.on('mouseleave', (event) => this.showTip(event, null))
 			.on('keydown', (event) => this.moveByKey(event));

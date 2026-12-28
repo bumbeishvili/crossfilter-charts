@@ -3,16 +3,16 @@ import { binCodes, dateBins, finer, numberBins } from './bins.js';
 import { isEmpty } from './infer.js';
 
 /**
- * A field holds one column of the data in numbers, which is what makes a million rows fast.
+ * A field stores one column as numbers in typed arrays, which are fast to count.
  *
  *   name, label, type
- *   codes     which bin or value each row has; `size` stands for "missing"
+ *   codes     the bin or value of each row, where `size` means "missing"
  *   offsets   only in lists: the codes of row i are codes[offsets[i]] to codes[offsets[i + 1]]
  *   size      how many bins or values there are
  *   names     the name of each of them
- *   isOrdered neighbours belong together, so that a range can be picked
+ *   isOrdered the values have an order, so that a range can be selected
  *   get(i)    the value of row i, as it was in the data
- *   format    writes a value
+ *   format    formats a value
  */
 
 export const MISSING = 'No value';
@@ -26,7 +26,7 @@ const arrayFor = (size, length) =>
 			? new Uint16Array(length)
 			: new Uint32Array(length);
 
-/** Gives each different value a number: in the wanted order, else the most common first. */
+/** Numbers the distinct values, in the configured order or with the most common first. */
 function numberValues(values, order = []) {
 	const counts = new Map();
 	for (const value of values) if (!isEmpty(value)) counts.set(value, (counts.get(value) ?? 0) + 1);
@@ -68,7 +68,7 @@ function listField(column, { separator = ',', labels = {} }) {
 	);
 	const { names, codeOf } = numberValues(lists.flat());
 	const offsets = new Uint32Array(lists.length + 1);
-	// A row without any item gets the code for "missing", so that it can be counted and picked too.
+	// A row with an empty list gets the code for "missing", so that it can be counted and filtered.
 	const codesOf = lists.map((list) =>
 		[...new Set(list)].map((item) => codeOf.get(item)).filter((code) => code !== undefined)
 	);
@@ -103,7 +103,7 @@ function treeField(columns) {
 	return treeOf({ codes, paths: names.map((path) => path.split(PATH)) });
 }
 
-/** A tree knows its leaves by number, and has a list of all its nodes, the outer ones first. */
+/** A tree stores the number of each row's leaf, and a list of all nodes, outer nodes first. */
 export function treeOf({ codes, paths }) {
 	const nodes = new Map();
 	paths.map((path, leaf) =>
@@ -208,7 +208,7 @@ const MONTHS = [
 ];
 const HOUR = 3_600_000;
 
-/** What can be taken from a date: `added.weekday` is the weekday of the field `added`. */
+/** The fields that are derived from a date: `added.weekday` is the weekday of the field `added`. */
 export const DATE_PARTS = {
 	hour: {
 		names: d3.range(24).map((hour) => `${d3.format('02')(hour)}:00`),
@@ -239,7 +239,7 @@ export function datePart({ values }, part) {
 const toNumber = (value) => (isEmpty(value) ? NaN : +value);
 const CLOCK_WITHOUT_ZONE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
 
-/** Milliseconds. A time without a zone is taken as UTC, which is also how it is shown, so it stays as written. */
+/** Milliseconds. A time without a time zone is read and shown as UTC, so it appears as written. */
 function toTime(value) {
 	if (isEmpty(value)) return NaN;
 	if (typeof value === 'string' && CLOCK_WITHOUT_ZONE.test(value))
@@ -279,7 +279,10 @@ export const titleOf = (name) => {
 	return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/** Turns a column into a field. `spec` has the type and, if wanted, a label, colours, a format and so on. */
+/**
+ * Turns a column into a field. `spec` contains the type and optional settings such as a label, colors or a
+ * format.
+ */
 export function makeField(name, spec, columnOf) {
 	const body =
 		spec.type === 'tree'
@@ -302,7 +305,7 @@ export const finishField = (name, spec, body) => ({
 	...body
 });
 
-/** A tree's level as a category of its own: `kind.1` holds the outermost values of `kind`. */
+/** One level of a tree as a category. `kind.1` contains the top-level values of `kind`. */
 export function treeLevel({ codes, paths, icons, colors, label }, name, level) {
 	const names = [...new Set(paths.map((path) => path[level - 1]).filter(Boolean))];
 	const codeOf = new Map(names.map((value, code) => [value, code]));
@@ -319,7 +322,7 @@ export function treeLevel({ codes, paths, icons, colors, label }, name, level) {
 	);
 }
 
-/** A category with only its first values, and the others together as "Other". Charts take their colours from it. */
+/** A category with only its first values, and the rest grouped into "Other". Charts use it for their colors. */
 export function firstValues(field, limit) {
 	if (field.size <= limit) return field;
 	const codes = new Uint8Array(field.codes.length);
@@ -335,13 +338,13 @@ export function firstValues(field, limit) {
 	};
 }
 
-/** A number field with each bin cut in parts, for charts that need more than its bins tell. */
+/** A number field with each bin split into parts, for charts that need more precision. */
 export const inParts = (field, parts) => {
 	const edges = finer(field.edges, parts);
 	return { ...field, edges, codes: binCodes(field.values, edges), size: edges.length - 1 };
 };
 
-/** Where a value lies among the bins: 2.5 is the middle of the third bin. */
+/** The position of a value among the bins: 2.5 is the middle of the third bin. */
 export function placeAmongBins({ edges, size }, value) {
 	const bin = Math.min(size - 1, Math.max(0, d3.bisectRight(edges, value) - 1));
 	const part = (value - edges[bin]) / (edges[bin + 1] - edges[bin]);

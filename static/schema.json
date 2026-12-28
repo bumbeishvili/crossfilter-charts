@@ -10,11 +10,11 @@
 				"array",
 				"object"
 			],
-			"description": "Rows as objects, columns as arrays, or the address of a CSV, TSV, JSON or packed file."
+			"description": "An array of row objects, an object of column arrays, or the URL of a CSV, TSV, JSON or packed file."
 		},
 		"fields": {
 			"type": "object",
-			"description": "Overrides the types that are worked out from the data: { price: \"number\" }. False leaves a column out.",
+			"description": "Overrides the detected field types: { price: \"number\" }. Set a field to false to leave it out.",
 			"additionalProperties": {
 				"anyOf": [
 					{
@@ -43,46 +43,46 @@
 									"text",
 									"tree"
 								],
-								"description": "The type, if the one worked out from the data is wrong."
+								"description": "The field type. Set it when the detected type is wrong."
 							},
 							"label": {
 								"type": "string",
-								"description": "The name that readers see."
+								"description": "The name shown to readers."
 							},
 							"from": {
 								"type": "string",
-								"description": "The column to read, if the field has another name."
+								"description": "The source column, if it has a different name than the field."
 							},
 							"order": {
 								"type": "array",
-								"description": "The values in their order: `[\"low\", \"mid\", \"high\"]`. Charts then keep it, and colours follow it."
+								"description": "The values in order: `[\"low\", \"mid\", \"high\"]`. Charts sort and color the values in this order."
 							},
 							"labels": {
 								"type": "object",
-								"description": "Other names for values: `{ de: \"Germany\" }`."
+								"description": "Display names for values: `{ de: \"Germany\" }`."
 							},
 							"colors": {
 								"type": "object",
-								"description": "Fixed colours by value, or a list in the order of the values."
+								"description": "The color of each value, as an object or as a list in value order."
 							},
 							"icons": {
 								"type": "object",
-								"description": "Icons by value, for the headings of a treemap."
+								"description": "The icon of each value, used in treemap titles."
 							},
 							"separator": {
 								"type": "string",
-								"description": "What stands between the items of a text. By default it is found, or a comma."
+								"description": "The character between items. By default it is detected, with a comma as the fallback."
 							},
 							"levels": {
 								"type": "array",
-								"description": "The columns from the outside in: `[\"continent\", \"country\", \"city\"]`."
+								"description": "The columns that form the hierarchy, from the top level down: `[\"continent\", \"country\", \"city\"]`."
 							},
 							"bins": {
 								"type": [
 									"number",
 									"array"
 								],
-								"description": "About how many steps, or the edges of the steps themselves."
+								"description": "The approximate number of bins, or a list of bin edges."
 							},
 							"scale": {
 								"type": "string",
@@ -90,23 +90,23 @@
 									"linear",
 									"log"
 								],
-								"description": "By default log for numbers that spread over many sizes."
+								"description": "The scale of the bins. By default, very skewed numbers use a log scale."
 							},
 							"domain": {
 								"type": "array",
-								"description": "The lowest and the highest value of the axis. Values outside go to its ends."
+								"description": "The minimum and maximum of the axis. Values outside this range are counted in the first or last bin."
 							},
 							"prefix": {
 								"type": "string",
-								"description": "Stands before the number: `\"$\"`."
+								"description": "Text before the number, such as `\"$\"`."
 							},
 							"suffix": {
 								"type": "string",
-								"description": "Stands after the number: `\" kg\"`."
+								"description": "Text after the number, such as `\" kg\"`."
 							},
 							"format": {
 								"type": "string",
-								"description": "A d3-format: `\",.2f\"`."
+								"description": "A d3-format specifier, such as `\",.2f\"`."
 							},
 							"step": {
 								"type": "string",
@@ -119,11 +119,11 @@
 									"quarter",
 									"year"
 								],
-								"description": "The length of a step. By default it fits the time that the data covers."
+								"description": "The length of each time step. By default it depends on the date range."
 							},
 							"link": {
 								"type": "string",
-								"description": "Makes the text a link in the table: `\"https://example.com/{id}\"` takes the field `id` of the row, `\"{value}\"` the text itself."
+								"description": "Links the text in the table to a URL. `\"https://example.com/{id}\"` inserts the `id` field of the row, and `\"{value}\"` inserts the text itself."
 							}
 						},
 						"additionalProperties": false
@@ -133,12 +133,12 @@
 		},
 		"charts": {
 			"type": "array",
-			"description": "The charts, in order. Without it the board picks some.",
+			"description": "The charts, in order. If you leave it out, the board chooses charts for your data.",
 			"items": {
 				"oneOf": [
 					{
 						"title": "Number",
-						"description": "One headline figure that follows the filters: a count, a sum, an average or a median.",
+						"description": "Shows a single number for the filtered rows: a count, sum, average, median, minimum or maximum.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -146,7 +146,7 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a number. The number to measure. Not needed for a count."
+								"description": "The name of a number field. The field to measure. Leave it out to count rows."
 							},
 							"show": {
 								"type": "string",
@@ -158,22 +158,22 @@
 									"min",
 									"max"
 								],
-								"description": "What is measured."
+								"description": "The statistic to show."
 							},
 							"color": {
 								"type": [
 									"string",
 									"null"
 								],
-								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -251,15 +251,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -269,7 +269,7 @@
 					},
 					{
 						"title": "Donut",
-						"description": "Shares of a whole for a category with up to about eight values.",
+						"description": "Shows how a category splits into parts. It works best with eight values or fewer.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -277,27 +277,27 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a category. One slice for each of its values."
+								"description": "The name of a category field. Each value becomes a slice."
 							},
 							"limit": {
 								"type": "number",
-								"description": "More values than this become \"Other\"."
+								"description": "The maximum number of slices. The rest are grouped into \"Other\"."
 							},
 							"hasLegend": {
 								"type": "boolean",
-								"description": "Shows the list of values."
+								"description": "Shows the values in a legend."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -375,15 +375,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -394,7 +394,7 @@
 					},
 					{
 						"title": "Bars",
-						"description": "A ranking of the values of a category or a list, also with thousands of values. A long list gets a search box.",
+						"description": "Ranks the values of a category or list. It handles thousands of values and adds a search box when there are more than 30.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -402,38 +402,38 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a category or a list. One row for each of its values."
+								"description": "The name of a category or a list field. Each value becomes a row."
 							},
 							"limit": {
 								"type": "number",
-								"description": "The most rows. By default as many as fit."
+								"description": "The maximum number of rows. By default, as many as fit."
 							},
 							"search": {
 								"type": "boolean",
-								"description": "Shows the search box. By default from 30 values."
+								"description": "Shows a search box. By default, it appears when the field has more than 30 values."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"average": {
 								"type": "string",
-								"description": "Shows the average of this number field instead of counting rows."
+								"description": "Averages this number field instead of counting rows."
 							},
 							"color": {
 								"type": [
 									"string",
 									"null"
 								],
-								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -511,15 +511,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -530,7 +530,7 @@
 					},
 					{
 						"title": "Histogram",
-						"description": "How a number is spread, or how much there is in each step of a date or an ordered category.",
+						"description": "Shows the distribution of a number, or counts rows by date or ordered category.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -538,30 +538,30 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a number, a date or a category with an order. What goes along the chart."
+								"description": "The name of a number, a date or an ordered category field. The x axis."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"average": {
 								"type": "string",
-								"description": "Shows the average of this number field instead of counting rows."
+								"description": "Averages this number field instead of counting rows."
 							},
 							"color": {
 								"type": [
 									"string",
 									"null"
 								],
-								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -639,15 +639,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -658,7 +658,7 @@
 					},
 					{
 						"title": "Area",
-						"description": "How much there is over time or along a number, with the parts of each colour.",
+						"description": "Shows how totals change over time or across a number range, stacked by color.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -666,34 +666,34 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a number, a date or a category with an order. What goes along the chart, usually a date."
+								"description": "The name of a number, a date or an ordered category field. The x axis, usually a date."
 							},
 							"share": {
 								"type": "boolean",
-								"description": "Shows shares: every step is 100%."
+								"description": "Stacks every point to 100% to show shares."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"average": {
 								"type": "string",
-								"description": "Shows the average of this number field instead of counting rows."
+								"description": "Averages this number field instead of counting rows."
 							},
 							"color": {
 								"type": [
 									"string",
 									"null"
 								],
-								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -771,15 +771,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -790,7 +790,7 @@
 					},
 					{
 						"title": "Stream",
-						"description": "How the mix of a category changes over time or along a number, when the shape matters more than exact values.",
+						"description": "Shows how the mix of a category changes over time or across a number range. Use it when the overall shape matters more than exact values.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -798,26 +798,26 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a number, a date or a category with an order. What goes along the chart, usually a date."
+								"description": "The name of a number, a date or an ordered category field. The x axis, usually a date."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"color": {
 								"type": [
 									"string",
 									"null"
 								],
-								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -895,15 +895,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -914,7 +914,7 @@
 					},
 					{
 						"title": "Lines",
-						"description": "Compares the values of a category over time or along a number, each from the same base line.",
+						"description": "Compares the values of a category over time or across a number range, with one line per value.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -922,30 +922,30 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a number, a date or a category with an order. What goes along the chart, usually a date."
+								"description": "The name of a number, a date or an ordered category field. The x axis, usually a date."
 							},
 							"share": {
 								"type": "boolean",
-								"description": "Shows what share of each step a line has."
+								"description": "Shows each line as a share of the total at that point."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"color": {
 								"type": [
 									"string",
 									"null"
 								],
-								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -1023,15 +1023,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -1042,7 +1042,7 @@
 					},
 					{
 						"title": "Ridgeline",
-						"description": "Compares the shape of a spread between the values of a category.",
+						"description": "Compares the distribution of a number across categories.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -1050,23 +1050,23 @@
 							},
 							"x": {
 								"type": "string",
-								"description": "a number, a date or a category with an order. The number that is spread."
+								"description": "The name of a number, a date or an ordered category field. The x axis."
 							},
 							"y": {
 								"type": "string",
-								"description": "a category or a list. One hill for each of its values."
+								"description": "The name of a category or a list field. Each value becomes a ridge."
 							},
 							"limit": {
 								"type": "number",
-								"description": "The most hills."
+								"description": "The maximum number of ridges."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -1144,15 +1144,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -1164,7 +1164,7 @@
 					},
 					{
 						"title": "Box plot",
-						"description": "Compares the middle and the spread of a number between the values of a category.",
+						"description": "Compares the median and range of a number across categories.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -1172,23 +1172,23 @@
 							},
 							"x": {
 								"type": "string",
-								"description": "a number. What the boxes measure."
+								"description": "The name of a number field. The number to summarize."
 							},
 							"y": {
 								"type": "string",
-								"description": "a category or a list. One box for each of its values."
+								"description": "The name of a category or a list field. Each value becomes a box."
 							},
 							"limit": {
 								"type": "number",
-								"description": "The most boxes."
+								"description": "The maximum number of boxes."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -1266,15 +1266,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -1286,7 +1286,7 @@
 					},
 					{
 						"title": "Heatmap",
-						"description": "Where two fields meet most often, or where the average of a third is high.",
+						"description": "Shows which combinations of two fields are most common, or where the average of a third field is highest.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -1294,31 +1294,31 @@
 							},
 							"x": {
 								"type": "string",
-								"description": "a number, a date, a category or a list. The columns."
+								"description": "The name of a number, a date, a category or a list field. The columns."
 							},
 							"y": {
 								"type": "string",
-								"description": "a number, a date, a category or a list. The rows."
+								"description": "The name of a number, a date, a category or a list field. The rows."
 							},
 							"limit": {
 								"type": "number",
-								"description": "The most columns and rows for a field without an order."
+								"description": "The maximum number of columns and rows for a field without an order."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"average": {
 								"type": "string",
-								"description": "Shows the average of this number field instead of counting rows."
+								"description": "Averages this number field instead of counting rows."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -1396,15 +1396,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -1416,7 +1416,7 @@
 					},
 					{
 						"title": "Radial",
-						"description": "Values that go round: hours of the day, weekdays, months.",
+						"description": "Shows values that repeat in a cycle, such as hours, weekdays or months.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -1424,26 +1424,26 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a category with an order. A category with an order, such as `added.hour`."
+								"description": "The name of an ordered category field. For example, `added.hour`."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"color": {
 								"type": [
 									"string",
 									"null"
 								],
-								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -1521,15 +1521,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -1540,7 +1540,7 @@
 					},
 					{
 						"title": "Treemap",
-						"description": "A tree with many values, up to three levels at once.",
+						"description": "Shows a hierarchy with many values, up to three levels at a time.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -1548,34 +1548,34 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a tree or a category. The tree, or a category for one level."
+								"description": "The name of a tree or a category field. A category is drawn as a single level."
 							},
 							"levels": {
 								"type": "number",
-								"description": "How many levels are drawn."
+								"description": "The number of levels to draw."
 							},
 							"limit": {
 								"type": "number",
-								"description": "The most boxes in a box. The others become \"Other\"."
+								"description": "The maximum number of boxes inside each box. The rest are grouped into \"Other\"."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"color": {
 								"type": [
 									"string",
 									"null"
 								],
-								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -1653,15 +1653,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -1672,7 +1672,7 @@
 					},
 					{
 						"title": "Sunburst",
-						"description": "The shares of a tree, from the middle outwards.",
+						"description": "Shows the shares of a hierarchy as rings, with the top level on the inside.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -1680,27 +1680,27 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a tree or a category. One ring for each of its levels."
+								"description": "The name of a tree or a category field. Each level becomes a ring."
 							},
 							"levels": {
 								"type": "number",
-								"description": "How many rings are drawn."
+								"description": "The number of rings to draw."
 							},
 							"limit": {
 								"type": "number",
-								"description": "The most arcs inside one arc."
+								"description": "The maximum number of arcs inside each arc. The rest are grouped into \"Other\"."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -1778,15 +1778,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -1797,7 +1797,7 @@
 					},
 					{
 						"title": "Bubbles",
-						"description": "A lively view of the most common values of a category or a list. For exact comparison use bars.",
+						"description": "Shows the most common values of a category or list as bubbles. Use bars if readers need to compare exact values.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -1805,30 +1805,30 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a category or a list. One circle for each of its values."
+								"description": "The name of a category or a list field. Each value becomes a bubble."
 							},
 							"limit": {
 								"type": "number",
-								"description": "The most circles."
+								"description": "The maximum number of bubbles."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"color": {
 								"type": [
 									"string",
 									"null"
 								],
-								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -1906,15 +1906,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -1925,7 +1925,7 @@
 					},
 					{
 						"title": "World map",
-						"description": "Countries, by their English names or two-letter codes.",
+						"description": "Shows countries on a zoomable map. It recognizes English names and two-letter codes.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -1933,7 +1933,7 @@
 							},
 							"field": {
 								"type": "string",
-								"description": "a category or a list. The country, or a list of countries."
+								"description": "The name of a category or a list field. The country names or codes."
 							},
 							"show": {
 								"type": "string",
@@ -1941,34 +1941,34 @@
 									"bubbles",
 									"fill"
 								],
-								"description": "Bubbles for amounts, or filled countries. Use fill for averages."
+								"description": "Use bubbles for amounts and fill for averages."
 							},
 							"hasZoom": {
 								"type": "boolean",
-								"description": "Shows the buttons that zoom, and lets the map be pinched and dragged."
+								"description": "Shows zoom buttons, and lets readers pinch and drag the map."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"average": {
 								"type": "string",
-								"description": "Shows the average of this number field instead of counting rows."
+								"description": "Averages this number field instead of counting rows."
 							},
 							"color": {
 								"type": [
 									"string",
 									"null"
 								],
-								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -2046,15 +2046,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -2065,7 +2065,7 @@
 					},
 					{
 						"title": "Flow",
-						"description": "How the values of one category go together with those of another.",
+						"description": "Shows how two categories relate, with bands between their values.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -2073,27 +2073,27 @@
 							},
 							"from": {
 								"type": "string",
-								"description": "a category. The left side."
+								"description": "The name of a category field. The left side."
 							},
 							"to": {
 								"type": "string",
-								"description": "a category. The right side."
+								"description": "The name of a category field. The right side."
 							},
 							"limit": {
 								"type": "number",
-								"description": "The most values on a side. The others become \"Other\"."
+								"description": "The maximum number of values on each side. The rest are grouped into \"Other\"."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -2171,15 +2171,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -2191,7 +2191,7 @@
 					},
 					{
 						"title": "Mosaic",
-						"description": "Shares inside groups of different size.",
+						"description": "Compares shares across groups of different sizes.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -2199,27 +2199,27 @@
 							},
 							"x": {
 								"type": "string",
-								"description": "a category. One column for each of its values."
+								"description": "The name of a category field. Each value becomes a column."
 							},
 							"y": {
 								"type": "string",
-								"description": "a category. What divides the columns."
+								"description": "The name of a category field. The category that splits each column."
 							},
 							"limit": {
 								"type": "number",
-								"description": "The most columns. The others become \"Other\"."
+								"description": "The maximum number of columns. The rest are grouped into \"Other\"."
 							},
 							"sum": {
 								"type": "string",
-								"description": "Adds up this number field instead of counting rows."
+								"description": "Sums this number field instead of counting rows."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -2297,15 +2297,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -2317,7 +2317,7 @@
 					},
 					{
 						"title": "Scatter",
-						"description": "How two numbers go together, row by row. Many rows are shown by an even sample.",
+						"description": "Plots two numbers against each other, with one dot per row. Large datasets are sampled evenly.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -2325,34 +2325,34 @@
 							},
 							"x": {
 								"type": "string",
-								"description": "a number. The number along the bottom."
+								"description": "The name of a number field. The x axis."
 							},
 							"y": {
 								"type": "string",
-								"description": "a number. The number along the side."
+								"description": "The name of a number field. The y axis."
 							},
 							"limit": {
 								"type": "number",
-								"description": "The most dots."
+								"description": "The maximum number of dots."
 							},
 							"name": {
 								"type": "string",
-								"description": "The field that names a dot in its tip. By default the first text field."
+								"description": "The field to use as the tooltip title. Defaults to the first text field."
 							},
 							"color": {
 								"type": [
 									"string",
 									"null"
 								],
-								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -2430,15 +2430,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -2450,7 +2450,7 @@
 					},
 					{
 						"title": "Table",
-						"description": "The rows themselves. It scrolls through millions, sorts, filters by a press on a value, and saves as CSV.",
+						"description": "Lists the filtered rows. You can sort by any column, click a value to filter by it, and export the rows as CSV.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -2461,19 +2461,19 @@
 								"items": {
 									"type": "string"
 								},
-								"description": "The fields to show, in order. By default all."
+								"description": "The columns to show, in order. Defaults to all fields."
 							},
 							"sort": {
 								"type": "string",
-								"description": "The field to sort by. A minus in front puts the largest first: \"-price\"."
+								"description": "The field to sort by. Add a minus sign to sort from high to low, as in \"-price\"."
 							},
 							"title": {
 								"type": "string",
-								"description": "The heading. By default the label of the field."
+								"description": "The card title. Defaults to the field label."
 							},
 							"about": {
 								"type": "string",
-								"description": "The text behind the info button. By default it is written for you."
+								"description": "The text behind the info button. Every chart type has a default."
 							},
 							"icon": {
 								"enum": [
@@ -2551,15 +2551,15 @@
 									"x",
 									"zap"
 								],
-								"description": "The icon beside the heading."
+								"description": "The icon next to the title."
 							},
 							"width": {
 								"type": "number",
-								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
 							},
 							"height": {
 								"type": "number",
-								"description": "The least height of the chart in pixels."
+								"description": "The minimum height of the chart, in pixels."
 							}
 						},
 						"required": [
@@ -2568,7 +2568,7 @@
 						"additionalProperties": false
 					},
 					{
-						"title": "A type of your own",
+						"title": "A custom chart type",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -2610,19 +2610,19 @@
 				"string",
 				"null"
 			],
-			"description": "The category that colours all charts."
+			"description": "The category that colors all charts."
 		},
 		"title": {
 			"type": "string",
-			"description": "The heading of the page."
+			"description": "The page title."
 		},
 		"subtitle": {
 			"type": "string",
-			"description": "A line under the heading."
+			"description": "A line of text below the title."
 		},
 		"rows": {
 			"type": "string",
-			"description": "What one row is, in the plural: \"foods\"."
+			"description": "What the rows are called, in the plural: \"orders\"."
 		},
 		"theme": {
 			"anyOf": [
@@ -2639,97 +2639,97 @@
 					"type": "object",
 					"properties": {
 						"base": {
-							"description": "The theme to start from. The rest changes it."
+							"description": "The theme to start from. The other keys override it."
 						},
 						"page": {
-							"description": "The background of the page."
+							"description": "The page background."
 						},
 						"panel": {
-							"description": "The background of a card."
+							"description": "The card background."
 						},
 						"raised": {
-							"description": "The background of buttons, and of empty bars."
+							"description": "The background of buttons and empty bars."
 						},
 						"line": {
-							"description": "Thin lines."
+							"description": "The color of thin lines."
 						},
 						"ink": {
-							"description": "The text."
+							"description": "The text color."
 						},
 						"muted": {
-							"description": "Text that matters less."
+							"description": "The color of secondary text."
 						},
 						"accent": {
-							"description": "Marks without a colour field, buttons, and the frame of a card that filters."
+							"description": "The color of buttons, of marks without a color field, and of the border around a card with an active filter."
 						},
 						"onAccent": {
-							"description": "Text on the accent colour."
+							"description": "The color of text on top of the accent color."
 						},
 						"accentSoft": {
-							"description": "Behind icons and filters. By default a pale accent."
+							"description": "The background of icons and filter labels. Defaults to a light tint of the accent."
 						},
 						"palette": {
-							"description": "A list of colours for values without an order."
+							"description": "The colors for unordered values, as a list."
 						},
 						"scale": {
-							"description": "A list of colours for values with an order, from the first to the last."
+							"description": "The colors for ordered values, as a list from first to last."
 						},
 						"other": {
-							"description": "The colour of \"Other\"."
+							"description": "The color of the \"Other\" group."
 						},
 						"missing": {
-							"description": "The colour of rows without a value. By default that of \"Other\"."
+							"description": "The color of rows without a value. Defaults to the color of \"Other\"."
 						},
 						"land": {
-							"description": "The countries of the map."
+							"description": "The color of countries on the map."
 						},
 						"font": {
-							"description": "A CSS font family. Load the font on your page."
+							"description": "A CSS font family. Your page has to load the font."
 						},
 						"headingFont": {
-							"description": "The font of the headings."
+							"description": "The font for titles."
 						},
 						"headingWeight": {
-							"description": "How bold the headings are: 400 to 900."
+							"description": "The font weight of titles, from 400 to 900."
 						},
 						"radius": {
-							"description": "How round the corners are, in pixels."
+							"description": "The corner radius in pixels."
 						},
 						"border": {
-							"description": "How thick the frame of a card is, in pixels."
+							"description": "The width of the card border in pixels."
 						},
 						"topRule": {
-							"description": "How thick the line on top of a card is, in pixels."
+							"description": "The width of the line at the top of a card in pixels."
 						},
 						"frame": {
-							"description": "The colour of the frame."
+							"description": "The color of the card border."
 						},
 						"shadow": {
-							"description": "A CSS shadow for the cards."
+							"description": "A CSS box shadow for cards."
 						},
 						"isDark": {
-							"description": "True for a dark theme."
+							"description": "Set to true for dark themes."
 						},
 						"label": {
-							"description": "The name in the switch."
+							"description": "The name shown in the theme switcher."
 						}
 					},
 					"additionalProperties": false
 				}
 			],
-			"description": "One of clean, midnight, paper, candy, swiss, or an object: { base: \"paper\", accent: \"#00f\" }."
+			"description": "One of clean, midnight, paper, candy, swiss, or an object that customizes one: { base: \"paper\", accent: \"#00f\" }."
 		},
 		"themes": {
 			"type": "boolean",
-			"description": "Shows a switch for the themes."
+			"description": "Shows a theme switcher."
 		},
 		"filters": {
 			"type": "object",
-			"description": "Filters to start with: { grade: [\"A\"], kcal: [100, 300] }."
+			"description": "The initial filters: { grade: [\"A\"], kcal: [100, 300] }."
 		},
 		"hasBar": {
 			"type": "boolean",
-			"description": "False hides the bar with the count and the filters, for charts that stand inside your own page."
+			"description": "Shows the bar with the row count and active filters. Set it to false when you embed charts in an existing page."
 		},
 		"hasSpeed": {
 			"type": "boolean",

@@ -3,7 +3,7 @@ import { titleOf } from './data/fields.js';
 import { nearest } from './data/nearest.js';
 import { CHART_TYPES, KINDS, SHARED_OPTIONS } from './types.js';
 
-const FREE = ['limit', 'levels', 'height', 'field']; // settings of the library that a type may define anew
+const FREE = ['limit', 'levels', 'height', 'field']; // library settings that a custom type may redefine
 const RESERVED = Object.keys(new CustomChart().getState()).filter((name) => !FREE.includes(name));
 
 function problemsOf(name, definition) {
@@ -16,22 +16,22 @@ function problemsOf(name, definition) {
 	);
 	const taken = [...Object.keys(fields), ...Object.keys(options)]
 		.filter((setting) => RESERVED.includes(setting))
-		.map((setting) => `"${setting}" is a name that the library uses. Take another one.`);
+		.map((setting) => `"${setting}" is a reserved name. Choose another one.`);
 	const unknown = shared
 		.filter((setting) => !(setting in SHARED_OPTIONS))
 		.map((setting) => `shared has "${setting}". ${nearest(setting, Object.keys(SHARED_OPTIONS))}`);
 	return [
-		(typeof name !== 'string' || !name) && 'the first argument has to be the name of the type.',
-		isBuiltIn && `there is a type "${name}" already.`,
-		!draw && !Chart && 'it needs a function "draw", or a class "Chart".',
+		(typeof name !== 'string' || !name) && 'the first argument must be the name of the type.',
+		isBuiltIn && `a type named "${name}" already exists.`,
+		!draw && !Chart && 'it needs a "draw" function or a "Chart" class.',
 		...kinds,
 		...taken,
 		...unknown
 	].filter(Boolean);
 }
 
-/** The class behind a type that only has a function to draw with. */
-function chartClassOf({ draw, destroy, fields, options, height }) {
+/** Creates the class for a type that is defined by a `draw` function. */
+function chartClassOf({ draw, destroy, fields, options, height, hasPairs = false }) {
 	const roles = Object.keys(fields);
 	const defaults = Object.fromEntries(
 		Object.entries(options).map(([name, option]) => [name, option.default ?? null])
@@ -44,6 +44,7 @@ function chartClassOf({ draw, destroy, fields, options, height }) {
 				...defaults,
 				roles,
 				options: Object.keys(options),
+				hasPairs,
 				drawWith: draw,
 				stopWith: destroy
 			});
@@ -52,8 +53,8 @@ function chartClassOf({ draw, destroy, fields, options, height }) {
 }
 
 /**
- * Adds a chart type of your own, which configs then use by its name like any other. The library counts,
- * filters, checks the config and makes the card. `draw` only draws, by hand or with another library:
+ * Adds a custom chart type that configs can use by name. The library does the counting and filtering,
+ * checks the config and creates the card. `draw` draws the chart, with or without another library:
  *
  *   addChartType('list', {
  *     fields: { field: { accepts: ['category'] } },
@@ -67,8 +68,8 @@ function chartClassOf({ draw, destroy, fields, options, height }) {
  *     }
  *   });
  *
- * `draw` runs again after each change of a filter, of the size and of the theme. `state` stays between two
- * draws, and `destroy({ state })` runs when the chart is taken away.
+ * `draw` runs again when a filter, the size or the theme changes. `state` is kept between
+ * draws, and `destroy({ state })` runs when the chart is removed.
  */
 export function addChartType(name, definition) {
 	const problems = problemsOf(name, definition);
@@ -100,8 +101,8 @@ export function addChartType(name, definition) {
 }
 
 /**
- * Links anything outside the cards to the filters: a chart of another library, a list, a slider. The
- * listener gets the counts of one or two fields now and after each change. See `board.link`.
+ * Connects something outside the board to the filters: a chart from another library, a list, a slider.
+ * The listener gets the counts of one or two fields now and after every change. See `board.link`.
  */
 export function linkTo(store, fields, listener, settings = {}) {
 	const reader = new CustomChart({ by: [fields].flat(), hasEntered: true, ...settings, store });

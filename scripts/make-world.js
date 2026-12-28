@@ -1,4 +1,4 @@
-/** Makes library/geo/world.js: the shapes of the countries, and points for those too small to have one. */
+/** Creates library/geo/world.js: the shapes of the countries, and points for those too small to have one. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as d3 from 'd3';
 import { feature } from 'topojson-client';

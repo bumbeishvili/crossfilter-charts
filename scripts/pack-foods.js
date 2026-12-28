@@ -1,5 +1,5 @@
 /**
- * Makes the demo data, static/data/foods*.cfc, from the open export of Open Food Facts.
+ * Creates the demo data, static/data/foods*.cfc, from the Open Food Facts export.
  *
  *   curl -o food.tsv.gz https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz
  *   gunzip -c food.tsv.gz | cut -f1,4,11,19,32,42,47,54,59,60,61,62,82,90,93,94,131,151,155 \
@@ -37,9 +37,9 @@ const COLUMNS = [
 ];
 const MOST_KCAL = 950; // pure fat has 900 in 100 g
 const MOST_GRAMS = 100;
-const FEWEST_FOR_KIND = 300; // a category with fewer foods counts for the kind around it
+const FEWEST_FOR_KIND = 300; // a category with fewer foods is merged into its parent
 const FEWEST_FOR_TAG = 50; // labels and allergens with fewer foods are left out
-const UNTRANSLATED = /^[a-z]{2}:/; // the source marks names it does not know with a language code
+const UNTRANSLATED = /^[a-z]{2}:/; // the source adds a language code to names without a translation
 const GROUP_NAMES = {
 	'Fish Meat Eggs': 'Fish, meat, eggs',
 	'Fat and sauces': 'Fats and sauces',
@@ -76,7 +76,7 @@ async function readRows(path) {
 }
 
 const impossible = {};
-/** A number of the source, or null when it is missing or cannot be. */
+/** Reads a number from the source. Returns null if it is missing or impossible. */
 function amountOf(row, name, most, digits) {
 	if (row[name] === '') return null;
 	const value = +row[name];
@@ -85,7 +85,7 @@ function amountOf(row, name, most, digits) {
 	return null;
 }
 
-/** Brands that differ only in capitals are one brand, under its most common spelling. */
+/** Merges brands that differ only in capitalization, using the most common spelling. */
 function brandSpellings(brands) {
 	const counts = countAll(brands.filter(Boolean));
 	const spellings = d3.group(counts.keys(), (brand) => brand.toLowerCase());
@@ -133,7 +133,7 @@ const foods = rows.map((row, i) => ({
 	added: new Date(Math.floor(row.created / 3600) * 3_600_000),
 	code: row.code
 }));
-// Foods that are alike lie side by side, which makes the file smaller.
+// Sort similar foods next to each other, which makes the file smaller.
 const sorted = d3.sort(
 	foods,
 	({ kinds }) => kinds.join(),

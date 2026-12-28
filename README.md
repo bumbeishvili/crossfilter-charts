@@ -1,10 +1,10 @@
 # crossfilter-charts
 
-Charts that filter each other, for up to millions of rows, from one plain config. A press or a drag on one chart filters all the others.
+A JavaScript library for dashboards where every chart filters the others. You list the charts in one config object. When someone clicks or drags on a chart, all the others update.
 
-- Live: https://crossfilter-charts.infoicy.com (every chart type once, on 854,837 foods)
-- Docs: https://crossfilter-charts.infoicy.com/docs
-- For AI tools: https://crossfilter-charts.infoicy.com/llms.txt, or the skill in `skills/crossfilter-charts/`
+- [Demo](https://crossfilter-charts.infoicy.com) with every chart type and 854,837 products
+- [Docs](https://crossfilter-charts.infoicy.com/docs)
+- [llms.txt](https://crossfilter-charts.infoicy.com/llms.txt), the same docs for AI tools, and a skill in `skills/crossfilter-charts/`
 
 ```js
 import { crossfilterCharts } from 'crossfilter-charts';
@@ -19,56 +19,57 @@ crossfilterCharts('#app', {
 });
 ```
 
-## What is in it
+## Features
 
 - 19 chart types: number, donut, bars, histogram, area, stream, lines, ridgeline, box plot, heatmap, radial, treemap, sunburst, bubbles, world map, flow, mosaic, scatter and table.
-- A filter moves the marks to their new places, new ones fade in and old ones fade out. Visitors who asked for no motion see the end at once.
-- The world map zooms with its buttons, a pinch, a double click, or Ctrl or ⌘ and the wheel.
-- Six types of fields: number, date, category, list, text and tree. They are worked out from the data.
-- Five themes, and any look of your own from a plain object.
-- Your own chart types with `addChartType`, drawn by hand or by another library. The front page has three: a waffle, a globe and a radar. Charts elsewhere on the page join with `board.link`. `board.filterRows` filters by any test.
-- Mistakes in a config are named, with what was probably meant.
+- Custom charts with `addChartType`. The demo has four: a waffle, a globe, a chord diagram and a Chart.js radar.
+- `board.link` connects a chart that already exists elsewhere on the page.
+- Field types are detected from the data: number, date, category, list and text. You can also define trees.
+- Five themes, which you can customize with an object.
+- Changes are animated, except for people who prefer reduced motion.
+- Config errors say what is wrong and suggest the closest valid name.
 
-## Speed
+## Performance
 
-Measured on 28 December 2026 in headless Chromium on an M1 Pro, with an automatic board of seven charts. The time is for counting again after a filter moved, median of 20:
+I measured how long a filter change takes on a board with seven charts, in headless Chromium on an M1 Pro (28 December 2026, median of 20 runs):
 
-| Rows      | Counting | With drawing |
-| --------- | -------- | ------------ |
-| 1,000,000 | 15 ms    | 21 ms        |
-| 2,000,000 | 32 ms    | 37 ms        |
+| Rows      | Counting | Counting and drawing |
+| --------- | -------- | -------------------- |
+| 1,000,000 | 15 ms    | 21 ms                |
+| 2,000,000 | 32 ms    | 37 ms                |
 
-A CSV of a million rows (48 MB) was on the page 2.9 s after the start, read from the same computer. `library/data/store.js` explains how it counts. `test/store.test.js` compares the counts with [Crossfilter](https://github.com/crossfilter/crossfilter) and with slow counting.
+A CSV file with a million rows (48 MB) took 2.9 seconds to load and draw from a local server.
 
-## Folders
+`library/data/store.js` explains how the counting works. The tests in `test/store.test.js` compare its results with [Crossfilter](https://github.com/crossfilter/crossfilter) and with a simple row-by-row count.
 
-| Folder             | What it holds                                                                                                                                   |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `library/`         | The library. It needs D3, d3-sankey, topojson-client and lucide, and no framework.                                                              |
-| `library/types.js` | The list of chart types. The checks, the docs, the schema and the types are made from it, so a new type needs one entry there.                  |
-| `src/`             | The site, in SvelteKit. `src/lib/gallery.js` says what the front page shows, `src/lib/own/` holds the three charts that are not in the library. |
-| `docs/guide.md`    | The guide, with gaps that `scripts/make-docs.js` fills.                                                                                         |
-| `scripts/`         | `make-docs.js`; `pack-foods.js`, which made the demo data; `make-world.js`, which made the map.                                                 |
-
-## Work on it
+## Development
 
 ```bash
 npm install
 npm run dev      # http://localhost:3002
 npm test
-npm run docs     # after a change in the lists of charts, settings or themes, or in the guide
-npm run build    # makes static/crossfilter-charts.js, then the site
+npm run docs     # run this after changing a chart type, a setting, a theme or the guide
+npm run build    # builds static/crossfilter-charts.js and the site
 ```
 
-`npm test` fails when the docs are older than the lists they come from.
+`npm test` fails if the generated docs are out of date.
 
-## Decisions
+| Path               | Contents                                                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library/`         | The library. It depends on D3, d3-sankey, topojson-client and lucide.                                                                              |
+| `library/types.js` | The list of chart types. The config checks, docs, JSON schema and TypeScript types are generated from it.                                          |
+| `src/`             | The website, built with SvelteKit. `src/lib/gallery.js` lists the charts on the front page, and `src/lib/own/` contains the custom chart examples. |
+| `docs/guide.md`    | The source of the docs. `scripts/make-docs.js` fills in the tables.                                                                                |
+| `scripts/`         | `make-docs.js` generates the docs, `pack-foods.js` prepares the demo data, and `make-world.js` prepares the map.                                   |
 
-- Its own counting engine instead of the Crossfilter library: with a million rows and six charts it needed 20 ms where Crossfilter needed 55 ms with typed arrays, and 163 ms with its usual reduce functions.
-- The front page shows each chart type once, all on one set of data. The docs have no charts.
-- The board's colour field has the strong colours. Other fields with an order get shades of the accent colour, so that one colour never means two things.
-- The demo leaves out foods without a Nutri-Score, and values that cannot be true.
+## Design decisions
 
-## Licences
+- The library has its own counting engine. With a million rows and six charts, it took 20 ms where Crossfilter took 55 ms with typed arrays and 163 ms with its standard reduce functions.
+- The front page shows each chart type once, and all charts use the same dataset.
+- The board's color field uses the full palette. Other ordered fields use shades of the accent color, because reusing the palette would suggest a link that is not there.
+- A pair of values inside one list, such as milk and gluten, filters for rows with both. A list of picked values matches rows with any of them.
+- The demo data leaves out products without a Nutri-Score, and values that can't be right, such as 2,000 g of sugar per 100 g.
 
-The demo data is from [Open Food Facts](https://openfoodfacts.org), under the Open Database License: see `static/data/LICENSE.md`. The library has no licence yet.
+## License
+
+The demo data comes from [Open Food Facts](https://openfoodfacts.org) and is available under the Open Database License. See `static/data/LICENSE.md`. The library itself has no license yet.

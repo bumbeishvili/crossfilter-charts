@@ -4,9 +4,9 @@ import { fitText, wrapText } from './text.js';
 import { readableOn } from './sunburst.js';
 
 const GAP = 3;
-const RING = 0.16; // the thickness of the ring, as a part of the radius
+const RING = 0.16; // the thickness of the ring, as a share of the radius
 
-/** One circle for each value, larger for more rows. The ring around it divides it by colour. */
+/** One circle for each value, larger for more rows. The ring around it is split by color. */
 export class Pack extends Chart {
 	constructor(ownAttrs) {
 		super({ field: null, height: 340, limit: 40, marginTop: 2, marginBottom: 2, ...ownAttrs });
@@ -37,8 +37,8 @@ export class Pack extends Chart {
 			hasEntered
 		} = this.getState();
 		const items = data.filter((d) => d.value > 0);
-		// The layout fills a circle, so the middle part of a wide chart would be used only. Packing in a
-		// circle and then widening the places would overlap, so the circles are pulled to the middle instead.
+		// The D3 layout fills a circle, which wastes the sides of a wide chart. Stretching that circle would
+		// make the bubbles overlap, so a force simulation pulls them to the center instead.
 		const circles = this.layOut(items, chartWidth, chartHeight);
 		const field = this.fieldOf(name);
 		const own = this.colorsOf(field);
@@ -58,7 +58,7 @@ export class Pack extends Chart {
 			.attr('stroke', 'none');
 		this.move(middles, (places) => places.attr('r', (d) => (hasEntered ? d.r : 0)));
 
-		// The ring divides the rows by colour. It is around the middle, so the name there stays readable.
+		// The ring splits the rows by color. The center stays plain, so that the name is readable.
 		const arc = d3.arc().cornerRadius(1);
 		const rings = groups
 			._add('path.part', (d) =>
@@ -88,7 +88,10 @@ export class Pack extends Chart {
 		this.showLast(labels);
 	}
 
-	/** The circles in their places. They start from where they were, so that a filter moves them only a little. */
+	/**
+	 * The positioned circles. The layout starts from the previous positions, so that a filter moves them
+	 * only a little.
+	 */
 	layOut(items, width, height) {
 		const size = `${width} ${height}`;
 		const key = [size, ...items.map(({ id, value }) => `${id}:${value}`)].join();
@@ -96,7 +99,7 @@ export class Pack extends Chart {
 		if (layout?.key !== key) {
 			const before = layout?.size === size ? layout.places : new Map();
 			const places = new Map(spread(items, width, height, before).map((d) => [d.id, d]));
-			// The ones that are gone keep their places for when they come back.
+			// Keep the positions of removed circles, in case they come back.
 			this.setState({ layout: { key, size, places: new Map([...before, ...places]) } });
 		}
 		const { places } = this.getState().layout;
@@ -106,7 +109,7 @@ export class Pack extends Chart {
 		});
 	}
 
-	/** The name in up to two lines and the number, or less when the circle is small. */
+	/** The name in up to two lines and the number, or less if the circle is small. */
 	linesFor({ name, value, r }) {
 		const size = sizeOf(r);
 		if (r < 17) return [];
@@ -128,7 +131,7 @@ export class Pack extends Chart {
 
 const sizeOf = (r) => Math.max(10, Math.min(15, r / 3.6));
 
-/** Places circles side by side in a box, the large ones in the middle, as large as they fit. */
+/** Packs circles into a box, with the large ones in the middle, and makes them as large as possible. */
 function spread(items, width, height, before) {
 	const total = d3.sum(items, (d) => d.value) || 1;
 	const scale = Math.sqrt((width * height * 0.62) / (Math.PI * total));
@@ -157,7 +160,7 @@ function spread(items, width, height, before) {
 		.stop()
 		.tick(160);
 	keepInside();
-	// Whatever still overlaps is made smaller, all by the same share, so that sizes stay comparable.
+	// If circles still overlap, shrink all of them by the same factor, so that their sizes stay comparable.
 	const most =
 		d3.max(nodes, (a) =>
 			d3.max(

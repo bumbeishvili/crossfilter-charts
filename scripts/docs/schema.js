@@ -43,7 +43,7 @@ function chartSchema([type, { title, use, fields, options, shared }]) {
 	const taken = Object.fromEntries(shared.map((name) => [name, SHARED_OPTIONS[name]]));
 	const roles = Object.entries(fields).map(([name, { accepts, about }]) => [
 		name,
-		{ ...FIELD, description: `${wordsFor(accepts)}. ${about}` }
+		{ ...FIELD, description: `The name of ${wordsFor(accepts)} field. ${about}` }
 	]);
 	const { color, ...others } = propertiesOf(taken);
 	return {
@@ -68,7 +68,7 @@ function chartSchema([type, { title, use, fields, options, shared }]) {
 	};
 }
 
-/** The JSON schema of a config. A type that `addChartType` added is let through. */
+/** The JSON schema of a config. Types added with `addChartType` are allowed. */
 export function schemaOf(site) {
 	const properties = propertiesOf(BOARD_OPTIONS);
 	return {
@@ -99,7 +99,7 @@ export function schemaOf(site) {
 					oneOf: [
 						...Object.entries(CHART_TYPES).map(chartSchema),
 						{
-							title: 'A type of your own',
+							title: 'A custom chart type',
 							type: 'object',
 							properties: { type: { type: 'string', not: { enum: Object.keys(CHART_TYPES) } } },
 							required: ['type']

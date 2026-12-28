@@ -54,6 +54,7 @@ const keeps = (store, name, selection) => {
 					? field.get(i) === null
 					: field.get(i) === id || field.get(i)?.startsWith(`${id} › `)
 			);
+		if (selection.hasAll) return selection.picks.every((pick) => codes.includes(pick));
 		return codes.some((code) => selection.picks.includes(code));
 	};
 };
@@ -113,6 +114,7 @@ test('counts stay right through 300 random changes of filters', () => {
 		{ fields: ['tree'], sum: 'price' },
 		{ fields: ['added.weekday', 'added.hour'] },
 		{ fields: ['tags', 'grade'], sum: 'rating' },
+		{ fields: ['tags', 'tags'] },
 		{ fields: [], split: 'grade' },
 		{ fields: ['tree.1'] }
 	];
@@ -127,11 +129,12 @@ test('counts stay right through 300 random changes of filters', () => {
 			const from = Math.floor(random() * field.size);
 			return { range: [from, from + 1 + Math.floor(random() * (field.size - from))] };
 		}
-		return {
-			picks: d3
-				.range(1 + Math.floor(random() * 2))
-				.map(() => Math.floor(random() * (field.size + 1)))
-		};
+		const picks = d3
+			.range(1 + Math.floor(random() * 2))
+			.map(() => Math.floor(random() * (field.size + 1)));
+		return field.offsets && random() < 0.5
+			? { picks: [...new Set(picks)], hasAll: true }
+			: { picks };
 	};
 	d3.range(300).map((round) => {
 		const name = pickOne(names);
@@ -261,7 +264,7 @@ test('a packed store opens as the same store', async () => {
 test('wrong fields are named, with the one that was probably meant', () => {
 	assert.throws(
 		() => storeOfColumns(columns, { prise: 'number' }),
-		/needs a column "prise".*Did you mean "price"/s
+		/needs the column "prise".*Did you mean "price"/s
 	);
 	assert.throws(() => storeOfColumns(columns, { price: 'nummer' }), /Did you mean "number"/);
 	assert.throws(() => storeOfColumns({}), /no rows/);

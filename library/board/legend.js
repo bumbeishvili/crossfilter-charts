@@ -1,6 +1,6 @@
 import { make } from './elements.js';
 
-/** The values of a field with their colours. A press on one filters by it. */
+/** A legend with the values of a field. Clicking a value filters by it. */
 export function legendOf(store, field, colors) {
 	const selection = store.selection(field.name);
 	const isIn = (code) =>

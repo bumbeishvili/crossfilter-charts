@@ -1,10 +1,10 @@
 import * as d3 from 'd3';
 import { Chart } from './chart.js';
 
-const HOLE = 0.26; // as a part of the radius
+const HOLE = 0.26; // as a share of the radius
 const LABEL_ROOM = 20;
 
-/** Values that go round and start again, such as the hours of a day: one petal for each, longer for more. */
+/** Values that repeat in a cycle, such as the hours of a day. Each value is a segment, longer for more rows. */
 export class Radial extends Chart {
 	constructor(ownAttrs) {
 		super({ field: null, height: 280, marginTop: 0, marginBottom: 0, ...ownAttrs });
@@ -26,7 +26,7 @@ export class Radial extends Chart {
 			.scaleLinear()
 			.domain([0, data.length])
 			.range([0, 2 * Math.PI]);
-		// Areas are compared, so the length grows with the root.
+		// People compare areas, so the length uses a square root scale.
 		const radius = d3
 			.scaleRadial()
 			.domain([0, d3.max(data, (d) => d.value) || 1])

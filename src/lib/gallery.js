@@ -1,10 +1,11 @@
+import chordCode from './own/chord.js?raw';
 import globeCode from './own/globe.js?raw';
 import radarCode from './own/radar.js?raw';
 import waffleCode from './own/waffle.js?raw';
 
 /**
- * What the front page shows: every chart type once, all on one set of data, the products of Open Food
- * Facts that have a Nutri-Score. `span` is the width of the section, of 12 columns.
+ * The charts on the front page: every type once, all with the same dataset of Open Food Facts products
+ * that have a Nutri-Score. `span` is the width of the section, in columns, out of 12.
  */
 export const FOODS = '/data/foods.cfc';
 
@@ -57,18 +58,24 @@ export const gallery = [
 	}
 ];
 
-/** Types that are not in the library: drawn by hand, with D3, and by another library. */
+/** Custom chart types: one without a library, two with D3 and one with Chart.js. */
 export const own = [
 	{ code: waffleCode, chart: { type: 'waffle', field: 'grade' } },
 	{ code: globeCode, chart: { type: 'globe', field: 'countries' } },
+	{ code: chordCode, chart: { type: 'chord', field: 'allergens' } },
 	{ code: radarCode, chart: { type: 'radar', field: 'added.weekday' } }
 ];
 
-/** Registers them. Chart.js is loaded only here. */
+/** Registers the custom types. Chart.js is only loaded here. */
 export const addOwnTypes = () =>
-	Promise.all([import('./own/waffle.js'), import('./own/globe.js'), import('./own/radar.js')]);
+	Promise.all([
+		import('./own/waffle.js'),
+		import('./own/globe.js'),
+		import('./own/chord.js'),
+		import('./own/radar.js')
+	]);
 
-/** A config as it is written in code: { type: 'donut', field: 'grade' }. */
+/** Formats a config as code: { type: 'donut', field: 'grade' }. */
 export function asCode(value) {
 	if (Array.isArray(value)) return `[${value.map(asCode).join(', ')}]`;
 	if (value && typeof value === 'object')

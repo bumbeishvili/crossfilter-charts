@@ -2,8 +2,8 @@ import * as d3 from 'd3';
 import { categoryOf, dateOf, finishField, listOf, numberOf, treeOf } from './fields.js';
 
 /**
- * A packed file holds the fields of a store as numbers, which makes it many times smaller than JSON and
- * quick to open. It is gzipped, and starts with the length of a JSON head that describes the arrays.
+ * A packed file stores the fields of a store as binary numbers, which are smaller than JSON and don't need
+ * parsing. It is gzipped, and starts with the length of a JSON header that describes the arrays.
  */
 
 const GZIP = [0x1f, 0x8b];
@@ -16,7 +16,7 @@ export const isPacked = (bytes) => GZIP.every((byte, i) => bytes[i] === byte);
 
 const smallestFor = (largest) => (largest < 0xff ? 'u8' : largest < 0xffff ? 'u16' : 'u32');
 
-/** Puts first all the first bytes of the numbers, then all the second ones, which gzip packs better. */
+/** Groups the first bytes of all numbers, then the second bytes, and so on, because gzip compresses that better. */
 function toPlanes(array) {
 	const size = array.BYTES_PER_ELEMENT;
 	const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
@@ -36,7 +36,7 @@ function fromPlanes(planes, type, length) {
 	return array;
 }
 
-/** Numbers as whole ones: (value - low) * precision, with the largest number of the type for "missing". */
+/** Stores numbers as integers: (value - low) * precision, with the largest number of the type for "missing". */
 function packNumbers(values, precisions) {
 	const [low = 0, high = 0] = d3.extent(values);
 	const isExact = (precision) => {
@@ -81,7 +81,7 @@ function packTexts(get, count) {
 	return { letters: { type: 'u8', array: letters }, lengths };
 }
 
-/** The arrays and the names that a field needs in the file. */
+/** The arrays and names that a field stores in the file. */
 function partsOf(field, count) {
 	const { type } = field;
 	if (type === 'number' || type === 'date') {
@@ -183,12 +183,13 @@ function textBody({ letters, lengths }) {
 	};
 }
 
-/** A text field whose file is still to come. Until `load` is done it has no values. */
+/** A text field in a separate file. It has no values until `load` has finished. */
 function laterText({ name, file, spec }, url, own) {
 	const field = finishField(name, { ...spec, ...own }, { get: () => null, isLoaded: false });
 	field.load = () =>
 		(field.loading ??= fetch(new URL(file, url)).then(async (response) => {
-			if (!response.ok) throw new Error(`The data file ${file} did not load: ${response.status}`);
+			if (!response.ok)
+				throw new Error(`crossfilter-charts: could not load ${file} (${response.status}).`);
 			const { packed } = await unpack(new Uint8Array(await response.arrayBuffer()));
 			field.get = packed[0].make({}).get;
 			field.isLoaded = true;
@@ -210,13 +211,13 @@ const BODIES = {
 	}
 };
 
-/** Opens a packed file: { count, packed: [{ name, make }] }. `make` takes the spec of the user's config. */
+/** Opens a packed file: { count, packed: [{ name, make }] }. `make` accepts the field settings from the config. */
 export async function unpack(bytes, url) {
 	const file = await gzip(bytes, DecompressionStream);
 	const length = new DataView(file.buffer).getUint32(0);
 	const text = new TextDecoder().decode(file.subarray(4, 4 + length));
 	if (!text.startsWith(MARK))
-		throw new Error('crossfilter-charts: this gzipped file is not one that packStore made.');
+		throw new Error('crossfilter-charts: this gzip file was not created by packStore.');
 	const head = JSON.parse(text.slice(MARK.length));
 	const blocks = file.subarray(4 + length);
 	const arrayAt = ({ type, start, length: size }) =>

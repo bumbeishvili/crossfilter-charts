@@ -1,5 +1,5 @@
 /**
- * crossfilter-charts: charts that filter each other, for up to millions of rows.
+ * crossfilter-charts: linked charts for datasets with up to millions of rows.
  *
  *   const board = await crossfilterCharts('#app', {
  *     data: 'sales.csv',
@@ -8,15 +8,15 @@
  */
 import { Board } from './board/board.js';
 
-/** Makes a board of linked charts in an element. A wrong config throws an error that says how to put it right. */
+/** Creates a board of linked charts in an element. An invalid config throws an error that says how to fix it. */
 export const crossfilterCharts = (container, config) => new Board(container, config).start();
 export default crossfilterCharts;
 
-/** Your own chart types, and links to charts of other libraries. */
+/** Custom chart types, and connections to charts from other libraries. */
 export { addChartType, linkTo } from './custom.js';
 export { Chart } from './charts/chart.js';
 export { RangeChart } from './charts/range-chart.js';
-/** The shapes of the countries, and where a country is by its name or code: for maps of your own. */
+/** Country shapes and positions, for drawing your own maps. */
 export { allCountries, placeOf } from './geo/places.js';
 
 export { checkConfig } from './check.js';
