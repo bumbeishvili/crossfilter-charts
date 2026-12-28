@@ -134,3 +134,6 @@ package-lock.json
 .svelte-kit
 .vercel
 .env*
+
+# Made by npm run build
+/static/crossfilter-charts.js

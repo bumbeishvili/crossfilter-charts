@@ -1,0 +1,231 @@
+import { MISSING } from '../data/fields.js';
+import { formatCount } from '../charts/chart.js';
+import { CHART_TYPES } from '../types.js';
+import { csvOf } from './rows.js';
+import { factOf } from './facts.js';
+import { icon, make } from './elements.js';
+import { legendOf } from './legend.js';
+
+const OWN = ['type', 'title', 'about', 'icon', 'width'];
+const NAMED = ['lines', 'table']; // their colours have names in the chart, or no meaning of their own
+const SELF_EVIDENT = ['number', 'donut', 'sunburst']; // they say it themselves
+const FACT_MS = 120; // the line under the heading waits until a drag pauses
+
+/** Fills the names of a config into a text: "How many {rows} there are for each {field}." */
+function fillIn(text, names) {
+	return text.replace(/\{(\w+)\}/g, (_, name) => {
+		if (name === 'Rows') return names.rows.charAt(0).toUpperCase() + names.rows.slice(1);
+		return names[name] ?? '';
+	});
+}
+
+/** One chart with its heading, an explanation, a line that sums it up, and a button to clear its filter. */
+export class Card {
+	constructor({ config, store, theme, rows, boardColor }) {
+		const type = CHART_TYPES[config.type];
+		const roles = Object.keys(type.fields);
+		const color =
+			config.color === undefined
+				? type.shared.includes('color')
+					? boardColor
+					: undefined
+				: config.color;
+		const settings = { ...config, color };
+		Object.assign(this, { config, store, theme, rows, type, boardColor });
+		this.fields = roles.filter((role) => config[role]).map((role) => store.field(config[role]));
+		const labels = Object.fromEntries(
+			[...roles, 'color']
+				.filter((role) => settings[role])
+				.map((role) => [role, store.field(settings[role]).label])
+		);
+		const names = { ...labels, rows };
+		const heading =
+			typeof type.heading === 'function'
+				? type.heading(
+						{ ...config, show: config.show ?? type.options.show?.default },
+						this.fields[0]
+					)
+				: type.heading;
+		this.title = config.title ?? fillIn(heading, names);
+		this.about = config.about ?? fillIn(type.about, names);
+		this.chart = new type.Chart();
+		const given = Object.entries(settings).filter(
+			([name, value]) => !OWN.includes(name) && value !== undefined
+		);
+		given.map(([name, value]) => this.chart[name]?.(value));
+		// The board explains its own colours. Any others need a legend in the card.
+		this.hasLegend = Boolean(color) && color !== boardColor && !NAMED.includes(config.type);
+		// The table marks the values of the colour field, although it has no colours of its own.
+		if (config.type === 'table') this.chart.color(boardColor);
+		this.element = this.build();
+	}
+
+	build() {
+		const { config, type, title } = this;
+		this.clearButton = make(
+			'button.cfc-clear',
+			{ 'aria-label': `Clear the filter of ${title}`, onclick: () => this.clear() },
+			icon('x'),
+			'Clear'
+		);
+		this.fact = make('p.cfc-fact');
+		this.legend = make('div.cfc-card-legend');
+		this.body = make('div.cfc-body');
+		this.foot = make('div.cfc-foot');
+		const info = make(
+			'button.cfc-info',
+			{ 'aria-label': `What this shows: ${title}`, hidden: !this.about },
+			icon('info')
+		);
+		// A finger also "enters", just before its press, and must not open the text twice.
+		info.addEventListener(
+			'pointerenter',
+			(event) => event.pointerType === 'mouse' && this.showAbout(true)
+		);
+		info.addEventListener('pointerleave', () => this.showAbout(false));
+		info.addEventListener('click', () => this.showAbout(!this.aboutBox));
+		info.addEventListener('blur', () => this.showAbout(false));
+		info.addEventListener('keydown', (event) => event.key === 'Escape' && this.showAbout(false));
+		const save =
+			config.type === 'table' &&
+			make('button.cfc-save', { onclick: () => this.save() }, icon('save'), 'Save as CSV');
+		return make(
+			'section.cfc-card',
+			{ 'aria-label': title, 'data-type': config.type },
+			make(
+				'header.cfc-card-head',
+				{},
+				make('span.cfc-badge', {}, icon(config.icon ?? type.icon)),
+				make(
+					'div.cfc-card-text',
+					{},
+					make(
+						'div.cfc-card-line',
+						{},
+						make('h2.cfc-card-title', {}, title),
+						info,
+						this.fields.length > 0 && this.clearButton,
+						save
+					),
+					this.fact
+				)
+			),
+			this.hasLegend && this.legend,
+			this.body,
+			this.foot
+		);
+	}
+
+	showAbout(isOpen) {
+		this.aboutBox?.remove();
+		this.aboutBox = isOpen ? make('div.cfc-about', { role: 'tooltip' }, this.about) : null;
+		if (isOpen) this.element.append(this.aboutBox);
+	}
+
+	/** Saves the rows that pass the filters as a file. */
+	async save() {
+		await this.store.loadAll();
+		const address = URL.createObjectURL(new Blob([csvOf(this.store)], { type: 'text/csv' }));
+		make('a', { href: address, download: `${this.rows}.csv` }).click();
+		URL.revokeObjectURL(address);
+	}
+
+	/** Draws the chart. The card has to be on the page. */
+	start() {
+		const { chart, store, theme, title, rows } = this;
+		chart
+			.container(this.body)
+			.store(store)
+			.theme(theme)
+			.title(title)
+			.rowsName(rows)
+			.mainColor(this.boardColor)
+			.onShow(() => this.update())
+			.render();
+		this.update();
+	}
+
+	update() {
+		const isFiltering = this.fields.some(({ name }) => this.store.selection(name));
+		this.element.classList.toggle('is-filtering', isFiltering);
+		// It keeps its room, so that the heading never wraps anew and moves the chart under the finger.
+		this.clearButton.style.visibility = isFiltering ? '' : 'hidden';
+		if (this.chart.getState().isActive === false) return; // it is updated when it comes into view
+		this.updateFoot();
+		this.updateLegend();
+		clearTimeout(this.timer);
+		this.timer = setTimeout(() => this.updateFact(), this.store.isLive ? FACT_MS : 0);
+	}
+
+	updateLegend() {
+		if (!this.hasLegend) return;
+		const field = this.chart.colorField();
+		this.legend.replaceChildren(legendOf(this.store, field, this.chart.colorsOf(field)));
+	}
+
+	updateFact() {
+		const { store, rows, fields, config } = this;
+		const isTable = config.type === 'table';
+		const fact = isTable
+			? { value: formatCount(store.passing), text: 'pass the filters' }
+			: !SELF_EVIDENT.includes(config.type) && fields.length === 1
+				? factOf(store, fields[0], rows)
+				: null;
+		this.fact.replaceChildren(...(fact ? [make('b', {}, fact.value), ` ${fact.text}`] : []));
+		this.fact.style.display = fact ? '' : 'none';
+	}
+
+	/** Rows without a value are not in the chart. A button tells how many there are, and picks them. */
+	updateFoot() {
+		const { fields, store, config } = this;
+		if (['table', 'number', 'sankey'].includes(config.type)) return;
+		const buttons = fields.flatMap((field) => {
+			const missing = field.nodes ? null : field.size;
+			const count = this.countMissing(field);
+			if (!count) return [];
+			const picks = store.selection(field.name)?.picks ?? [];
+			const isPicked = picks.includes(missing);
+			const toggle = () => store.filter(field.name, isPicked ? null : { picks: [missing] });
+			const label = fields.length > 1 ? `${field.label}: ${MISSING.toLowerCase()}` : MISSING;
+			return [
+				make(
+					'button.cfc-toggle',
+					{ 'aria-pressed': String(isPicked), onclick: toggle },
+					`${label} ${formatCount(count)}`
+				)
+			];
+		});
+		this.foot.replaceChildren(...buttons);
+		this.foot.style.display = buttons.length ? '' : 'none';
+	}
+
+	/** How many rows have no value in a field, under all other filters. */
+	countMissing(field) {
+		this.missingViews ??= new Map();
+		if (!this.missingViews.has(field)) {
+			const view = this.store.missingView(field.name);
+			this.missingViews.set(field, view);
+			// The chart pauses, resumes and releases it together with its own views.
+			if (view) this.chart.getState().views.push(view);
+		}
+		return this.missingViews.get(field)?.counts[1] ?? 0;
+	}
+
+	clear() {
+		this.store.clear(
+			this.fields.map(({ name }) => name).filter((name) => this.store.selection(name))
+		);
+	}
+
+	setTheme(theme) {
+		this.theme = theme;
+		this.chart.restyle(theme);
+		this.updateLegend();
+	}
+
+	destroy() {
+		clearTimeout(this.timer);
+		this.chart.destroy();
+		this.element.remove();
+	}
+}

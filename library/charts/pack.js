@@ -1,0 +1,150 @@
+import * as d3 from 'd3';
+import { Chart } from './chart.js';
+import { fitText, wrapText } from './text.js';
+import { readableOn } from './sunburst.js';
+
+const GAP = 3;
+const RING = 0.16; // the thickness of the ring, as a part of the radius
+
+/** One circle for each value, larger for more rows. The ring around it divides it by colour. */
+export class Pack extends Chart {
+	constructor(ownAttrs) {
+		super({ field: null, height: 340, limit: 40, marginTop: 2, marginBottom: 2, ...ownAttrs });
+	}
+
+	openViews() {
+		return [this.openView([this.getState().field])];
+	}
+
+	read() {
+		const { views, limit } = this.getState();
+		return this.itemsOf(views[0], limit);
+	}
+
+	emptied(data) {
+		return data;
+	}
+
+	draw() {
+		const {
+			chart,
+			data,
+			chartWidth,
+			chartHeight,
+			field: name,
+			theme,
+			color,
+			hasEntered
+		} = this.getState();
+		const items = data.filter((d) => d.value > 0);
+		// The layout fills a circle, so the middle part of a wide chart would be used only. Packing in a
+		// circle and then widening the places would overlap, so the circles are pulled to the middle instead.
+		const circles = spread(items, chartWidth, chartHeight);
+		const field = this.fieldOf(name);
+		const own = this.colorsOf(field);
+		const fillOf = (d) =>
+			field.colors || (!color && field.size <= theme.palette.length) ? own[d.id] : theme.accent;
+
+		const groups = this.asButtons(chart._add('g.bubble', circles), name);
+		groups
+			.filter(function () {
+				return !this.hasAttribute('transform');
+			})
+			.attr('transform', (d) => `translate(${d.x},${d.y})`);
+		this.animate(groups)
+			.attr('transform', (d) => `translate(${d.x},${d.y})`)
+			.attr('opacity', (d) => this.opacityOf(name, d.id));
+		const middles = groups
+			._add('circle.middle', (d) => [d])
+			.attr('fill', (d) => (color ? 'var(--cfc-raised)' : fillOf(d)))
+			.attr('stroke', 'none');
+		this.animate(middles).attr('r', (d) => (hasEntered ? d.r : 0));
+
+		// The ring divides the rows by colour. It is around the middle, so the name there stays readable.
+		const arc = d3.arc().cornerRadius(1);
+		const rings = groups
+			._add('path.part', (d) =>
+				color ? d.parts.map((part) => ({ ...part, order: d.order, whole: d.value, r: d.r })) : []
+			)
+			.attr('fill', (d) => d.color);
+		const turn = (value, { whole }) => (hasEntered && whole ? (value / whole) * 2 * Math.PI : 0);
+		this.morph(
+			rings,
+			(d) => [turn(d.from, d), turn(d.to, d), d.r],
+			([startAngle, endAngle, r]) =>
+				arc({ startAngle, endAngle, innerRadius: r * (1 - RING), outerRadius: r })
+		);
+
+		const labels = groups
+			._add('text.bubble-name', (d) => [d])
+			.attr('text-anchor', 'middle')
+			.attr('pointer-events', 'none')
+			.attr('fill', (d) => (color ? 'var(--cfc-ink)' : readableOn(fillOf(d))))
+			.attr('font-size', (d) => sizeOf(d.r));
+		labels
+			._add('tspan.bubble-line', (d) => this.linesFor(d))
+			.attr('x', 0)
+			.attr('y', (d) => `${d.y}em`)
+			.attr('font-weight', (d) => (d.isNumber ? 700 : 500))
+			.text((d) => d.text);
+		this.showLast(labels);
+	}
+
+	/** The name in up to two lines and the number, or less when the circle is small. */
+	linesFor({ name, value, r }) {
+		const size = sizeOf(r);
+		if (r < 17) return [];
+		const width = r * (this.getState().color ? 1.45 : 1.72);
+		const style = this.textStyle(size, 500);
+		const wrapped = wrapText(name, width, style);
+		const lines =
+			wrapped.length && wrapped.length <= (r > 30 ? 2 : 1)
+				? wrapped
+				: [fitText(name, width, style)].filter((text) => text.length > 3);
+		if (!lines.length) return [];
+		const all = [
+			...lines.map((text) => ({ text })),
+			...(r > 27 ? [{ text: this.formatValue(value), isNumber: true }] : [])
+		];
+		return all.map((line, i) => ({ ...line, id: i, y: 0.35 + (i - (all.length - 1) / 2) * 1.15 }));
+	}
+}
+
+const sizeOf = (r) => Math.max(10, Math.min(15, r / 3.6));
+
+/** Places circles side by side in a box, the large ones in the middle, as large as they fit. */
+function spread(items, width, height) {
+	const total = d3.sum(items, (d) => d.value) || 1;
+	const scale = Math.sqrt((width * height * 0.62) / (Math.PI * total));
+	const nodes = items.map((d, i) => ({
+		...d,
+		r: Math.min(Math.min(width, height) * 0.36, Math.sqrt(d.value) * scale),
+		order: i / items.length,
+		x: width / 2 + Math.cos(i * 2.4) * width * 0.3 * Math.sqrt(i / items.length),
+		y: height / 2 + Math.sin(i * 2.4) * height * 0.3 * Math.sqrt(i / items.length)
+	}));
+	const keepInside = () =>
+		nodes.map((d) => {
+			d.x = Math.max(d.r, Math.min(width - d.r, d.x));
+			d.y = Math.max(d.r, Math.min(height - d.r, d.y));
+		});
+	const pull = Math.min(1, width / height);
+	d3.forceSimulation(nodes)
+		.force('x', d3.forceX(width / 2).strength(0.05 * (height / width)))
+		.force('y', d3.forceY(height / 2).strength(0.05 * pull))
+		.force('apart', d3.forceCollide((d) => d.r + GAP / 2).iterations(4))
+		.force('inside', keepInside)
+		.stop()
+		.tick(160);
+	keepInside();
+	// Whatever still overlaps is made smaller, all by the same share, so that sizes stay comparable.
+	const most =
+		d3.max(nodes, (a) =>
+			d3.max(
+				nodes,
+				(b) => (a === b ? 0 : a.r + b.r - Math.hypot(a.x - b.x, a.y - b.y)) / (a.r + b.r)
+			)
+		) ?? 0;
+	const share = 1 - Math.max(0, most);
+	return nodes.map((d) => ({ ...d, r: Math.max(1.5, d.r * share) }));
+}

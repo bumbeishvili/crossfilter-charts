@@ -1,0 +1,2701 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://crossfilter-charts.infoicy.com/schema.json",
+	"title": "The config of crossfilterCharts",
+	"type": "object",
+	"properties": {
+		"data": {
+			"type": [
+				"string",
+				"array",
+				"object"
+			],
+			"description": "Rows as objects, columns as arrays, or the address of a CSV, TSV, JSON or packed file."
+		},
+		"fields": {
+			"type": "object",
+			"description": "Overrides the types that are worked out from the data: { price: \"number\" }. False leaves a column out.",
+			"additionalProperties": {
+				"anyOf": [
+					{
+						"const": false
+					},
+					{
+						"enum": [
+							"number",
+							"date",
+							"category",
+							"list",
+							"text",
+							"tree"
+						]
+					},
+					{
+						"type": "object",
+						"properties": {
+							"type": {
+								"type": "string",
+								"enum": [
+									"number",
+									"date",
+									"category",
+									"list",
+									"text",
+									"tree"
+								],
+								"description": "The type, if the one worked out from the data is wrong."
+							},
+							"label": {
+								"type": "string",
+								"description": "The name that readers see."
+							},
+							"from": {
+								"type": "string",
+								"description": "The column to read, if the field has another name."
+							},
+							"order": {
+								"type": "array",
+								"description": "The values in their order: `[\"low\", \"mid\", \"high\"]`. Charts then keep it, and colours follow it."
+							},
+							"labels": {
+								"type": "object",
+								"description": "Other names for values: `{ de: \"Germany\" }`."
+							},
+							"colors": {
+								"type": "object",
+								"description": "Fixed colours by value, or a list in the order of the values."
+							},
+							"icons": {
+								"type": "object",
+								"description": "Icons by value, for the headings of a treemap."
+							},
+							"separator": {
+								"type": "string",
+								"description": "What stands between the items of a text. By default it is found, or a comma."
+							},
+							"levels": {
+								"type": "array",
+								"description": "The columns from the outside in: `[\"continent\", \"country\", \"city\"]`."
+							},
+							"bins": {
+								"type": [
+									"number",
+									"array"
+								],
+								"description": "About how many steps, or the edges of the steps themselves."
+							},
+							"scale": {
+								"type": "string",
+								"enum": [
+									"linear",
+									"log"
+								],
+								"description": "By default log for numbers that spread over many sizes."
+							},
+							"domain": {
+								"type": "array",
+								"description": "The lowest and the highest value of the axis. Values outside go to its ends."
+							},
+							"prefix": {
+								"type": "string",
+								"description": "Stands before the number: `\"$\"`."
+							},
+							"suffix": {
+								"type": "string",
+								"description": "Stands after the number: `\" kg\"`."
+							},
+							"format": {
+								"type": "string",
+								"description": "A d3-format: `\",.2f\"`."
+							},
+							"step": {
+								"type": "string",
+								"enum": [
+									"hour",
+									"6 hours",
+									"day",
+									"week",
+									"month",
+									"quarter",
+									"year"
+								],
+								"description": "The length of a step. By default it fits the time that the data covers."
+							},
+							"link": {
+								"type": "string",
+								"description": "Makes the text a link in the table: `\"https://example.com/{id}\"` takes the field `id` of the row, `\"{value}\"` the text itself."
+							}
+						},
+						"additionalProperties": false
+					}
+				]
+			}
+		},
+		"charts": {
+			"type": "array",
+			"description": "The charts, in order. Without it the board picks some.",
+			"items": {
+				"oneOf": [
+					{
+						"title": "Number",
+						"description": "One headline figure that follows the filters: a count, a sum, an average or a median.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "number"
+							},
+							"field": {
+								"type": "string",
+								"description": "a number. The number to measure. Not needed for a count."
+							},
+							"show": {
+								"type": "string",
+								"enum": [
+									"count",
+									"sum",
+									"average",
+									"median",
+									"min",
+									"max"
+								],
+								"description": "What is measured."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Donut",
+						"description": "Shares of a whole for a category with up to about eight values.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "donut"
+							},
+							"field": {
+								"type": "string",
+								"description": "a category. One slice for each of its values."
+							},
+							"limit": {
+								"type": "number",
+								"description": "More values than this become \"Other\"."
+							},
+							"hasLegend": {
+								"type": "boolean",
+								"description": "Shows the list of values."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"field"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Bars",
+						"description": "A ranking of the values of a category or a list, also with thousands of values. A long list gets a search box.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "bars"
+							},
+							"field": {
+								"type": "string",
+								"description": "a category or a list. One row for each of its values."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The most rows. By default as many as fit."
+							},
+							"search": {
+								"type": "boolean",
+								"description": "Shows the search box. By default from 30 values."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"average": {
+								"type": "string",
+								"description": "Shows the average of this number field instead of counting rows."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"field"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Histogram",
+						"description": "How a number is spread, or how much there is in each step of a date or an ordered category.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "histogram"
+							},
+							"field": {
+								"type": "string",
+								"description": "a number, a date or a category with an order. What goes along the chart."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"average": {
+								"type": "string",
+								"description": "Shows the average of this number field instead of counting rows."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"field"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Area",
+						"description": "How much there is over time or along a number, with the parts of each colour.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "area"
+							},
+							"field": {
+								"type": "string",
+								"description": "a number, a date or a category with an order. What goes along the chart, usually a date."
+							},
+							"share": {
+								"type": "boolean",
+								"description": "Shows shares: every step is 100%."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"average": {
+								"type": "string",
+								"description": "Shows the average of this number field instead of counting rows."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"field"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Stream",
+						"description": "How the mix of a category changes over time or along a number, when the shape matters more than exact values.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "stream"
+							},
+							"field": {
+								"type": "string",
+								"description": "a number, a date or a category with an order. What goes along the chart, usually a date."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"field"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Lines",
+						"description": "Compares the values of a category over time or along a number, each from the same base line.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "lines"
+							},
+							"field": {
+								"type": "string",
+								"description": "a number, a date or a category with an order. What goes along the chart, usually a date."
+							},
+							"share": {
+								"type": "boolean",
+								"description": "Shows what share of each step a line has."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"field"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Ridgeline",
+						"description": "Compares the shape of a spread between the values of a category.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "ridgeline"
+							},
+							"x": {
+								"type": "string",
+								"description": "a number, a date or a category with an order. The number that is spread."
+							},
+							"y": {
+								"type": "string",
+								"description": "a category or a list. One hill for each of its values."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The most hills."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"x",
+							"y"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Box plot",
+						"description": "Compares the middle and the spread of a number between the values of a category.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "box"
+							},
+							"x": {
+								"type": "string",
+								"description": "a number. What the boxes measure."
+							},
+							"y": {
+								"type": "string",
+								"description": "a category or a list. One box for each of its values."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The most boxes."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"x",
+							"y"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Heatmap",
+						"description": "Where two fields meet most often, or where the average of a third is high.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "heatmap"
+							},
+							"x": {
+								"type": "string",
+								"description": "a number, a date, a category or a list. The columns."
+							},
+							"y": {
+								"type": "string",
+								"description": "a number, a date, a category or a list. The rows."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The most columns and rows for a field without an order."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"average": {
+								"type": "string",
+								"description": "Shows the average of this number field instead of counting rows."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"x",
+							"y"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Radial",
+						"description": "Values that go round: hours of the day, weekdays, months.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "radial"
+							},
+							"field": {
+								"type": "string",
+								"description": "a category with an order. A category with an order, such as `added.hour`."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"field"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Treemap",
+						"description": "A tree with many values, up to three levels at once.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "treemap"
+							},
+							"field": {
+								"type": "string",
+								"description": "a tree or a category. The tree, or a category for one level."
+							},
+							"levels": {
+								"type": "number",
+								"description": "How many levels are drawn."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The most boxes in a box. The others become \"Other\"."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"field"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Sunburst",
+						"description": "The shares of a tree, from the middle outwards.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "sunburst"
+							},
+							"field": {
+								"type": "string",
+								"description": "a tree or a category. One ring for each of its levels."
+							},
+							"levels": {
+								"type": "number",
+								"description": "How many rings are drawn."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The most arcs inside one arc."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"field"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Bubbles",
+						"description": "A lively view of the most common values of a category or a list. For exact comparison use bars.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "pack"
+							},
+							"field": {
+								"type": "string",
+								"description": "a category or a list. One circle for each of its values."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The most circles."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"field"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "World map",
+						"description": "Countries, by their English names or two-letter codes.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "map"
+							},
+							"field": {
+								"type": "string",
+								"description": "a category or a list. The country, or a list of countries."
+							},
+							"show": {
+								"type": "string",
+								"enum": [
+									"bubbles",
+									"fill"
+								],
+								"description": "Bubbles for amounts, or filled countries. Use fill for averages."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"average": {
+								"type": "string",
+								"description": "Shows the average of this number field instead of counting rows."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"field"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Flow",
+						"description": "How the values of one category go together with those of another.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "sankey"
+							},
+							"from": {
+								"type": "string",
+								"description": "a category. The left side."
+							},
+							"to": {
+								"type": "string",
+								"description": "a category. The right side."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The most values on a side. The others become \"Other\"."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"from",
+							"to"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Mosaic",
+						"description": "Shares inside groups of different size.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "mosaic"
+							},
+							"x": {
+								"type": "string",
+								"description": "a category. One column for each of its values."
+							},
+							"y": {
+								"type": "string",
+								"description": "a category. What divides the columns."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The most columns. The others become \"Other\"."
+							},
+							"sum": {
+								"type": "string",
+								"description": "Adds up this number field instead of counting rows."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"x",
+							"y"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Scatter",
+						"description": "How two numbers go together, row by row. Many rows are shown by an even sample.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "scatter"
+							},
+							"x": {
+								"type": "string",
+								"description": "a number. The number along the bottom."
+							},
+							"y": {
+								"type": "string",
+								"description": "a number. The number along the side."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The most dots."
+							},
+							"name": {
+								"type": "string",
+								"description": "The field that names a dot in its tip. By default the first text field."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that divides the marks into colours. The board has one for all charts; null turns it off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"x",
+							"y"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "Table",
+						"description": "The rows themselves. It scrolls through millions, sorts, filters by a press on a value, and saves as CSV.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "table"
+							},
+							"columns": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "The fields to show, in order. By default all."
+							},
+							"sort": {
+								"type": "string",
+								"description": "The field to sort by. A minus in front puts the largest first: \"-price\"."
+							},
+							"title": {
+								"type": "string",
+								"description": "The heading. By default the label of the field."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. By default it is written for you."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon beside the heading."
+							},
+							"width": {
+								"type": "number",
+								"description": "How many of the 12 columns the card takes. By default cards fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The least height of the chart in pixels."
+							}
+						},
+						"required": [
+							"type"
+						],
+						"additionalProperties": false
+					},
+					{
+						"title": "A type of your own",
+						"type": "object",
+						"properties": {
+							"type": {
+								"type": "string",
+								"not": {
+									"enum": [
+										"number",
+										"donut",
+										"bars",
+										"histogram",
+										"area",
+										"stream",
+										"lines",
+										"ridgeline",
+										"box",
+										"heatmap",
+										"radial",
+										"treemap",
+										"sunburst",
+										"pack",
+										"map",
+										"sankey",
+										"mosaic",
+										"scatter",
+										"table"
+									]
+								}
+							}
+						},
+						"required": [
+							"type"
+						]
+					}
+				]
+			}
+		},
+		"color": {
+			"type": [
+				"string",
+				"null"
+			],
+			"description": "The category that colours all charts."
+		},
+		"title": {
+			"type": "string",
+			"description": "The heading of the page."
+		},
+		"subtitle": {
+			"type": "string",
+			"description": "A line under the heading."
+		},
+		"rows": {
+			"type": "string",
+			"description": "What one row is, in the plural: \"foods\"."
+		},
+		"theme": {
+			"anyOf": [
+				{
+					"enum": [
+						"clean",
+						"midnight",
+						"paper",
+						"candy",
+						"swiss"
+					]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"base": {
+							"description": "The theme to start from. The rest changes it."
+						},
+						"page": {
+							"description": "The background of the page."
+						},
+						"panel": {
+							"description": "The background of a card."
+						},
+						"raised": {
+							"description": "The background of buttons, and of empty bars."
+						},
+						"line": {
+							"description": "Thin lines."
+						},
+						"ink": {
+							"description": "The text."
+						},
+						"muted": {
+							"description": "Text that matters less."
+						},
+						"accent": {
+							"description": "Marks without a colour field, buttons, and the frame of a card that filters."
+						},
+						"onAccent": {
+							"description": "Text on the accent colour."
+						},
+						"accentSoft": {
+							"description": "Behind icons and filters. By default a pale accent."
+						},
+						"palette": {
+							"description": "A list of colours for values without an order."
+						},
+						"scale": {
+							"description": "A list of colours for values with an order, from the first to the last."
+						},
+						"other": {
+							"description": "The colour of \"Other\"."
+						},
+						"missing": {
+							"description": "The colour of rows without a value. By default that of \"Other\"."
+						},
+						"land": {
+							"description": "The countries of the map."
+						},
+						"font": {
+							"description": "A CSS font family. Load the font on your page."
+						},
+						"headingFont": {
+							"description": "The font of the headings."
+						},
+						"headingWeight": {
+							"description": "How bold the headings are: 400 to 900."
+						},
+						"radius": {
+							"description": "How round the corners are, in pixels."
+						},
+						"border": {
+							"description": "How thick the frame of a card is, in pixels."
+						},
+						"topRule": {
+							"description": "How thick the line on top of a card is, in pixels."
+						},
+						"frame": {
+							"description": "The colour of the frame."
+						},
+						"shadow": {
+							"description": "A CSS shadow for the cards."
+						},
+						"isDark": {
+							"description": "True for a dark theme."
+						},
+						"label": {
+							"description": "The name in the switch."
+						}
+					},
+					"additionalProperties": false
+				}
+			],
+			"description": "One of clean, midnight, paper, candy, swiss, or an object: { base: \"paper\", accent: \"#00f\" }."
+		},
+		"themes": {
+			"type": "boolean",
+			"description": "Shows a switch for the themes."
+		},
+		"filters": {
+			"type": "object",
+			"description": "Filters to start with: { grade: [\"A\"], kcal: [100, 300] }."
+		},
+		"hasBar": {
+			"type": "boolean",
+			"description": "False hides the bar with the count and the filters, for charts that stand inside your own page."
+		},
+		"hasSpeed": {
+			"type": "boolean",
+			"description": "Shows how long the last filter took."
+		}
+	},
+	"required": [
+		"data"
+	],
+	"additionalProperties": false
+}

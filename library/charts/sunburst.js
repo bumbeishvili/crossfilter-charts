@@ -1,0 +1,156 @@
+import * as d3 from 'd3';
+import { formatShare } from './chart.js';
+import { fitText, linesFor } from './text.js';
+import { ROOT, TreeChart } from './tree-chart.js';
+
+const HOLE = 0.3; // of the radius
+const LABEL_SIZE = 11;
+const LINE_HEIGHT = 13;
+const PALER = 0.28; // how much paler each ring is than the one inside it
+
+/** Rings around a middle, the outer values inside. The middle tells the share of one value. */
+export class Sunburst extends TreeChart {
+	constructor(ownAttrs) {
+		super({
+			height: 400,
+			levels: 2,
+			limit: 10,
+			color: undefined,
+			marginTop: 2,
+			marginBottom: 2,
+			...ownAttrs
+		});
+	}
+
+	openViews() {
+		return [this.openView([this.getState().field], { split: null })];
+	}
+
+	draw() {
+		const { chart, data, chartWidth, chartHeight, theme } = this.getState();
+		const radius = Math.min(chartWidth, chartHeight) / 2;
+		const deepest = d3.max(data, (d) => d.level) ?? 1;
+		const total = d3.sum(
+			data.filter((d) => d.level === 1),
+			(d) => d.value
+		);
+		const root = d3
+			.stratify()
+			.id((d) => String(d.id))
+			.parentId((d) => (d.id === ROOT ? null : String(d.parent ?? ROOT)))([{ id: ROOT }, ...data])
+			.sum(() => 0)
+			.eachAfter(
+				(node) =>
+					(node.value = node.children
+						? d3.sum(node.children, (child) => child.value)
+						: (node.data.value ?? 0))
+			);
+		d3.partition().size([2 * Math.PI, deepest + 1])(root);
+		const colors = this.topColors();
+		const colorOf = (d) =>
+			d3.interpolateRgb(
+				colors.get(d.top) ?? theme.other,
+				theme.panel
+			)((d.level - 1) * PALER + (d.isRest ? 0.25 : 0));
+		const ring = (level) => radius * (HOLE + ((1 - HOLE) * level) / deepest);
+		const arc = d3
+			.arc()
+			.startAngle(([start]) => start)
+			.endAngle(([, end]) => end)
+			.innerRadius(([, , level]) => ring(level - 1) + 1)
+			.outerRadius(([, , level]) => ring(level))
+			.padAngle(0.006)
+			.padRadius(radius)
+			.cornerRadius(2);
+		const items = root
+			.descendants()
+			.slice(1)
+			.map(({ data: d, x0, x1 }) => ({
+				...d,
+				angles: [x0, x1, d.level],
+				order: x0 / (2 * Math.PI)
+			}));
+
+		const layer = chart
+			._add('g.sun')
+			.attr('transform', `translate(${chartWidth / 2},${chartHeight / 2})`);
+		const picks = this.picksOf(this.getState().field);
+		const resting =
+			items.find((d) => d.id === picks[0]) ??
+			d3.greatest(
+				items.filter((d) => d.level === 1),
+				(d) => d.value
+			);
+		const writeMiddle = (d) => d && this.drawMiddle(layer, d, total, ring(0));
+		const arcs = this.asNodes(layer._add('g.arc-layer')._add('path.arc', items))
+			.attr('fill', colorOf)
+			.attr('opacity', (d) => (this.isOn(d) ? 1 : 0.22))
+			.on('mouseenter', (event, d) => writeMiddle(d))
+			.on('mouseleave.middle', () => writeMiddle(resting));
+		this.morph(arcs, (d) => d.angles, arc);
+		writeMiddle(resting);
+
+		// A name is written along the ring's width, in as many lines as it needs if the arc has room for them.
+		const width = ring(1) - ring(0) - 6;
+		const middleOf = (level) => (ring(level) + ring(level - 1)) / 2;
+		const named = items.flatMap((d) => {
+			const [start, end, level] = d.angles;
+			const room = (end - start) * middleOf(level) - 2;
+			if (room < LINE_HEIGHT) return [];
+			const style = this.textStyle(LABEL_SIZE, d.level === 1 ? 600 : 400);
+			const lines = linesFor(d.name, width, room, LINE_HEIGHT, style);
+			return lines.map((line, i) => ({
+				...d,
+				id: `${d.id} ${i}`,
+				line,
+				shift: (i - (lines.length - 1) / 2) * LINE_HEIGHT
+			}));
+		});
+		const texts = layer
+			._add('g.arc-name-layer')
+			._add('text.arc-name', named)
+			.attr('transform', ({ angles: [start, end, level] }) => {
+				const middle = (start + end) / 2;
+				const turn = (middle * 180) / Math.PI - 90;
+				return `rotate(${turn}) translate(${middleOf(level)},0) rotate(${middle > Math.PI ? 180 : 0})`;
+			})
+			.attr('y', (d) => d.shift)
+			.attr('dy', '0.35em')
+			.attr('text-anchor', 'middle')
+			.attr('font-size', LABEL_SIZE)
+			.attr('font-weight', (d) => (d.level === 1 ? 600 : 400))
+			.attr('pointer-events', 'none')
+			.attr('fill', (d) => readableOn(colorOf(d)))
+			.text((d) => d.line);
+		this.showLast(texts);
+	}
+
+	drawMiddle(layer, d, total, radius) {
+		const size = Math.min(34, radius * 0.5);
+		const center = (texts) =>
+			texts
+				.attr('text-anchor', 'middle')
+				.attr('pointer-events', 'none')
+				.attr('fill', 'var(--cfc-ink)');
+		layer
+			._add('text.share', [d])
+			.call(center)
+			.attr('y', size * 0.2)
+			.attr('font-size', size)
+			.attr('font-weight', 700)
+			.text(formatShare(total ? d.value / total : 0));
+		layer
+			._add('text.share-name', [d])
+			.call(center)
+			.attr('y', size * 0.2 + 18)
+			.attr('font-size', 12)
+			.text(fitText(this.tipOf(d).title, radius * 1.65, this.textStyle(12)));
+	}
+}
+
+/** Black or white, whichever is easier to read on a colour. */
+export function readableOn(color) {
+	const { r, g, b } = d3.rgb(color);
+	const bright = d3.sum([0.2126 * r, 0.7152 * g, 0.0722 * b]);
+	return bright > 140 ? '#1a1a1a' : '#ffffff';
+}

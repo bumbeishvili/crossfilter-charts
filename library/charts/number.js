@@ -1,0 +1,118 @@
+import * as d3 from 'd3';
+import { Chart, formatCount, formatShare } from './chart.js';
+
+const LARGEST = 72; // pixels, the figure
+const [THINNEST, THICKEST] = [12, 28]; // pixels, the bar
+const CAPTION_HEIGHT = 28;
+const WORDS = {
+	sum: 'total',
+	average: 'average',
+	median: 'median',
+	min: 'lowest',
+	max: 'highest'
+};
+
+/** One large figure, over a bar that divides the rows by colour. */
+export class Figure extends Chart {
+	constructor(ownAttrs) {
+		super({ field: null, show: 'count', height: 96, marginTop: 0, marginBottom: 0, ...ownAttrs });
+	}
+
+	openViews() {
+		// The bar shows all colours, also while one of them is picked.
+		const color = this.colorField();
+		return color ? [this.openView([color], { split: null })] : [];
+	}
+
+	read() {
+		const { store, field, show, views } = this.getState();
+		const value = store.measure(field, show);
+		const names = views[0]?.first.names ?? [];
+		const colors = views[0] ? this.colorsOf(views[0].first) : [];
+		const ends = d3.cumsum(names.map((name, code) => views[0].counts[code]));
+		return names.length || value !== undefined
+			? [
+					{
+						id: 'figure',
+						value,
+						parts: names.map((name, code) => ({
+							id: code,
+							name,
+							color: colors[code],
+							value: views[0].counts[code],
+							from: code ? ends[code - 1] : 0,
+							to: ends[code]
+						}))
+					}
+				]
+			: [];
+	}
+
+	emptied(data) {
+		return data.map((d) => ({
+			...d,
+			value: d.value === null ? null : 0,
+			parts: d.parts.map((part) => ({ ...part, from: 0, to: 0 }))
+		}));
+	}
+
+	draw() {
+		const { data, field, show, store, rowsName, chartWidth, chartHeight, theme } = this.getState();
+		const [figure] = data;
+		const format =
+			show === 'count'
+				? (value) => formatCount(Math.round(value))
+				: (value) => this.fieldOf(field).format(value);
+		const caption =
+			show === 'count'
+				? `${formatShare(store.passing / store.count)} of ${formatCount(store.count)} ${rowsName}`
+				: `${WORDS[show]} ${this.fieldOf(field).label.toLowerCase()}`;
+		// The figure and its bar grow with the card, and stand in the middle of its height.
+		const size = Math.min(LARGEST, chartWidth / 6, chartHeight * 0.46);
+		const thickness = Math.min(THICKEST, Math.max(THINNEST, chartHeight * 0.1));
+		const block = size + (figure.parts.length ? CAPTION_HEIGHT + thickness : CAPTION_HEIGHT);
+		const group = this.getState()
+			.chart._add('g.block')
+			.attr('transform', `translate(0,${Math.max(0, (chartHeight - block) / 2)})`);
+		const texts = group
+			._add('text.figure', [figure])
+			.attr('y', size * 0.82)
+			.attr('font-size', size)
+			.attr('font-weight', 700)
+			.attr('letter-spacing', '-0.02em')
+			.attr('fill', 'var(--cfc-ink)');
+		if (figure.value === null) texts.interrupt('count').text('no value');
+		else this.writeNumbers(texts, (d) => d.value, format);
+		group
+			._add('text.caption')
+			.attr('y', size + 14)
+			.attr('font-size', 13)
+			.attr('fill', 'var(--cfc-muted)')
+			.text(caption);
+
+		if (!figure.parts.length) return;
+		const color = this.colorField();
+		const x = d3
+			.scaleLinear()
+			.domain([0, figure.parts.at(-1).to || 1])
+			.range([0, chartWidth]);
+		const bars = group
+			._add('g.bar')
+			.attr('transform', `translate(0,${size + CAPTION_HEIGHT})`)
+			._add('rect.part', figure.parts)
+			.attr('height', thickness)
+			.attr('fill', (d) => d.color)
+			.attr('rx', Math.min(2, theme.radius));
+		this.asButtons(bars, color.name, {
+			pick: (d) =>
+				color.hasOther && d.id === color.size - 1 ? null : this.togglePick(color.name, d.id)
+		}).attr('opacity', (d) => this.opacityOf(color.name, d.id));
+		this.animate(bars)
+			.attr('x', (d) => x(d.from))
+			.attr('width', (d) => Math.max(0, x(d.to) - x(d.from) - 2));
+	}
+
+	tipOf(d) {
+		return { title: d.name, value: formatCount(d.value) };
+	}
+}

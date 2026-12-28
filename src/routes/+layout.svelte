@@ -1,34 +1,41 @@
 <script>
-	import Header from '$lib/Header.svelte';
-	import Meta from '$lib/Meta.svelte';
-	import Footer from '$lib/Footer.svelte';
-	import './styles.css';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import ThemeSwitch from '$lib/ThemeSwitch.svelte';
 	import '../app.css';
 
 	let { children } = $props();
+
+	const PAGES = [
+		['/', 'Charts'],
+		['/docs', 'Docs']
+	];
 </script>
 
-<div class="app">
-	<Header />
-	<Meta />
-	<main class="w-full">
-		{@render children()}
-	</main>
-	<Footer />
-</div>
+<header
+	class="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-6 gap-y-2 px-4 pt-4 sm:px-6"
+>
+	<a href={resolve('/')} class="text-lg font-bold tracking-tight">crossfilter-charts</a>
+	<nav class="flex gap-1" aria-label="Pages">
+		{#each PAGES as [path, title] (path)}
+			<a
+				class="rounded-(--cfc-pill) px-3 py-1 text-sm hover:bg-raised aria-[current]:font-semibold aria-[current]:underline aria-[current]:underline-offset-4"
+				aria-current={page.url.pathname === path ? 'page' : undefined}
+				href={resolve(path)}
+			>
+				{title}
+			</a>
+		{/each}
+	</nav>
+	<div class="sm:ml-auto"><ThemeSwitch /></div>
+</header>
 
-<style>
-	.app {
-		display: flex;
-		flex-direction: column;
-		min-height: 100vh;
-	}
+<main class="mx-auto max-w-[1500px]">{@render children()}</main>
 
-	main {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		margin: 0 auto;
-		box-sizing: border-box;
-	}
-</style>
+<footer class="mx-auto max-w-[1500px] px-4 pt-6 pb-10 text-sm text-muted sm:px-6">
+	Contains data from <a class="underline" href="https://openfoodfacts.org">Open Food Facts</a>,
+	available under the
+	<a class="underline" href="https://opendatacommons.org/licenses/odbl/1-0/">
+		Open Database License
+	</a>. People add it by hand, so single values can be wrong.
+</footer>

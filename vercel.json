@@ -1,0 +1,9 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"headers": [
+		{
+			"source": "/(crossfilter-charts\\.js|schema\\.json|llms\\.txt|data/.*)",
+			"headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+		}
+	]
+}

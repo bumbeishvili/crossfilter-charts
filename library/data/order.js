@@ -1,0 +1,79 @@
+const PREFIX = 4; // letters
+
+/** Sorts row numbers by unsigned 32-bit keys: four counting passes, so a million rows take milliseconds. */
+function radixSort(keys) {
+	const count = keys.length;
+	let rows = Uint32Array.from({ length: count }, (_, i) => i);
+	let spare = new Uint32Array(count);
+	for (let shift = 0; shift < 32; shift += 8) {
+		const starts = new Uint32Array(257);
+		for (let i = 0; i < count; i++) starts[((keys[i] >>> shift) & 255) + 1]++;
+		for (let i = 0; i < 256; i++) starts[i + 1] += starts[i];
+		for (let i = 0; i < count; i++) spare[starts[(keys[rows[i]] >>> shift) & 255]++] = rows[i];
+		[rows, spare] = [spare, rows];
+	}
+	return rows;
+}
+
+/** Numbers as keys that sort the same way. Missing ones get the largest key, so that they come last. */
+function keysOfNumbers(values) {
+	const floats = Float32Array.from(values);
+	const bits = new Uint32Array(floats.buffer);
+	for (let i = 0; i < bits.length; i++)
+		bits[i] = Number.isNaN(floats[i])
+			? 0xffffffff
+			: bits[i] >>> 31
+				? ~bits[i]
+				: bits[i] | 0x80000000;
+	return bits;
+}
+
+/** Puts rows right whose keys were equal although their values were not. Almost all are in place already. */
+function settle(rows, values) {
+	for (let place = 1; place < rows.length; place++) {
+		const row = rows[place];
+		let to = place;
+		for (; to > 0 && values[rows[to - 1]] > values[row]; to--) rows[to] = rows[to - 1];
+		rows[to] = row;
+	}
+	return rows;
+}
+
+/** Texts by their first letters, then each run with the same first letters by the whole text. */
+function sortTexts(count, get) {
+	const lower = Array.from({ length: count }, (_, i) => get(i)?.trim().toLowerCase() || null);
+	const keys = new Uint32Array(count);
+	for (let i = 0; i < count; i++) {
+		let key = lower[i] === null ? 0xffffffff : 0;
+		for (let letter = 0; letter < PREFIX && lower[i] !== null; letter++)
+			key = (key << 8) | Math.min(254, lower[i].charCodeAt(letter) || 0);
+		keys[i] = key >>> 0;
+	}
+	const rows = radixSort(keys);
+	for (let from = 0; from < count;) {
+		let to = from + 1;
+		while (to < count && keys[rows[to]] === keys[rows[from]]) to++;
+		if (to - from > 1 && lower[rows[from]] !== null)
+			rows.set(
+				Array.from(rows.subarray(from, to)).sort((a, b) =>
+					lower[a] < lower[b] ? -1 : lower[a] > lower[b] ? 1 : a - b
+				),
+				from
+			);
+		from = to;
+	}
+	return rows;
+}
+
+/** All row numbers in the order of a field, the smallest first and the missing ones last. */
+export function orderBy(field, count) {
+	if (field.values) return settle(radixSort(keysOfNumbers(field.values)), field.values);
+	if (field.type === 'text') return sortTexts(count, field.get);
+	const byName = field.isOrdered
+		? field.names.map((_, code) => code)
+		: [...field.names.keys()].sort((a, b) => field.names[a].localeCompare(field.names[b]));
+	const rank = new Uint32Array(field.size + 1).fill(0xffffffff);
+	byName.map((code, place) => (rank[code] = place));
+	const first = field.offsets ? (i) => field.codes[field.offsets[i]] : (i) => field.codes[i];
+	return radixSort(Uint32Array.from({ length: count }, (_, i) => rank[first(i)]));
+}

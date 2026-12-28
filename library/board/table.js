@@ -1,0 +1,383 @@
+import { colorsOf, applyTheme, themeOf } from '../themes.js';
+import { textWidth } from '../charts/text.js';
+import { injectStyle } from '../style.js';
+import { make } from './elements.js';
+
+const ROW_HEIGHT = 36;
+const HEAD_HEIGHT = 38;
+const SPARE_ROWS = 3;
+const TALLEST = 6_000_000; // browsers stop growing an element somewhat above this many pixels
+const LINE = 40; // pixels, for wheels that count in lines
+const SETTLE_MS = 120;
+const MOST_WIDTH = 190;
+const TEXT_WIDTH = 220;
+const NARROW = 640;
+const NARROW_TEXT_WIDTH = 170;
+// The last days of the months are the widest dates.
+const WIDE_DATES = Array.from({ length: 12 }, (_, month) => new Date(Date.UTC(2020, month, 28)));
+const ARROWS = { ascending: ' ↑', descending: ' ↓', none: '' };
+
+/**
+ * The rows that pass the filters. Only those in view are on the page, so millions scroll well. It has the
+ * same methods as a chart: `new Table().container('#box').store(store).columns(['name']).render()`.
+ */
+export class Table {
+	constructor() {
+		const attrs = {
+			container: null,
+			store: null,
+			theme: themeOf('clean'),
+			color: null,
+			columns: null,
+			sort: null,
+			height: 480,
+			title: '',
+			rowsName: 'rows',
+			mainColor: null,
+			onShow: () => {},
+			top: 0
+		};
+		this.getState = () => attrs;
+		this.setState = (state) => Object.assign(attrs, state);
+		Object.keys(attrs).map((key) => {
+			this[key] = (...value) => {
+				if (!value.length) return attrs[key];
+				attrs[key] = value[0];
+				return this;
+			};
+		});
+	}
+
+	render() {
+		if (!this.getState().scroller) this.mount();
+		this.readRows();
+		this.setState({ top: 0 });
+		this.getState().scroller.scrollTop = 0;
+		this.setState({ lastScroll: 0 });
+		this.drawHead();
+		this.draw();
+		return this;
+	}
+
+	mount() {
+		const { container, store, theme, height, sort, title } = this.getState();
+		injectStyle();
+		const box = typeof container === 'string' ? document.querySelector(container) : container;
+		if (!box.closest('[data-cfc-theme]')) applyTheme(box, theme);
+		const head = make('div.cfc-table-head', { role: 'row' });
+		const rows = make('div.cfc-rows');
+		const view = make('div.cfc-view', {}, head, rows);
+		const spacer = make('div');
+		const scroller = make(
+			'div.cfc-table',
+			{
+				role: 'table',
+				'aria-label': title,
+				tabindex: 0,
+				style: `height: ${height}px; max-height: 80vh`
+			},
+			view,
+			spacer
+		);
+		box.append(scroller);
+		scroller.addEventListener('scroll', () => this.scrolled());
+		if (sort)
+			this.setState({ sorted: { name: sort.replace(/^-/, ''), descending: sort.startsWith('-') } });
+		this.setState({ scroller, head, rows, view, spacer, lastScroll: 0 });
+
+		const resizer = new ResizeObserver(() => {
+			this.drawHead();
+			this.draw();
+		});
+		resizer.observe(scroller);
+		// Reading a million rows takes some milliseconds, which only a table in view is worth.
+		const watcher = new IntersectionObserver(
+			(entries) => {
+				const isActive = entries.at(-1).isIntersecting;
+				const wasStale = this.getState().isStale;
+				this.setState({ isActive, isStale: isActive ? false : wasStale });
+				if (!isActive || !wasStale) return;
+				this.render();
+				this.getState().onShow();
+			},
+			{ rootMargin: '300px' }
+		);
+		watcher.observe(scroller);
+		const stop = store.onChange(() =>
+			this.getState().isActive === false ? this.setState({ isStale: true }) : this.render()
+		);
+		this.setState({ stops: [stop, () => resizer.disconnect(), () => watcher.disconnect()] });
+	}
+
+	destroy() {
+		const { stops = [], scroller } = this.getState();
+		stops.map((stop) => stop());
+		scroller?.remove();
+	}
+
+	restyle(theme) {
+		this.setState({ theme });
+		this.widths = null; // another font has other widths
+		this.drawHead();
+		this.draw();
+	}
+
+	readRows() {
+		const { store, sorted } = this.getState();
+		this.setState({ order: store.rows({ sort: sorted?.name, descending: sorted?.descending }) });
+	}
+
+	/** How wide a column has to be for its heading and its most common values. Texts take what is left. */
+	widthOf(field) {
+		this.widths ??= new Map();
+		if (!this.widths.has(field)) {
+			const { font } = this.getState().theme;
+			const measure = (text, weight) => textWidth(text, { size: 13.5, weight, font });
+			const samples = field.edges
+				? field.isDate
+					? WIDE_DATES.map(field.format)
+					: field.edges.slice(-4).map(field.format)
+				: field.names.slice(0, 16).map((name) => name + (field.type === 'list' ? ' +12' : ''));
+			const widest = Math.max(
+				measure(field.label, 650) + 16,
+				...samples.map(
+					(text) => measure(text, 400) + (field.name === this.getState().color ? 18 : 0)
+				)
+			);
+			this.widths.set(field, Math.min(MOST_WIDTH, Math.ceil(widest) + 24));
+		}
+		return this.widths.get(field);
+	}
+
+	/** The columns that there is room for. The first ones matter most. */
+	shownColumns() {
+		const { store, columns, scroller } = this.getState();
+		const names =
+			columns ??
+			[...store.fields.values()].filter(({ name }) => !name.includes('.')).map(({ name }) => name);
+		const room = scroller.clientWidth;
+		const isNarrow = room < NARROW;
+		return names
+			.map((name) => store.field(name))
+			.reduce(
+				(all, field) => {
+					const width =
+						field.type === 'text'
+							? isNarrow
+								? NARROW_TEXT_WIDTH
+								: TEXT_WIDTH
+							: this.widthOf(field);
+					if (all.used + width > room && all.columns.length) return { ...all, used: Infinity };
+					return { used: all.used + width, columns: [...all.columns, { field, width }] };
+				},
+				{ used: 0, columns: [] }
+			).columns;
+	}
+
+	drawHead() {
+		const { head, sorted, view, scroller } = this.getState();
+		const shown = this.shownColumns();
+		const fields = shown.map(({ field }) => field);
+		const hasText = fields.some(({ type }) => type === 'text');
+		const track = ({ field, width }) =>
+			field.type === 'text'
+				? `minmax(${width}px, 1fr)`
+				: hasText
+					? `${width}px`
+					: `minmax(${width}px, ${width}fr)`;
+		this.setState({ fields, template: shown.map(track).join(' ') });
+		head.style.gridTemplateColumns = this.getState().template;
+		view.style.height = `${scroller.clientHeight}px`;
+		head.replaceChildren(
+			...fields.map((field) => {
+				const direction =
+					sorted?.name === field.name ? (sorted.descending ? 'descending' : 'ascending') : 'none';
+				return make(
+					`div.cfc-cell${field.type === 'number' ? '.is-number' : ''}`,
+					{ role: 'columnheader', 'aria-sort': direction },
+					make(
+						'button.cfc-sort',
+						{ onclick: () => this.sortBy(field) },
+						make('span', {}, field.label),
+						ARROWS[direction]
+					)
+				);
+			})
+		);
+	}
+
+	/** The first press sorts, the second turns the order round, the third goes back to the order of the data. */
+	sortBy(field) {
+		const { sorted } = this.getState();
+		const isLargestFirst = field.type === 'number' || field.type === 'date';
+		const next =
+			sorted?.name !== field.name
+				? { name: field.name, descending: isLargestFirst }
+				: sorted.descending === isLargestFirst
+					? { name: field.name, descending: !isLargestFirst }
+					: null;
+		this.setState({ sorted: next });
+		if (field.load && !field.isLoaded) return field.load().then(() => this.render());
+		return this.render();
+	}
+
+	/** The height of all rows, and the height of the scrolled element, which has a limit. */
+	heights() {
+		const { order, scroller } = this.getState();
+		const real = order.length * ROW_HEIGHT + HEAD_HEIGHT;
+		const seen = scroller.clientHeight;
+		const scrolled = Math.min(TALLEST, real);
+		return {
+			furthest: Math.max(0, real - seen),
+			furthestScroll: Math.max(0, scrolled - seen),
+			seen,
+			scrolled
+		};
+	}
+
+	/**
+	 * Follows the scroll bar. With millions of rows the element is shorter than the rows are together.
+	 * Small steps then move by the same number of pixels, and a jump of the bar goes to the same share.
+	 */
+	scrolled() {
+		const { scroller, lastScroll, top, isSettling } = this.getState();
+		if (isSettling) return this.setState({ isSettling: false, lastScroll: scroller.scrollTop });
+		const { furthest, furthestScroll, seen } = this.heights();
+		const place = Math.max(0, Math.min(furthestScroll, scroller.scrollTop));
+		const step = place - lastScroll;
+		const isExact = furthest === furthestScroll;
+		const isJump = Math.abs(step) > seen + LINE || place === 0 || place === furthestScroll;
+		const next = isExact ? place : isJump ? (place / furthestScroll) * furthest : top + step;
+		this.setState({ lastScroll: place, top: Math.max(0, Math.min(furthest, next)) });
+		if (!isExact) {
+			clearTimeout(this.timer);
+			this.timer = setTimeout(() => this.settle(), SETTLE_MS);
+		}
+		return this.draw();
+	}
+
+	/** Puts the bar where the rows are, after small steps have moved the two apart. */
+	settle() {
+		const { scroller, top } = this.getState();
+		const { furthest, furthestScroll } = this.heights();
+		const place = Math.round((top / furthest) * furthestScroll);
+		// The ends are kept for the ends of the rows.
+		const inside =
+			top > 0 && top < furthest ? Math.max(1, Math.min(furthestScroll - 1, place)) : place;
+		if (Math.abs(inside - scroller.scrollTop) < 1) return;
+		this.setState({ isSettling: true });
+		scroller.scrollTop = inside;
+	}
+
+	draw() {
+		const { rows, spacer, order, top, fields, template, store } = this.getState();
+		const { seen, scrolled } = this.heights();
+		// The sticky view takes its own height out of what is scrolled.
+		spacer.style.height = `${Math.max(0, scrolled - seen)}px`;
+		const linked = fields.flatMap(({ link }) =>
+			[...(link ?? '').matchAll(/\{(\w+)\}/g)].map(([, name]) => store.field(name))
+		);
+		const later = [...fields, ...linked].filter((field) => field?.load && !field.isLoaded);
+		if (later.length) Promise.all(later.map((field) => field.load())).then(() => this.draw());
+
+		const first = Math.floor(top / ROW_HEIGHT);
+		const last = Math.min(order.length, first + Math.ceil(seen / ROW_HEIGHT) + SPARE_ROWS);
+		rows.style.transform = `translateY(${-(top - first * ROW_HEIGHT)}px)`;
+		if (!order.length)
+			return rows.replaceChildren(
+				make('div.cfc-nothing', {}, `No ${this.getState().rowsName} pass these filters.`)
+			);
+		const shown = Array.from(order.subarray(first, last));
+		return rows.replaceChildren(
+			...shown.map((row) =>
+				make(
+					'div.cfc-row',
+					{ role: 'row', style: `grid-template-columns: ${template}` },
+					...fields.map((field) => this.cellOf(field, row, store))
+				)
+			)
+		);
+	}
+
+	cellOf(field, row, store) {
+		const value = field.get(row);
+		const isEmpty = value === null || value === undefined || value.length === 0;
+		const cell = make(`div.cfc-cell${field.type === 'number' ? '.is-number' : ''}`, {
+			role: 'cell'
+		});
+		if (isEmpty) return cell;
+		if (field.type === 'list') cell.append(...this.listOf(field, value));
+		else if (field.type === 'category') cell.append(this.pickOf(field, field.codes[row], value));
+		else if (field.type === 'tree')
+			cell.append(
+				make(
+					'button.cfc-pick',
+					{ title: value, onclick: () => this.toggle(field, value) },
+					value.split(' › ').at(-1)
+				)
+			);
+		else if (field.link)
+			cell.append(
+				make(
+					'a',
+					{
+						href: linkOf(field.link, value, row, store),
+						target: '_blank',
+						rel: 'noreferrer',
+						title: value
+					},
+					value
+				)
+			);
+		else cell.append(field.format(value));
+		if (field.type === 'text' && !field.link) cell.title = value;
+		return cell;
+	}
+
+	/** The first value of a list and how many more there are. A picked one comes first, to show why the row is here. */
+	listOf(field, values) {
+		const picks = this.picksOf(field).map((code) => field.names[code]);
+		const [first, ...others] = [
+			...values.filter((value) => picks.includes(value)),
+			...values.filter((value) => !picks.includes(value))
+		];
+		const code = field.names.indexOf(first);
+		return [
+			this.pickOf(field, code, first),
+			others.length ? make('span.cfc-more', { title: others.join(', ') }, ` +${others.length}`) : ''
+		];
+	}
+
+	pickOf(field, code, name) {
+		const { color, theme } = this.getState();
+		const hasDot = field.name === color;
+		if (hasDot) this.dots ??= { theme: null };
+		if (hasDot && this.dots.theme !== theme) this.dots = { theme, colors: colorsOf(field, theme) };
+		return make(
+			'button.cfc-pick',
+			{ title: name, onclick: () => this.toggle(field, code) },
+			hasDot && make('i', { style: `background: ${this.dots.colors[code]}` }),
+			name
+		);
+	}
+
+	picksOf(field) {
+		const selection = this.getState().store.selection(field.name);
+		return selection?.picks ?? [];
+	}
+
+	toggle(field, pick) {
+		const picks = this.picksOf(field);
+		const next = picks.includes(pick) ? picks.filter((other) => other !== pick) : [...picks, pick];
+		this.getState().store.filter(field.name, next.length ? { picks: next } : null);
+	}
+}
+
+/** Fills in a link: "https://example.com/{code}" takes the value of the field `code` in this row. */
+const linkOf = (link, value, row, store) => {
+	const address = link.replace(/\{(\w+)\}/g, (_, name) => {
+		const field = store.field(name);
+		return encodeURIComponent(name === 'value' ? value : (field?.get(row) ?? ''));
+	});
+	return /^(https?:|\/|#)/.test(address) ? address : `https://${address}`;
+};

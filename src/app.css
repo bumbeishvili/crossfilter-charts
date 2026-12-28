@@ -1,1 +1,25 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/archivo/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import '@fontsource-variable/newsreader/wght.css';
+@import '@fontsource-variable/nunito/wght.css';
+@import '@fontsource-variable/sora/wght.css';
+
+/* The site wears the theme of its charts: these are the variables that applyTheme sets. */
+@theme static inline {
+	--font-sans: var(--cfc-font, 'Archivo Variable', sans-serif);
+	--font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
+	--color-page: var(--cfc-page, #ffffff);
+	--color-panel: var(--cfc-panel, #ffffff);
+	--color-ink: var(--cfc-ink, #1f2933);
+	--color-muted: var(--cfc-muted, #5f6b76);
+	--color-line: var(--cfc-line, #e6e9ed);
+	--color-raised: var(--cfc-raised, #eff2f5);
+	--color-accent: var(--cfc-accent, #0f7a5f);
+}
+
+body {
+	background: var(--cfc-page, #ffffff);
+	color: var(--cfc-ink, #1f2933);
+	font-family: var(--cfc-font, 'Archivo Variable', sans-serif);
+}

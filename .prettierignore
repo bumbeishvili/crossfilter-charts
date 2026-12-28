@@ -1,3 +1,8 @@
 package-lock.json
 .svelte-kit
 node_modules
+static/llms.txt
+static/schema.json
+static/crossfilter-charts.js
+skills
+library/geo/world.js
