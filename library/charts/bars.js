@@ -91,17 +91,12 @@ export class Bars extends Chart {
 			.domain([0, d3.max(data, (d) => d.value) || 1])
 			.range([0, chartWidth]);
 		const items = data.map((d, row) => ({ ...d, row, order: row / data.length }));
-		const rows = this.asButtons(chart._add('g.bar-row', items), name).attr('opacity', (d) =>
-			this.opacityOf(name, d.id)
-		);
-		const isNew = function () {
-			return !this.hasAttribute('transform');
-		};
-		// A row that was not on the list yet appears in its place. The others move there.
-		rows.filter(isNew).attr('transform', (d) => `translate(0,${d.row * ROW_HEIGHT})`);
-		this.animate(rows.filter((d) => d)).attr(
-			'transform',
-			(d) => `translate(0,${d.row * ROW_HEIGHT})`
+		const rows = this.marks(chart, 'g.bar-row', items, {
+			opacityOf: (d) => this.opacityOf(name, d.id)
+		});
+		this.asButtons(rows, name);
+		this.move(rows, (places) =>
+			places.attr('transform', (d) => `translate(0,${d.row * ROW_HEIGHT})`)
 		);
 
 		rows
@@ -147,9 +142,11 @@ export class Bars extends Chart {
 			.attr('y', 21)
 			.attr('height', BAR_HEIGHT)
 			.attr('fill', (d) => d.color);
-		this.animate(parts)
-			.attr('x', (d) => x(Math.max(0, d.from)))
-			.attr('width', (d) => Math.max(0, x(Math.max(0, d.to)) - x(Math.max(0, d.from))));
+		this.move(parts, (places) =>
+			places
+				.attr('x', (d) => x(Math.max(0, d.from)))
+				.attr('width', (d) => Math.max(0, x(Math.max(0, d.to)) - x(Math.max(0, d.from))))
+		);
 		chart
 			._add('text.nothing', data.length ? [] : ['nothing'])
 			.attr('y', 20)

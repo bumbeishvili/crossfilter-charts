@@ -74,14 +74,17 @@ export class WorldMap extends Chart {
 			.domain([this.getState().average ? (low ?? 0) : 0, high || 1])
 			.range([PALEST, 1]);
 		const shade = d3.interpolateLab(theme.panel, theme.accent);
-		const shapes = this.asButtons(chart._add('g.fill-layer')._add('path.country', known), name)
+		const shapes = this.marks(chart._add('g.fill-layer'), 'path.country', known, {
+			opacityOf: (d) => this.opacityOf(name, d.id)
+		});
+		this.asButtons(shapes, name)
 			.attr('d', (d) => path(d.place.shape))
 			.attr('stroke', 'var(--cfc-panel)')
 			.attr('stroke-width', 0.6)
 			.attr('vector-effect', 'non-scaling-stroke');
-		this.animate(shapes)
-			.attr('fill', (d) => (hasEntered ? shade(strength(d.value)) : 'var(--cfc-land)'))
-			.attr('opacity', (d) => this.opacityOf(name, d.id));
+		this.animate(shapes).attr('fill', (d) =>
+			hasEntered ? shade(strength(d.value)) : 'var(--cfc-land)'
+		);
 	}
 
 	drawBubbles(data, projection) {
@@ -91,16 +94,21 @@ export class WorldMap extends Chart {
 			.domain([0, d3.max(data, (d) => d.value) || 1])
 			.range([0, chartWidth * LARGEST]);
 		const bubbles = d3
-			.sort(data, (d) => -d.value)
+			.sort(
+				data.filter(({ count }) => count),
+				(d) => -d.value
+			)
 			.map((d, i, all) => {
 				const at = projection(d.place.point);
 				const reach = Math.max(FINGER, radius(d.value));
 				return { ...d, at, box: [at, at], reach, order: i / all.length };
 			});
-		const marks = this.asButtons(chart._add('g.bubble-layer')._add('g.bubble', bubbles), name)
+		const marks = this.marks(chart._add('g.bubble-layer'), 'g.bubble', bubbles, {
+			opacityOf: (d) => this.opacityOf(name, d.id),
+			leaveTo: (gone) => this.animate(gone.selectAll('.part')).attr('r', 0)
+		});
+		this.asButtons(marks, name)
 			.attr('transform', (d) => `translate(${d.at})`)
-			.attr('opacity', (d) => this.opacityOf(name, d.id))
-			.style('display', (d) => (d.count || !this.getState().hasEntered ? null : 'none'))
 			.order(); // small bubbles on top
 		marks
 			._add('circle.hit-area', (d) => [d])

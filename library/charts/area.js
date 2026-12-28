@@ -55,35 +55,40 @@ class LayerChart extends RangeChart {
 			edges: bins.map(({ parts }) => [parts[i].from, parts[i].to])
 		}));
 	}
+
+	/**
+	 * Moves the paths of layers by their pixels: [x, low, high] for each edge. Moving the values would
+	 * draw the old ones on the new scale, far outside the chart.
+	 */
+	drawLayers(paths, shape, pixelsOf = (edge) => edge.map(this.getState().across)) {
+		const places = this.places();
+		this.morph(paths, ({ edges }) => edges.map((edge, i) => [places[i], ...pixelsOf(edge)]), shape);
+	}
 }
+
+const xOf = ([x]) => x;
+const lowOf = ([, low]) => low;
+const highOf = ([, , high]) => high;
+const layerShape = d3.area(xOf, lowOf, highOf).curve(d3.curveMonotoneX);
+const edgeShape = d3.line(xOf, highOf).curve(d3.curveMonotoneX);
 
 /** A line for all rows, over areas that divide them by colour. */
 export class Area extends LayerChart {
 	drawMarks() {
-		const { chart, across, share, color } = this.getState();
-		const places = this.places();
+		const { chart, share, color } = this.getState();
 		const layers = this.layers();
-		const x = (d, i) => places[i];
-		const area = d3
-			.area(
-				x,
-				([low]) => across(low),
-				([, high]) => across(high)
-			)
-			.curve(d3.curveMonotoneX);
-		const line = d3.line(x, ([, high]) => across(high)).curve(d3.curveMonotoneX);
 		const layer = chart._add('g.area-layer');
 		const areas = layer
 			._add('path.area', layers)
 			.attr('fill', (d) => d.color)
 			.attr('fill-opacity', color ? 1 : 0.22);
-		this.morph(areas, (d) => d.edges, area);
+		this.drawLayers(areas, layerShape);
 		const total = layer
 			._add('path.total', share ? [] : [layers.at(-1)])
 			.attr('fill', 'none')
 			.attr('stroke', color ? 'var(--cfc-ink)' : 'var(--cfc-accent)')
 			.attr('stroke-width', 2);
-		this.morph(total, (d) => d.edges, line);
+		this.drawLayers(total, edgeShape);
 	}
 }
 
@@ -124,14 +129,6 @@ export class Stream extends LayerChart {
 	drawMarks() {
 		const { chart, across } = this.getState();
 		const places = this.places();
-		const x = (d, i) => places[i];
-		const area = d3
-			.area(
-				x,
-				([low]) => across(low),
-				([, high]) => across(high)
-			)
-			.curve(d3.curveMonotoneX);
 		const layers = this.layers();
 		const areas = chart
 			._add('g.area-layer')
@@ -139,7 +136,7 @@ export class Stream extends LayerChart {
 			.attr('fill', (d) => d.color)
 			.attr('stroke', 'var(--cfc-panel)')
 			.attr('stroke-width', 0.8);
-		this.morph(areas, (d) => d.edges, area);
+		this.drawLayers(areas, layerShape);
 
 		// Each layer has its name where the name has the most room, if it fits into the layer at all.
 		const labels = layers.flatMap(({ id, name, edges }) => {
@@ -156,16 +153,14 @@ export class Stream extends LayerChart {
 			const best = d3.greatest(spots, ({ room }) => room);
 			return best?.room > LABEL_SIZE ? [best] : [];
 		});
-		const texts = chart
-			._add('text.layer-name', labels)
-			.attr('x', (d) => d.x)
-			.attr('y', (d) => d.y)
+		const texts = this.marks(chart, 'text.layer-name', labels)
 			.attr('dy', '0.35em')
 			.attr('text-anchor', 'middle')
 			.attr('font-size', LABEL_SIZE)
 			.attr('font-weight', 600)
 			.attr('class', 'layer-name cfc-halo')
 			.text((d) => d.name);
+		this.move(texts, (places) => places.attr('x', (d) => d.x).attr('y', (d) => d.y));
 		this.showLast(texts);
 	}
 }
@@ -183,9 +178,6 @@ export class Lines extends LayerChart {
 
 	drawMarks() {
 		const { chart, across, chartWidth, chartHeight } = this.getState();
-		const places = this.places();
-		const x = (d, i) => places[i];
-		const line = d3.line(x, ([low, high]) => across(high - low)).curve(d3.curveMonotoneX);
 		const layers = this.layers();
 		const lines = chart
 			._add('g.line-layer')
@@ -194,7 +186,7 @@ export class Lines extends LayerChart {
 			.attr('stroke', (d) => d.color)
 			.attr('stroke-width', 2.2)
 			.attr('stroke-linejoin', 'round');
-		this.morph(lines, (d) => d.edges, line);
+		this.drawLayers(lines, edgeShape, ([low, high]) => [across(0), across(high - low)]);
 
 		// The names stand at the end of the lines that have any rows, moved apart where they would touch.
 		const labels = spread(
@@ -208,15 +200,14 @@ export class Lines extends LayerChart {
 			LABEL_SIZE + 2,
 			chartHeight
 		);
-		const texts = chart
-			._add('text.line-name', labels)
+		const texts = this.marks(chart, 'text.line-name', labels)
 			.attr('x', chartWidth + 6)
-			.attr('y', (d) => d.y)
 			.attr('dy', '0.35em')
 			.attr('font-size', LABEL_SIZE)
 			.attr('font-weight', 600)
 			.attr('fill', 'var(--cfc-ink)')
 			.text((d) => d.name);
+		this.move(texts, (places) => places.attr('y', (d) => d.y));
 		this.showLast(texts);
 	}
 

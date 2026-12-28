@@ -82,11 +82,13 @@ export class Sunburst extends TreeChart {
 				(d) => d.value
 			);
 		const writeMiddle = (d) => d && this.drawMiddle(layer, d, total, ring(0));
-		const arcs = this.asNodes(layer._add('g.arc-layer')._add('path.arc', items))
+		const arcs = this.marks(layer._add('g.arc-layer'), 'path.arc', items, {
+			opacityOf: (d) => (this.isOn(d) ? 1 : 0.22)
+		});
+		this.asNodes(arcs)
 			.attr('fill', colorOf)
-			.attr('opacity', (d) => (this.isOn(d) ? 1 : 0.22))
-			.on('mouseenter', (event, d) => writeMiddle(d))
-			.on('mouseleave.middle', () => writeMiddle(resting));
+			.on('mouseenter', (event, d) => this.withoutMotion(() => writeMiddle(d)))
+			.on('mouseleave.middle', () => this.withoutMotion(() => writeMiddle(resting)));
 		this.morph(arcs, (d) => d.angles, arc);
 		writeMiddle(resting);
 
@@ -106,15 +108,8 @@ export class Sunburst extends TreeChart {
 				shift: (i - (lines.length - 1) / 2) * LINE_HEIGHT
 			}));
 		});
-		const texts = layer
-			._add('g.arc-name-layer')
-			._add('text.arc-name', named)
-			.attr('transform', ({ angles: [start, end, level] }) => {
-				const middle = (start + end) / 2;
-				const turn = (middle * 180) / Math.PI - 90;
-				return `rotate(${turn}) translate(${middleOf(level)},0) rotate(${middle > Math.PI ? 180 : 0})`;
-			})
-			.attr('y', (d) => d.shift)
+		const texts = this.marks(layer._add('g.arc-name-layer'), 'text.arc-name', named)
+			.call((names) => this.move(names, (places) => places.attr('y', (d) => d.shift), 'line'))
 			.attr('dy', '0.35em')
 			.attr('text-anchor', 'middle')
 			.attr('font-size', LABEL_SIZE)
@@ -122,6 +117,16 @@ export class Sunburst extends TreeChart {
 			.attr('pointer-events', 'none')
 			.attr('fill', (d) => readableOn(colorOf(d)))
 			.text((d) => d.line);
+		// The names go round with their arcs, and turn over in the lower half to stay readable.
+		this.morph(
+			texts,
+			({ angles: [start, end, level] }) => [(start + end) / 2, middleOf(level)],
+			([middle, distance]) => {
+				const turn = (middle * 180) / Math.PI - 90;
+				return `rotate(${turn}) translate(${distance},0) rotate(${middle > Math.PI ? 180 : 0})`;
+			},
+			'transform'
+		);
 		this.showLast(texts);
 	}
 
@@ -129,7 +134,8 @@ export class Sunburst extends TreeChart {
 		return this.getState().chart.selectAll('.share-icon, .share, .share-name').nodes();
 	}
 
-	drawMiddle(layer, d, total, radius) {
+	drawMiddle(layer, item, total, radius) {
+		const d = { ...item, id: 'middle' }; // the same words for any item, so that the number counts
 		const size = Math.min(34, radius * 0.5);
 		const center = (texts) =>
 			texts
@@ -142,7 +148,9 @@ export class Sunburst extends TreeChart {
 			.attr('y', size * 0.2)
 			.attr('font-size', size)
 			.attr('font-weight', 700)
-			.text(formatShare(total ? d.value / total : 0));
+			.call((texts) =>
+				this.writeNumbers(texts, ({ value }) => (total ? value / total : 0), formatShare)
+			);
 		layer
 			._add('text.share-name', [d])
 			.call(center)

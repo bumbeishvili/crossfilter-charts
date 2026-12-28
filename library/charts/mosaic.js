@@ -126,7 +126,7 @@ export class Mosaic extends Chart {
 			.attr('fill', 'transparent');
 		heads
 			._add('text.column-text', (d) => [d])
-			.attr('x', (d) => d.left)
+			.call((names) => this.move(names, (places) => places.attr('x', (d) => d.left)))
 			.attr('y', -9)
 			.attr('font-size', LABEL_SIZE)
 			.attr('font-weight', 600)
@@ -143,18 +143,18 @@ export class Mosaic extends Chart {
 				return text && top(cell.from) - top(cell.to) > 19 ? [{ ...cell, left, text }] : [];
 			})
 		);
-		const texts = chart
-			._add('g.cell-text-layer')
-			._add('text.cell-text', labels)
-			.attr('x', (d) => d.left + 6)
-			.attr('y', (d) => (top(d.from) + top(d.to)) / 2)
+		const texts = this.marks(chart._add('g.cell-text-layer'), 'text.cell-text', labels, {
+			opacityOf: (d) => this.opacityOf(x.name, d.x) * this.opacityOf(y.name, d.y)
+		})
 			.attr('dy', '0.35em')
 			.attr('pointer-events', 'none')
 			.attr('font-size', LABEL_SIZE)
 			.attr('font-weight', 600)
 			.attr('fill', (d) => readableOn(d.color))
-			.attr('fill-opacity', (d) => this.opacityOf(x.name, d.x) * this.opacityOf(y.name, d.y))
 			.text((d) => d.text);
+		this.move(texts, (places) =>
+			places.attr('x', (d) => d.left + 6).attr('y', (d) => (top(d.from) + top(d.to)) / 2)
+		);
 		this.showLast(texts);
 	}
 

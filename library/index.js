@@ -16,6 +16,8 @@ export default crossfilterCharts;
 export { addChartType, linkTo } from './custom.js';
 export { Chart } from './charts/chart.js';
 export { RangeChart } from './charts/range-chart.js';
+/** The shapes of the countries, and where a country is by its name or code: for maps of your own. */
+export { allCountries, placeOf } from './geo/places.js';
 
 export { checkConfig } from './check.js';
 export { loadStore } from './data/load.js';

@@ -106,7 +106,8 @@ export class Figure extends Chart {
 		this.asButtons(bars, color.name, {
 			pick: (d) =>
 				color.hasOther && d.id === color.size - 1 ? null : this.togglePick(color.name, d.id)
-		}).attr('opacity', (d) => this.opacityOf(color.name, d.id));
+		});
+		this.fade(bars, (d) => this.opacityOf(color.name, d.id));
 		this.animate(bars)
 			.attr('x', (d) => x(d.from))
 			.attr('width', (d) => Math.max(0, x(d.to) - x(d.from) - 2));

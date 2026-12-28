@@ -95,9 +95,9 @@ crossfilterCharts('#app', {
 		<div class="lg:col-span-12">
 			<h2 id="own" class="scroll-mt-20 text-3xl font-bold tracking-tight">Add your own charts</h2>
 			<p class="mt-2 max-w-[70ch] text-muted">
-				<code>addChartType</code> takes a function that draws. The library counts, filters, checks the
-				config and makes the card. The function can draw by hand or hand the numbers to another library.
-				These two are not part of crossfilter-charts, and they filter all the others.
+				<code>addChartType</code> takes a function that draws. The library counts, filters, checks
+				the config and makes the card. The function can draw by hand or hand the numbers to another
+				library. These {own.length} are not part of crossfilter-charts, and they filter all the others.
 			</p>
 		</div>
 		{#each own as { chart, code } (chart.type)}
@@ -105,7 +105,7 @@ crossfilterCharts('#app', {
 			<section id={chart.type} class="grid min-w-0 scroll-mt-20 grid-cols-1 gap-4 lg:col-span-12">
 				{@render heading(title, use)}
 				<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-					<Code {code} />
+					<Code {code} isFilling />
 					<Board config={configFor(chart)} />
 				</div>
 			</section>

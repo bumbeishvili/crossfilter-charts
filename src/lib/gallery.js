@@ -1,3 +1,4 @@
+import globeCode from './own/globe.js?raw';
 import radarCode from './own/radar.js?raw';
 import waffleCode from './own/waffle.js?raw';
 
@@ -56,14 +57,16 @@ export const gallery = [
 	}
 ];
 
-/** Two types that are not in the library: one drawn by hand, one by another library. */
+/** Types that are not in the library: drawn by hand, with D3, and by another library. */
 export const own = [
 	{ code: waffleCode, chart: { type: 'waffle', field: 'grade' } },
+	{ code: globeCode, chart: { type: 'globe', field: 'countries' } },
 	{ code: radarCode, chart: { type: 'radar', field: 'added.weekday' } }
 ];
 
 /** Registers them. Chart.js is loaded only here. */
-export const addOwnTypes = () => Promise.all([import('./own/waffle.js'), import('./own/radar.js')]);
+export const addOwnTypes = () =>
+	Promise.all([import('./own/waffle.js'), import('./own/globe.js'), import('./own/radar.js')]);
 
 /** A config as it is written in code: { type: 'donut', field: 'grade' }. */
 export function asCode(value) {

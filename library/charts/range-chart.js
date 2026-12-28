@@ -4,6 +4,7 @@ import { Chart } from './chart.js';
 
 const LEVELS = 3; // lines across the chart that tell the scale
 const LABEL_SIZE = 11.5;
+const BEYOND = 12; // pixels that a level moves past the edge while it comes or goes
 
 /**
  * Bins in order, with a brush. Drag to pick a range, press a bin to pick it alone, press the picked
@@ -48,11 +49,17 @@ export class RangeChart extends Chart {
 			: [];
 		const label = (level) => this.formatLevel(level);
 		const labelWidth = d3.max(levels, (level) => this.widthOf(label(level), LABEL_SIZE)) ?? -8;
-		if (hasLevels) this.setState({ marginLeft: Math.ceil(labelWidth + 8) });
+		if (hasLevels) {
+			// The room for the labels stays when they get shorter, or every filter would push the marks aside.
+			const { isInstant, marginLeft } = this.getState();
+			const needed = Math.ceil(labelWidth + 8);
+			this.setState({ marginLeft: isInstant ? needed : Math.max(needed, marginLeft) });
+		}
 		this.drawSvgAndWrappers();
 
-		const { chartWidth, chartHeight } = this.getState();
+		const { chartWidth, chartHeight, across: lastAcross } = this.getState();
 		this.setState({
+			lastAcross,
 			// A drag can begin a fraction of a pixel outside, where there are no bins.
 			along: d3
 				.scaleLinear()
@@ -75,14 +82,24 @@ export class RangeChart extends Chart {
 	}
 
 	drawLevels(levels, label) {
-		const { chart, across, chartWidth } = this.getState();
-		const groups = chart
-			._add('g.level-layer')
-			._add(
-				'g.level',
-				levels.map((level, id) => ({ id, level }))
-			)
-			.attr('transform', (d) => `translate(0,${across(d.level)})`);
+		const { chart, across, lastAcross = across, chartWidth, chartHeight } = this.getState();
+		const placeOn = (scale) => (d) => {
+			const y = Math.max(-BEYOND, Math.min(chartHeight + BEYOND, scale(d.level)));
+			return `translate(0,${y})`;
+		};
+		// The lines keep their values and move with the scale, also those that come and those that go.
+		const groups = this.marks(
+			chart._add('g.level-layer'),
+			'g.level',
+			levels.map((level) => ({ id: level, level })),
+			{ leaveTo: (gone) => this.animate(gone).attr('transform', placeOn(across)) }
+		);
+		groups
+			.filter(function () {
+				return !this.hasAttribute('transform');
+			})
+			.attr('transform', placeOn(lastAcross));
+		this.animate(groups).attr('transform', placeOn(across));
 		groups
 			._add('line.level-line', (d) => [d])
 			.attr('x2', chartWidth)
@@ -157,12 +174,16 @@ export class RangeChart extends Chart {
 			: store.selection(name)
 				? [[0, size]]
 				: [];
-		const shades = chart._add('g.shade-layer')._add(
+		const shades = this.marks(
+			chart._add('g.shade-layer'),
 			'rect.shade',
-			outside.map(([from, to]) => this.boxOf(from, to))
+			outside.map(([from, to]) => this.boxOf(from, to)),
+			{ opacityOf: () => 0.74 }
 		);
-		Object.keys(this.boxOf(0, 0)).map((key) => shades.attr(key, (d) => d[key]));
-		shades.attr('fill', 'var(--cfc-panel)').attr('opacity', 0.74).attr('pointer-events', 'none');
+		shades.attr('fill', 'var(--cfc-panel)').attr('pointer-events', 'none');
+		this.move(shades, (places) =>
+			Object.keys(this.boxOf(0, 0)).map((key) => places.attr(key, (d) => d[key]))
+		);
 	}
 
 	drawBrush() {

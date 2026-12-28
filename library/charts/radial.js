@@ -43,9 +43,8 @@ export class Radial extends Chart {
 			.attr('fill', 'none')
 			.attr('stroke', 'var(--cfc-line)');
 
-		const petals = this.asButtons(layer._add('g.petal', data), name).attr('opacity', (d) =>
-			this.opacityOf(name, d.id)
-		);
+		const petals = this.asButtons(layer._add('g.petal', data), name);
+		this.fade(petals, (d) => this.opacityOf(name, d.id));
 		const arc = d3
 			.arc()
 			.startAngle((d) => d[2])

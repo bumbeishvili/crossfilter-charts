@@ -147,7 +147,10 @@ export interface LinkContext {
 	total: number;
 	passing: number;
 	theme: ThemeOptions;
+	/** True while a drag goes on. */
 	isLive: boolean;
+	/** Whether to show a change as a movement: not during a drag, and not for visitors who want no motion. */
+	isMoving: boolean;
 	format(value: number): string;
 	rows(limit?: number): Promise<Array<Record<string, unknown>>>;
 	/** Filters by an item, or takes that back. Null clears the filter. */
@@ -247,6 +250,12 @@ export function packStore(
 export function checkConfig(config: BoardConfig, store: Store): string[];
 /** Adds a chart type of your own. */
 export function addChartType(name: string, definition: ChartTypeDefinition): void;
+/** The shapes of the countries, as GeoJSON features. */
+export function allCountries(): Array<{ type: 'Feature'; geometry: unknown; properties: { name: string } }>;
+/** Where a country is, by its English name or two-letter code: its middle as [longitude, latitude], and its shape. */
+export function placeOf(
+	name: string
+): { point: [number, number]; shape?: ReturnType<typeof allCountries>[number] } | undefined;
 /** What board.link does, for a store without a board. */
 export function linkTo(
 	store: Store,

@@ -100,26 +100,21 @@ export class Treemap extends TreeChart {
 			}));
 	}
 
-	/** Puts groups in their places and makes them buttons. */
-	placeGroups(groups) {
-		this.asNodes(groups);
-		if (!this.getState().hasEntered) {
-			const inset = (size) => (size * (1 - SMALL)) / 2;
-			return groups
-				.attr(
-					'transform',
-					(d) => `translate(${d.x + inset(d.width)},${d.y + inset(d.height)}) scale(${SMALL})`
-				)
-				.attr('opacity', 0);
-		}
-		const isNew = function () {
-			return !this.hasAttribute('transform');
-		};
-		groups.filter(isNew).attr('transform', (d) => `translate(${d.x},${d.y})`);
-		this.animate(groups)
-			.attr('transform', (d) => `translate(${d.x},${d.y}) scale(1)`)
-			.attr('opacity', (d) => (this.isOn(d) ? 1 : FADED));
-		return groups;
+	/** Adds groups in their places, as buttons. */
+	placeGroups(parent, classSelector, data) {
+		const { hasEntered } = this.getState();
+		const groups = this.marks(parent, classSelector, data, {
+			opacityOf: (d) => (!hasEntered ? 0 : this.isOn(d) ? 1 : FADED)
+		});
+		const scale = hasEntered ? 1 : SMALL;
+		const inset = (size) => (size * (1 - scale)) / 2;
+		this.move(groups, (places) =>
+			places.attr(
+				'transform',
+				(d) => `translate(${d.x + inset(d.width)},${d.y + inset(d.height)}) scale(${scale})`
+			)
+		);
+		return this.asNodes(groups);
 	}
 
 	cornerOf(share) {
@@ -130,17 +125,16 @@ export class Treemap extends TreeChart {
 		const { chart } = this.getState();
 		const { icons } = this.treeField();
 		const styleOf = (d) => BOXES[d.level];
-		const groups = this.placeGroups(chart._add('g.box-layer')._add('g.box', boxes));
+		const groups = this.placeGroups(chart._add('g.box-layer'), 'g.box', boxes);
 		const frames = groups
 			._add('rect.box-frame', (d) => [d])
 			.attr('fill', (d) => styleOf(d).fill)
 			.attr('rx', (d) => this.cornerOf(d.level === 1 ? 0.8 : 0.5));
-		this.animate(frames)
-			.attr('width', (d) => d.width)
-			.attr('height', (d) => d.height);
+		this.move(frames, (places) =>
+			places.attr('width', (d) => d.width).attr('height', (d) => d.height)
+		);
 		const iconSize = (d) => (icons?.[d.name] && d.width > 60 ? styleOf(d).icon : 0);
-		const marks = groups
-			._add('g.box-icon', (d) => (iconSize(d) ? [d] : []))
+		const marks = this.marks(groups, 'g.box-icon', (d) => (iconSize(d) ? [d] : []))
 			.attr('transform', 'translate(9,8)')
 			.attr('stroke', 'var(--cfc-accent)');
 		this.drawIcons(marks, (d) => this.iconOf(icons[d.name]), BOXES[1].icon);
@@ -173,7 +167,7 @@ export class Treemap extends TreeChart {
 	drawTiles(tiles) {
 		const { chart, color } = this.getState();
 		const topColors = this.topColors();
-		const groups = this.placeGroups(chart._add('g.tile-layer')._add('g.tile', tiles));
+		const groups = this.placeGroups(chart._add('g.tile-layer'), 'g.tile', tiles);
 		const layers = groups
 			._add('rect.part', (d) => {
 				if (!color)
@@ -200,10 +194,12 @@ export class Treemap extends TreeChart {
 			})
 			.attr('fill', (d) => d.color)
 			.attr('fill-opacity', FILL_OPACITY);
-		this.animate(layers)
-			.attr('y', (d) => d.y)
-			.attr('width', (d) => d.width)
-			.attr('height', (d) => d.height);
+		this.move(layers, (places) =>
+			places
+				.attr('y', (d) => d.y)
+				.attr('width', (d) => d.width)
+				.attr('height', (d) => d.height)
+		);
 		groups
 			._add('text.tile-name', (d) => [d])
 			.attr('font-size', TILE.fontSize)

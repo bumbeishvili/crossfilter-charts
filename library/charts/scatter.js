@@ -64,6 +64,7 @@ export class Scatter extends GridChart {
 		} = this.getState();
 		this.drawNames();
 		const ratio = window.devicePixelRatio || 1;
+		const before = this.pictureNow();
 		const canvas = d3Container
 			._add('canvas.cfc-canvas')
 			.attr('width', svgWidth * ratio)
@@ -100,13 +101,42 @@ export class Scatter extends GridChart {
 		};
 		canvas.interrupt();
 		if (!hasEntered) return;
-		if (!isEntering) return paint(1);
+		if (!isEntering) return this.crossfade(canvas, before, () => paint(1));
 		// In the entrance the dots arrive one after the other.
 		canvas
 			.transition()
 			.duration(900)
 			.ease(d3.easeQuadIn)
 			.tween('paint', () => paint);
+	}
+
+	/** A copy of what the canvas shows, or null when nothing is going to move. */
+	pictureNow() {
+		const canvas = this.getState().d3Container.select('.cfc-canvas').node();
+		if (!canvas?.width || !canvas.height || !this.isMoving()) return null;
+		return copyOf(canvas);
+	}
+
+	/** Dots that stay keep their places, new ones fade in, and the ones that go fade out. */
+	crossfade(canvas, before, paint) {
+		paint();
+		const node = canvas.node();
+		if (!before || before.width !== node.width || before.height !== node.height) return;
+		const after = copyOf(node);
+		const pen = node.getContext('2d');
+		const show = (share) => {
+			pen.setTransform(1, 0, 0, 1, 0, 0);
+			pen.clearRect(0, 0, node.width, node.height);
+			[
+				[before, 1 - share],
+				[after, share]
+			].map(([picture, alpha]) => {
+				pen.globalAlpha = alpha;
+				pen.drawImage(picture, 0, 0);
+			});
+		};
+		show(0);
+		this.animate(canvas).tween('crossfade', () => show);
 	}
 
 	/** The names of the two fields at the ends of their sides, and how many rows the dots show. */
@@ -189,4 +219,12 @@ export class Scatter extends GridChart {
 			]
 		};
 	}
+}
+
+function copyOf(canvas) {
+	const copy = document.createElement('canvas');
+	copy.width = canvas.width;
+	copy.height = canvas.height;
+	copy.getContext('2d').drawImage(canvas, 0, 0);
+	return copy;
 }

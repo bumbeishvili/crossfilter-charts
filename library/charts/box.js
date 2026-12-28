@@ -33,19 +33,17 @@ export class Box extends RowsChart {
 				'g.box-row',
 				data.map((d, i) => ({ ...d, order: i / data.length }))
 			)
-			.attr('transform', (d, i) => `translate(0,${(i + 0.5) * height})`)
-			.attr('opacity', opacityOf);
+			.attr('transform', (d, i) => `translate(0,${(i + 0.5) * height})`);
+		this.fade(boxes, opacityOf);
 		const thickness = Math.min(26, height * THICKNESS);
 		const known = (d) => (d.marks ? [d] : []);
 		const line = (name, from, to) => {
-			const lines = boxes
-				._add(`line.${name}`, known)
+			const lines = this.marks(boxes, `line.${name}`, known)
 				.attr('stroke', 'var(--cfc-muted)')
 				.attr('stroke-width', 1.5);
-			this.animate(lines)
-				.attr('x1', (d) => along(d.marks[from]))
-				.attr('x2', (d) => along(d.marks[to]));
-			return lines;
+			return this.move(lines, (places) =>
+				places.attr('x1', (d) => along(d.marks[from])).attr('x2', (d) => along(d.marks[to]))
+			);
 		};
 		line('whisker', 'low', 'high');
 		line('low-end', 'low', 'low')
@@ -54,15 +52,16 @@ export class Box extends RowsChart {
 		line('high-end', 'high', 'high')
 			.attr('y1', -thickness / 4)
 			.attr('y2', thickness / 4);
-		const bodies = boxes
-			._add('rect.body', known)
+		const bodies = this.marks(boxes, 'rect.body', known)
 			.attr('y', -thickness / 2)
 			.attr('height', thickness)
 			.attr('rx', 3)
 			.attr('fill', (d) => d.color);
-		this.animate(bodies)
-			.attr('x', (d) => along(d.marks.first))
-			.attr('width', (d) => Math.max(2, along(d.marks.third) - along(d.marks.first)));
+		this.move(bodies, (places) =>
+			places
+				.attr('x', (d) => along(d.marks.first))
+				.attr('width', (d) => Math.max(2, along(d.marks.third) - along(d.marks.first)))
+		);
 		line('median', 'middle', 'middle')
 			.attr('y1', -thickness / 2 - 3)
 			.attr('y2', thickness / 2 + 3)

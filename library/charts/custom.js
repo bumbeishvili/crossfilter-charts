@@ -1,6 +1,7 @@
 import * as d3 from 'd3';
 import { selectionOf } from '../data/selection.js';
 import { rowsOf } from '../board/rows.js';
+import { completeTheme } from '../themes.js';
 import { TreeChart } from './tree-chart.js';
 
 const MOST_ITEMS = 100;
@@ -128,12 +129,13 @@ export class CustomChart extends TreeChart {
 			items,
 			total,
 			passing: store.passing,
-			theme,
+			theme: completeTheme(theme),
 			width: chartWidth,
 			height: chartHeight,
 			settings: Object.fromEntries(options.map((name) => [name, this.getState()[name]])),
 			state: memory,
 			isLive: store.isLive,
+			isMoving: this.isMoving(),
 			format: (value) => this.formatValue(value),
 			rows: (limit = MOST_ITEMS) => store.loadAll().then(() => rowsOf(store, limit)),
 			pick: (item) => this.pick(item),

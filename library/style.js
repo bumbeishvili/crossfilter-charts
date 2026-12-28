@@ -99,6 +99,8 @@ const CSS = `
 .cfc-table-head { position: relative; z-index: 2; height: 38px; background: var(--cfc-panel); border-bottom: 1px solid var(--cfc-line); }
 .cfc-row { height: 36px; border-bottom: 1px solid var(--cfc-line); }
 .cfc-row:hover { background: var(--cfc-raised); }
+.cfc-gone { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cfc-gone .cfc-row { position: absolute; left: 0; right: 0; }
 .cfc-cell { min-width: 0; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cfc-cell:first-child { padding-left: 18px; }
 .cfc-cell.is-number { text-align: right; }

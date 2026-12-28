@@ -109,6 +109,7 @@ export function linkTo(store, fields, listener, settings = {}) {
 	const tell = () => {
 		reader.setState({ data: reader.read() });
 		listener(reader.context());
+		reader.setState({ firstRender: false });
 	};
 	tell();
 	const stop = store.onChange(tell);

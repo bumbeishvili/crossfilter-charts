@@ -22,9 +22,11 @@ crossfilterCharts('#app', {
 ## What is in it
 
 - 19 chart types: number, donut, bars, histogram, area, stream, lines, ridgeline, box plot, heatmap, radial, treemap, sunburst, bubbles, world map, flow, mosaic, scatter and table.
+- A filter moves the marks to their new places, new ones fade in and old ones fade out. Visitors who asked for no motion see the end at once.
+- The world map zooms with its buttons, a pinch, a double click, or Ctrl or ⌘ and the wheel.
 - Six types of fields: number, date, category, list, text and tree. They are worked out from the data.
 - Five themes, and any look of your own from a plain object.
-- Your own chart types with `addChartType`, drawn by hand or by another library. Charts elsewhere on the page join with `board.link`. `board.filterRows` filters by any test.
+- Your own chart types with `addChartType`, drawn by hand or by another library. The front page has three: a waffle, a globe and a radar. Charts elsewhere on the page join with `board.link`. `board.filterRows` filters by any test.
 - Mistakes in a config are named, with what was probably meant.
 
 ## Speed
@@ -40,13 +42,13 @@ A CSV of a million rows (48 MB) was on the page 2.9 s after the start, read from
 
 ## Folders
 
-| Folder             | What it holds                                                                                                                                 |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `library/`         | The library. It needs D3, d3-sankey, topojson-client and lucide, and no framework.                                                            |
-| `library/types.js` | The list of chart types. The checks, the docs, the schema and the types are made from it, so a new type needs one entry there.                |
-| `src/`             | The site, in SvelteKit. `src/lib/gallery.js` says what the front page shows, `src/lib/own/` holds the two charts that are not in the library. |
-| `docs/guide.md`    | The guide, with gaps that `scripts/make-docs.js` fills.                                                                                       |
-| `scripts/`         | `make-docs.js`; `pack-foods.js`, which made the demo data; `make-world.js`, which made the map.                                               |
+| Folder             | What it holds                                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library/`         | The library. It needs D3, d3-sankey, topojson-client and lucide, and no framework.                                                              |
+| `library/types.js` | The list of chart types. The checks, the docs, the schema and the types are made from it, so a new type needs one entry there.                  |
+| `src/`             | The site, in SvelteKit. `src/lib/gallery.js` says what the front page shows, `src/lib/own/` holds the three charts that are not in the library. |
+| `docs/guide.md`    | The guide, with gaps that `scripts/make-docs.js` fills.                                                                                         |
+| `scripts/`         | `make-docs.js`; `pack-foods.js`, which made the demo data; `make-world.js`, which made the map.                                                 |
 
 ## Work on it
 

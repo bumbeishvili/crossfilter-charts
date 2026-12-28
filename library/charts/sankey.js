@@ -141,7 +141,10 @@ export class Sankey extends Chart {
 			.on('click', (event, d) => pickBand(d))
 			.on('mousemove', (event, d) => this.showTip(event, d))
 			.on('mouseleave', (event) => this.showTip(event, null));
-		const bands = chart._add('g.band-layer')._add('path.band', bandData);
+		const bands = this.marks(chart._add('g.band-layer'), 'path.band', bandData, {
+			opacityOf,
+			leaveTo: (gone) => this.animate(gone).attr('stroke-width', 0)
+		});
 		this.asButtons(bands, first.name, { pick: pickBand });
 		const path = sankeyLinkHorizontal();
 		const numbersOf = ({ source, target, y0, y1, width }) => [source.x1, y0, target.x0, y1, width];
@@ -152,23 +155,20 @@ export class Sankey extends Chart {
 			.attr('stroke-opacity', 0.38);
 		this.morph(rooms, numbersOf, draw);
 		this.morph(bands, numbersOf, draw);
-		this.animate(bands)
-			.attr('stroke-width', (d) => (hasEntered ? Math.max(0.6, d.width) : 0))
-			.attr('opacity', opacityOf);
+		this.animate(bands, 'width').attr('stroke-width', (d) =>
+			hasEntered ? Math.max(0.6, d.width) : 0
+		);
 
-		const nodes = this.asButtons(
-			chart._add('g.node-layer')._add('g.node', graph.nodes),
-			first.name,
-			{
-				pick: (d) =>
-					d.isOther
-						? null
-						: this.togglePick(d.field, this.codeOf(this.fieldOf(d.field), d.code, d.side))
-			}
-		);
-		nodes.attr('opacity', (d) =>
-			this.opacityOf(d.field, this.codeOf(d.side === 'from' ? first : second, d.code))
-		);
+		const nodes = this.marks(chart._add('g.node-layer'), 'g.node', graph.nodes, {
+			opacityOf: (d) =>
+				this.opacityOf(d.field, this.codeOf(d.side === 'from' ? first : second, d.code))
+		});
+		this.asButtons(nodes, first.name, {
+			pick: (d) =>
+				d.isOther
+					? null
+					: this.togglePick(d.field, this.codeOf(this.fieldOf(d.field), d.code, d.side))
+		});
 		// The bar, its name and the gap between them are one target.
 		nodes
 			._add('rect.node-room', (d) => [d])
@@ -181,11 +181,13 @@ export class Sankey extends Chart {
 			._add('rect.node-bar', (d) => [d])
 			.attr('fill', (d) => d.color)
 			.attr('rx', Math.min(3, theme.radius));
-		this.animate(bars)
-			.attr('x', (d) => d.x0)
-			.attr('y', (d) => d.y0)
-			.attr('width', NODE_WIDTH)
-			.attr('height', (d) => Math.max(1, d.y1 - d.y0));
+		this.move(bars, (places) =>
+			places
+				.attr('x', (d) => d.x0)
+				.attr('y', (d) => d.y0)
+				.attr('width', NODE_WIDTH)
+				.attr('height', (d) => Math.max(1, d.y1 - d.y0))
+		);
 		const labels = nodes
 			._add('text.node-name', (d) => [d])
 			.attr('text-anchor', (d) => (d.side === 'from' ? 'end' : 'start'))
@@ -206,7 +208,7 @@ export class Sankey extends Chart {
 				d.id ? LINE_HEIGHT : LABEL_SIZE * 0.35 - ((d.length - 1) / 2) * LINE_HEIGHT
 			)
 			.text((d) => d.text);
-		this.animate(labels).attr('y', (d) => (d.y0 + d.y1) / 2);
+		this.move(labels, (places) => places.attr('y', (d) => (d.y0 + d.y1) / 2));
 		this.showLast(labels);
 	}
 

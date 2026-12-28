@@ -94,11 +94,13 @@ export class Donut extends Chart {
 		const resting =
 			data.find((d) => d.id === picks[0]) ?? d3.greatest(data, (d) => d.value) ?? data[0];
 		this.drawMiddle(layer, resting, radius);
+		// Under the pointer the words change at once.
+		const showMiddle = (d) => this.withoutMotion(() => this.drawMiddle(layer, d, radius));
 		const slices = this.asButtons(layer._add('path.slice', data), name, this.pickOptions())
 			.attr('fill', (d) => d.color)
-			.attr('opacity', (d) => this.opacityOf(name, d.id))
-			.on('mouseenter', (event, d) => this.drawMiddle(layer, d, radius))
-			.on('mouseleave.middle', () => this.drawMiddle(layer, resting, radius));
+			.on('mouseenter', (event, d) => showMiddle(d))
+			.on('mouseleave.middle', () => showMiddle(resting));
+		this.fade(slices, (d) => this.opacityOf(name, d.id));
 		this.morph(
 			slices,
 			(d) => ({ startAngle: angles[d.id].startAngle, endAngle: angles[d.id].endAngle }),
@@ -113,8 +115,9 @@ export class Donut extends Chart {
 		return { pick: (d) => (hasOther && d.id === size - 1 ? null : this.togglePick(name, d.id)) };
 	}
 
-	drawMiddle(layer, d, radius) {
+	drawMiddle(layer, item, radius) {
 		const { data } = this.getState();
+		const d = { ...item, id: 'middle' }; // the same words for any item, so that the number counts
 		const all = d3.sum(data, ({ value }) => value);
 		const { icons } = this.shownField();
 		const icon = icons?.[d.name];
@@ -154,9 +157,8 @@ export class Donut extends Chart {
 			chart._add('g.list')._add('g.list-row', data),
 			name,
 			this.pickOptions()
-		)
-			.attr('transform', (d, i) => `translate(${left},${top + i * ROW_HEIGHT})`)
-			.attr('opacity', (d) => this.opacityOf(name, d.id));
+		).attr('transform', (d, i) => `translate(${left},${top + i * ROW_HEIGHT})`);
+		this.fade(rows, (d) => this.opacityOf(name, d.id));
 		rows
 			._add('rect.hit-area', (d) => [d])
 			.attr('width', width)

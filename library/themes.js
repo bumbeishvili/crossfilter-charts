@@ -192,9 +192,22 @@ export function themeOf(theme = 'clean') {
 	return { ...themeOf(base), name: 'own', label: 'Own', ...changes };
 }
 
+/** The theme with the colours that it does not name, which then follow from the others. */
+export function completeTheme(theme) {
+	const mixed = (color, share) => d3.interpolateRgb(theme.panel, color)(share);
+	return {
+		...theme,
+		accentSoft: theme.accentSoft ?? mixed(theme.accent, 0.13),
+		land: theme.land ?? mixed(theme.ink, 0.12),
+		frame: theme.frame ?? theme.line,
+		topRule: theme.topRule ?? theme.border,
+		missing: theme.missing ?? theme.other
+	};
+}
+
 /** Puts a theme on an element as CSS variables, for everything inside it. */
-export function applyTheme(element, theme) {
-	const mixed = (color, share, other) => d3.interpolateRgb(other, color)(share);
+export function applyTheme(element, options) {
+	const theme = completeTheme(options);
 	const variables = {
 		page: theme.page,
 		panel: theme.panel,
@@ -204,11 +217,11 @@ export function applyTheme(element, theme) {
 		muted: theme.muted,
 		accent: theme.accent,
 		'on-accent': theme.onAccent,
-		'accent-soft': theme.accentSoft ?? mixed(theme.accent, 0.13, theme.panel),
-		land: theme.land ?? mixed(theme.ink, 0.12, theme.panel),
-		frame: theme.frame ?? theme.line,
+		'accent-soft': theme.accentSoft,
+		land: theme.land,
+		frame: theme.frame,
 		border: `${theme.border}px`,
-		'top-rule': `${theme.topRule ?? theme.border}px`,
+		'top-rule': `${theme.topRule}px`,
 		radius: `${theme.radius}px`,
 		'small-radius': `${Math.min(12, theme.radius * 0.7)}px`,
 		pill: theme.radius ? '999px' : '0px',

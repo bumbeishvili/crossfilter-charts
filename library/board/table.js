@@ -1,4 +1,5 @@
 import { colorsOf, applyTheme, themeOf } from '../themes.js';
+import { isStill } from '../charts/chart.js';
 import { textWidth } from '../charts/text.js';
 import { injectStyle } from '../style.js';
 import { make } from './elements.js';
@@ -9,6 +10,8 @@ const SPARE_ROWS = 3;
 const TALLEST = 6_000_000; // browsers stop growing an element somewhat above this many pixels
 const LINE = 40; // pixels, for wheels that count in lines
 const SETTLE_MS = 120;
+const MOVE_MS = 400;
+const LEAVE_MS = 240;
 const MOST_WIDTH = 190;
 const TEXT_WIDTH = 220;
 const NARROW = 640;
@@ -50,13 +53,55 @@ export class Table {
 
 	render() {
 		if (!this.getState().scroller) this.mount();
+		const before = this.placesNow();
 		this.readRows();
 		this.setState({ top: 0 });
 		this.getState().scroller.scrollTop = 0;
 		this.setState({ lastScroll: 0 });
 		this.drawHead();
 		this.draw();
+		this.moveFrom(before);
 		return this;
+	}
+
+	/** The rows on the page with their distance from the top, by their number in the data. */
+	placesNow() {
+		const { rows, view, store } = this.getState();
+		if (store.isLive || isStill()) return null;
+		const start = view.getBoundingClientRect().top;
+		return new Map(
+			[...rows.children]
+				.filter(({ dataset }) => dataset.row)
+				.map((element) => [
+					element.dataset.row,
+					{ element, top: element.getBoundingClientRect().top - start }
+				])
+		);
+	}
+
+	/** After a filter or a sort: rows that stay move to their places, new ones fade in, and others fade out. */
+	moveFrom(before) {
+		const now = this.placesNow();
+		if (!before?.size || !now) return;
+		const { view } = this.getState();
+		const timing = { duration: MOVE_MS, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)' };
+		[...now].map(([row, { element, top }]) => {
+			const last = before.get(row);
+			if (!last) return element.animate({ opacity: [0, 1] }, timing);
+			if (last.top === top) return null;
+			return element.animate({ transform: [`translateY(${last.top - top}px)`, 'none'] }, timing);
+		});
+		const gone = [...before].filter(([row]) => !now.has(row)).map(([, place]) => place);
+		if (!gone.length) return;
+		const layer = make('div.cfc-gone', { 'aria-hidden': 'true' });
+		gone.map(({ element, top }) => {
+			element.style.top = `${top}px`;
+			layer.append(element);
+		});
+		view.append(layer);
+		layer
+			.animate({ opacity: [1, 0] }, { duration: LEAVE_MS, fill: 'forwards' })
+			.finished.then(() => layer.remove());
 	}
 
 	mount() {
@@ -292,7 +337,7 @@ export class Table {
 			...shown.map((row) =>
 				make(
 					'div.cfc-row',
-					{ role: 'row', style: `grid-template-columns: ${template}` },
+					{ role: 'row', 'data-row': row, style: `grid-template-columns: ${template}` },
 					...fields.map((field) => this.cellOf(field, row, store))
 				)
 			)

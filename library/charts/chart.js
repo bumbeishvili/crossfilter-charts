@@ -5,7 +5,8 @@ import { MISSING } from '../data/fields.js';
 import { iconOf } from '../icons.js';
 import { forgetWidths, textWidth } from './text.js';
 
-const TRANSITION_MS = 300;
+const TRANSITION_MS = 400;
+const LEAVE_MS = 240; // what goes is gone before what comes is fully there
 // When a chart enters, its marks start one after the other over WAVE_MS, and each grows for ENTER_MS.
 const ENTER_MS = 800;
 const WAVE_MS = 500;
@@ -20,8 +21,9 @@ const FADED = 0.25; // marks that the filter leaves out
 const MOST_COLORS = 8;
 const MOST_ORDERED_COLORS = 24;
 
-/** Whether the visitor asked for no motion. */
-export const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Whether the visitor asked for no motion. A link also works in Node, where nothing can move. */
+export const isStill = () =>
+	typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const formatCount = d3.format(',');
 export const formatShare = (share) => (share > 0 && share < 0.01 ? '<1%' : d3.format('.0%')(share));
@@ -386,30 +388,106 @@ export class Chart {
 
 	// ---- drawing ----
 
-	/**
-	 * The selection itself, or its transition when motion is welcome and there is something to move from.
-	 * In the entrance the `order` of an item, from 0 to 1, says when it starts.
-	 */
-	animate(selection) {
+	/** Whether a change is shown as a movement. During a drag it is not, because it would lag behind. */
+	isMoving() {
 		const { firstRender, isEntering, isInstant, store } = this.getState();
-		if (firstRender || isInstant || isStill() || (store.isLive && !isEntering))
-			return selection.interrupt();
-		const moving = selection.transition().ease(d3.easeCubicOut);
-		return isEntering
-			? moving.duration(ENTER_MS).delay((d) => (d.order ?? 0) * WAVE_MS)
-			: moving.duration(TRANSITION_MS);
+		return !firstRender && !isInstant && !isStill() && (isEntering || !store.isLive);
 	}
 
-	/** Writes numbers into texts. In the entrance they count up from zero. */
+	/**
+	 * The selection itself, or its transition when changes are shown as movements. In the entrance the
+	 * `order` of an item, from 0 to 1, says when it starts.
+	 */
+	animate(selection, name) {
+		if (!this.isMoving()) return selection.interrupt(name);
+		const moving = selection.transition(name);
+		if (this.getState().isEntering)
+			return moving
+				.ease(d3.easeCubicOut)
+				.duration(ENTER_MS)
+				.delay((d) => (d?.order ?? 0) * WAVE_MS);
+		// A filter redraws every chart, so the first frame comes late. A slow start keeps it from jumping.
+		return moving.ease(d3.easeCubicInOut).duration(TRANSITION_MS);
+	}
+
+	/**
+	 * Marks that come and go with the data. New ones fade in, those that are left over fade out, and the
+	 * others fade to the opacity they have now. `leaveTo` can also move those that go.
+	 */
+	marks(parent, classSelector, data, { opacityOf = () => 1, leaveTo } = {}) {
+		const marks = parent._add(classSelector, data, (gone) => this.leave(gone, leaveTo));
+		return this.fade(marks, opacityOf);
+	}
+
+	/** Fades marks to an opacity, and new ones from nothing. */
+	fade(marks, opacityOf) {
+		if (this.isMoving())
+			marks
+				.filter(function () {
+					return !this.hasAttribute('opacity');
+				})
+				.attr('opacity', 0);
+		this.animate(marks, 'fade').attr('opacity', opacityOf);
+		return marks;
+	}
+
+	/** Lets marks fade out before they are removed. `_add` does not count them any more. */
+	leave(gone, leaveTo) {
+		if (!this.isMoving()) return gone.remove();
+		gone
+			.each(function () {
+				this.isLeaving = true;
+			})
+			.attr('role', null)
+			.attr('tabindex', null)
+			.attr('aria-label', null)
+			.attr('pointer-events', 'none')
+			.interrupt();
+		leaveTo?.(gone);
+		return gone
+			.transition('fade')
+			.duration(LEAVE_MS)
+			.attr('opacity', 0)
+			.on('end', function () {
+				this.remove();
+			});
+	}
+
+	/**
+	 * Sets the places of marks with `place`: those of new ones at once, and the others move to theirs. A
+	 * second movement of the same marks needs a `name`, or it would stop the first.
+	 */
+	move(marks, place, name) {
+		const hasPlace = (wanted) =>
+			marks.filter(function () {
+				return Boolean(this.hasPlace) === wanted;
+			});
+		const [placed, fresh] = [hasPlace(true), hasPlace(false)];
+		place(this.animate(placed, name));
+		place(fresh);
+		fresh.each(function () {
+			this.hasPlace = true;
+		});
+		return marks;
+	}
+
+	/** Writes numbers into texts, and counts from the ones they showed before. The entrance starts at 0. */
 	writeNumbers(texts, valueOf, format) {
+		const isMoving = this.isMoving();
+		const show = (text, value) => {
+			text.shown = value;
+			return format(value);
+		};
 		texts.interrupt('count');
-		if (!this.getState().isEntering) return texts.text((d) => format(valueOf(d)));
-		return texts
-			.transition('count')
-			.duration(ENTER_MS)
-			.delay((d) => (d.order ?? 0) * WAVE_MS)
-			.ease(d3.easeCubicOut)
-			.textTween((d) => (t) => format(t === 1 ? valueOf(d) : valueOf(d) * t));
+		if (!isMoving)
+			return texts.text(function (d) {
+				return show(this, valueOf(d));
+			});
+		return this.animate(texts, 'count').textTween(function (d) {
+			const next = valueOf(d);
+			const between = d3.interpolateNumber(this.shown ?? next, next);
+			return (t) => show(this, t === 1 ? next : between(t));
+		});
 	}
 
 	/** In the entrance, shows marks only after the ones they describe have grown. */
@@ -428,14 +506,14 @@ export class Chart {
 	 * Draws paths from numbers, and moves each one from the numbers it had before to its new ones.
 	 * Moving the finished path text instead would bend the arcs.
 	 */
-	morph(paths, numbersOf, draw) {
+	morph(paths, numbersOf, draw, attribute = 'd') {
 		const moving = this.animate(paths);
 		const drawNow = function (d) {
 			this.drawn = numbersOf(d);
 			return draw(this.drawn);
 		};
-		if (moving === paths || moving.duration === undefined) return paths.attr('d', drawNow);
-		return moving.attrTween('d', function (d) {
+		if (!this.isMoving()) return paths.attr(attribute, drawNow);
+		return moving.attrTween(attribute, function (d) {
 			const next = numbersOf(d);
 			// Another number of points cannot be moved one by one.
 			const isAlike = this.drawn && this.drawn.length === next.length;
@@ -564,14 +642,19 @@ export class Chart {
 	}
 }
 
-/** Adds the elements that are missing, removes those that are left over, and gives all of them back. */
-d3.selection.prototype._add = function (classSelector, data) {
+/**
+ * Adds the elements that are missing, lets those go that are left over, and gives back all that belong to
+ * the data. `leave` can keep the ones that go for a while, if it sets `isLeaving` on them.
+ */
+d3.selection.prototype._add = function (classSelector, data, leave = (gone) => gone.remove()) {
 	const [tag, className] = classSelector.split('.');
 	const inherit = (d) => [d ?? className];
 	return this.selectAll(function () {
-		return Array.from(this.children ?? []).filter((child) => child.classList.contains(className));
+		return Array.from(this.children ?? []).filter(
+			(child) => child.classList.contains(className) && !child.isLeaving
+		);
 	})
 		.data(data ?? inherit, (d, i) => d?.id ?? i)
-		.join(tag)
+		.join(tag, undefined, leave)
 		.attr('class', className);
 };

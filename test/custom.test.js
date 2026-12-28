@@ -21,6 +21,8 @@ test('a link follows the filters of others and sets its own', async () => {
 	const other = linkTo(store, 'color', () => {});
 	assert.deepEqual(valuesOf(seen.at(-1).items), { Fruit: 2, Vegetable: 2 });
 	assert.equal(seen.at(-1).items[0].share, 0.5);
+	// The clean theme does not name this colour, and a chart of one's own needs it all the same.
+	assert.ok(seen.at(-1).theme.land);
 
 	link.pick(seen.at(-1).items[0]);
 	assert.equal(store.passing, 2);

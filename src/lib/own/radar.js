@@ -8,7 +8,7 @@ addChartType('radar', {
 	use: 'A chart of another library, here Chart.js.',
 	about: 'How many {rows} there are in each step. Press a point to filter by it.',
 	fields: { field: { accepts: ['ordered'] } },
-	draw({ element, items, pick, theme, state }) {
+	draw({ element, items, pick, theme, state, isMoving }) {
 		if (!state.chart) {
 			const canvas = element.appendChild(document.createElement('canvas'));
 			state.chart = new Chart(canvas, {
@@ -40,7 +40,7 @@ addChartType('radar', {
 				pointLabels: { color: theme.ink, font: { family: theme.font, size: 12 } }
 			}
 		};
-		state.chart.update();
+		state.chart.update(isMoving ? undefined : 'none');
 	},
 	destroy: ({ state }) => state.chart?.destroy()
 });

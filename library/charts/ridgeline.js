@@ -27,8 +27,8 @@ export class Ridgeline extends RowsChart {
 				'g.hill',
 				data.map((d, i) => ({ ...d, order: i / data.length }))
 			)
-			.attr('transform', (d, i) => `translate(0,${(i + 1) * height})`)
-			.attr('opacity', opacityOf);
+			.attr('transform', (d, i) => `translate(0,${(i + 1) * height})`);
+		this.fade(hills, opacityOf);
 		this.morph(
 			hills
 				._add('path.hill-area', (d) => [d])

@@ -39,26 +39,24 @@ export class Pack extends Chart {
 		const items = data.filter((d) => d.value > 0);
 		// The layout fills a circle, so the middle part of a wide chart would be used only. Packing in a
 		// circle and then widening the places would overlap, so the circles are pulled to the middle instead.
-		const circles = spread(items, chartWidth, chartHeight);
+		const circles = this.layOut(items, chartWidth, chartHeight);
 		const field = this.fieldOf(name);
 		const own = this.colorsOf(field);
 		const fillOf = (d) =>
 			field.colors || (!color && field.size <= theme.palette.length) ? own[d.id] : theme.accent;
 
-		const groups = this.asButtons(chart._add('g.bubble', circles), name);
-		groups
-			.filter(function () {
-				return !this.hasAttribute('transform');
-			})
-			.attr('transform', (d) => `translate(${d.x},${d.y})`);
-		this.animate(groups)
-			.attr('transform', (d) => `translate(${d.x},${d.y})`)
-			.attr('opacity', (d) => this.opacityOf(name, d.id));
+		const placeAt = (scale) => (d) => `translate(${d.x},${d.y}) scale(${scale})`;
+		const groups = this.marks(chart, 'g.bubble', circles, {
+			opacityOf: (d) => this.opacityOf(name, d.id),
+			leaveTo: (gone) => this.animate(gone).attr('transform', placeAt(0.3))
+		});
+		this.asButtons(groups, name);
+		this.move(groups, (places) => places.attr('transform', placeAt(1)));
 		const middles = groups
 			._add('circle.middle', (d) => [d])
 			.attr('fill', (d) => (color ? 'var(--cfc-raised)' : fillOf(d)))
 			.attr('stroke', 'none');
-		this.animate(middles).attr('r', (d) => (hasEntered ? d.r : 0));
+		this.move(middles, (places) => places.attr('r', (d) => (hasEntered ? d.r : 0)));
 
 		// The ring divides the rows by colour. It is around the middle, so the name there stays readable.
 		const arc = d3.arc().cornerRadius(1);
@@ -90,6 +88,24 @@ export class Pack extends Chart {
 		this.showLast(labels);
 	}
 
+	/** The circles in their places. They start from where they were, so that a filter moves them only a little. */
+	layOut(items, width, height) {
+		const size = `${width} ${height}`;
+		const key = [size, ...items.map(({ id, value }) => `${id}:${value}`)].join();
+		const { layout } = this.getState();
+		if (layout?.key !== key) {
+			const before = layout?.size === size ? layout.places : new Map();
+			const places = new Map(spread(items, width, height, before).map((d) => [d.id, d]));
+			// The ones that are gone keep their places for when they come back.
+			this.setState({ layout: { key, size, places: new Map([...before, ...places]) } });
+		}
+		const { places } = this.getState().layout;
+		return items.map((d) => {
+			const { x, y, r, order } = places.get(d.id);
+			return { ...d, x, y, r, order };
+		});
+	}
+
 	/** The name in up to two lines and the number, or less when the circle is small. */
 	linesFor({ name, value, r }) {
 		const size = sizeOf(r);
@@ -113,15 +129,19 @@ export class Pack extends Chart {
 const sizeOf = (r) => Math.max(10, Math.min(15, r / 3.6));
 
 /** Places circles side by side in a box, the large ones in the middle, as large as they fit. */
-function spread(items, width, height) {
+function spread(items, width, height, before) {
 	const total = d3.sum(items, (d) => d.value) || 1;
 	const scale = Math.sqrt((width * height * 0.62) / (Math.PI * total));
 	const nodes = items.map((d, i) => ({
 		...d,
 		r: Math.min(Math.min(width, height) * 0.36, Math.sqrt(d.value) * scale),
 		order: i / items.length,
-		x: width / 2 + Math.cos(i * 2.4) * width * 0.3 * Math.sqrt(i / items.length),
-		y: height / 2 + Math.sin(i * 2.4) * height * 0.3 * Math.sqrt(i / items.length)
+		x:
+			before.get(d.id)?.x ??
+			width / 2 + Math.cos(i * 2.4) * width * 0.3 * Math.sqrt(i / items.length),
+		y:
+			before.get(d.id)?.y ??
+			height / 2 + Math.sin(i * 2.4) * height * 0.3 * Math.sqrt(i / items.length)
 	}));
 	const keepInside = () =>
 		nodes.map((d) => {
