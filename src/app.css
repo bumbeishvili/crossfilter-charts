@@ -23,3 +23,10 @@ body {
 	color: var(--cfc-ink, #1f2933);
 	font-family: var(--cfc-font, 'Archivo Variable', sans-serif);
 }
+
+/* Browsers show an arrow on buttons, which looks as if they can't be clicked. */
+@layer base {
+	button:not(:disabled) {
+		cursor: pointer;
+	}
+}

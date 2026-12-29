@@ -55,17 +55,26 @@ export function numberBins(values, { bins, scale, domain } = {}) {
 export function binCodes(values, edges) {
 	const count = edges.length - 1;
 	const codes = new Uint16Array(values.length);
-	const inner = edges.slice(1, -1);
 	const width = edges[1] - edges[0];
 	const isEven = edges.every(
 		(edge, i) => !i || Math.abs(edge - edges[i - 1] - width) < width * 1e-6
 	);
+	// In uneven bins, such as months, the search starts where the value would be if they were even.
+	const average = (edges[count] - edges[0]) / count;
+	const last = count - 1;
 	for (let i = 0; i < values.length; i++) {
 		const value = values[i];
-		if (Number.isNaN(value)) codes[i] = count;
-		else if (isEven)
-			codes[i] = Math.min(count - 1, Math.max(0, Math.floor((value - edges[0]) / width + 1e-9)));
-		else codes[i] = d3.bisectRight(inner, value);
+		if (Number.isNaN(value)) {
+			codes[i] = count;
+			continue;
+		}
+		const guess = isEven ? (value - edges[0]) / width + 1e-9 : (value - edges[0]) / average;
+		let bin = Math.min(last, Math.max(0, Math.floor(guess)));
+		if (!isEven) {
+			while (bin > 0 && value < edges[bin]) bin--;
+			while (bin < last && value >= edges[bin + 1]) bin++;
+		}
+		codes[i] = bin;
 	}
 	return codes;
 }

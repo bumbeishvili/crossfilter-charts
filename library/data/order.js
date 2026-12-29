@@ -6,7 +6,8 @@ const PREFIX = 4; // letters
  */
 function radixSort(keys) {
 	const count = keys.length;
-	let rows = Uint32Array.from({ length: count }, (_, i) => i);
+	let rows = new Uint32Array(count);
+	for (let i = 0; i < count; i++) rows[i] = i;
 	let spare = new Uint32Array(count);
 	for (let shift = 0; shift < 32; shift += 8) {
 		const starts = new Uint32Array(257);
@@ -77,6 +78,8 @@ export function orderBy(field, count) {
 		: [...field.names.keys()].sort((a, b) => field.names[a].localeCompare(field.names[b]));
 	const rank = new Uint32Array(field.size + 1).fill(0xffffffff);
 	byName.map((code, place) => (rank[code] = place));
-	const first = field.offsets ? (i) => field.codes[field.offsets[i]] : (i) => field.codes[i];
-	return radixSort(Uint32Array.from({ length: count }, (_, i) => rank[first(i)]));
+	const { codes, offsets } = field;
+	const keys = new Uint32Array(count);
+	for (let i = 0; i < count; i++) keys[i] = rank[codes[offsets ? offsets[i] : i]];
+	return radixSort(keys);
 }

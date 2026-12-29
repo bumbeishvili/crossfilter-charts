@@ -745,7 +745,12 @@ export function crossfilterCharts(container: string | Element, config: BoardConf
 export default crossfilterCharts;
 export function loadStore(
 	data: Data | Store,
-	options?: { fields?: BoardConfig['fields']; onProgress?: (share: number) => void }
+	options?: {
+		fields?: BoardConfig['fields'];
+		onProgress?: (share: number) => void;
+		/** Runs after each field of a packed file, so that a page can react while it reads a large one. */
+		pause?: () => Promise<void> | void;
+	}
 ): Promise<Store>;
 export function packStore(
 	store: Store,

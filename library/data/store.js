@@ -104,10 +104,13 @@ export class Store {
 	missingView(name) {
 		const field = this.field(name);
 		if (!field.codes || !this.countMissing(name)) return null;
-		const isMissing = missingTest(field);
-		const own = new Uint8Array(this.count);
-		for (let i = 0; i < own.length; i++) own[i] = isMissing(i) ? 1 : 0;
-		return this.view({ fields: [{ name, codes: own, size: 1 }] });
+		if (!field.missingCodes) {
+			const { codes, offsets, size } = field;
+			field.missingCodes = new Uint8Array(this.count);
+			for (let i = 0; i < this.count; i++)
+				if (codes[offsets ? offsets[i] : i] === size) field.missingCodes[i] = 1;
+		}
+		return this.view({ fields: [{ name, codes: field.missingCodes, size: 1 }] });
 	}
 
 	/** The number of rows without a value in a field, in the whole dataset. */
@@ -131,7 +134,18 @@ export class Store {
 		const rows = new Uint32Array(count);
 		let found = 0;
 		for (let i = 0; i < count; i++) if ((failed[i] & others) === 0) rows[found++] = i;
-		addRows(view, rows, found, null);
+		this.addRows(view, rows.subarray(0, found), 1);
+	}
+
+	/** Adds rows to the counts of a view (sign 1), or takes them away (sign -1). */
+	addRows(view, rows, sign) {
+		const { first, second, splitField, sumField } = view;
+		// A view without a field reads zeros, so that one short loop can count for all views.
+		this.zeros ??= new Uint8Array(this.count);
+		const codes = [first, second, splitField].map((field) => field?.codes ?? this.zeros);
+		if (sumField || second?.offsets || splitField?.offsets) addAny(view, rows, sign, codes);
+		else if (first?.offsets) addLists(view, rows, sign, codes);
+		else addPlain(view, rows, sign, codes);
 	}
 
 	/**
@@ -228,11 +242,18 @@ export class Store {
 			else if (failed[i] === bit) gained++;
 		}
 		this.passing += gained;
+		const moves = new Map(); // the rows to add and to take away, for views that ignore the same filters
 		for (const view of this.views) {
 			const own = this.ownBits(view);
 			if ((own & bit) !== 0) continue;
-			if (view.isPaused) view.isStale = true;
-			else addRows(view, changed, moved, { failed, others: ~own, bit });
+			if (view.isPaused) {
+				view.isStale = true;
+				continue;
+			}
+			if (!moves.has(own)) moves.set(own, movesOf(changed.subarray(0, moved), failed, ~own, bit));
+			const { added, removed } = moves.get(own);
+			this.addRows(view, added, 1);
+			this.addRows(view, removed, -1);
 		}
 		for (let j = 0; j < moved; j++) failed[changed[j]] ^= bit;
 	}
@@ -283,6 +304,7 @@ export class Store {
 			if (!known) return null;
 			return kind === 'sum' ? sum : sum / known;
 		}
+		if (kind === 'min' || kind === 'max') return this.outermost(values, kind === 'min' ? -1 : 1);
 		const order = this.order(name);
 		const found = new Float64Array(this.passing);
 		let known = 0;
@@ -291,7 +313,21 @@ export class Store {
 			if (failed[row] === 0 && !Number.isNaN(values[row])) found[known++] = values[row];
 		}
 		if (!known) return null;
-		return d3.quantileSorted(found.subarray(0, known), { min: 0, median: 0.5, max: 1 }[kind]);
+		return d3.quantileSorted(found.subarray(0, known), 0.5);
+	}
+
+	/** The smallest value (side -1) or the largest one (side 1) of the rows that pass every filter. */
+	outermost(values, side) {
+		const { failed, count } = this;
+		let best = null;
+		for (let i = 0; i < count; i++)
+			if (
+				failed[i] === 0 &&
+				!Number.isNaN(values[i]) &&
+				(best === null || (values[i] - best) * side > 0)
+			)
+				best = values[i];
+		return best;
 	}
 
 	/** The rows that pass every filter, in the order of the data or of a field. */
@@ -338,20 +374,16 @@ export class Store {
 
 function countMissing(field, count) {
 	if (field.missing !== undefined) return field.missing;
-	const isMissing = missingTest(field);
-	field.missing = 0;
-	for (let i = 0; i < count; i++) if (isMissing(i)) field.missing++;
-	return field.missing;
-}
-
-/** Returns a function that tells whether a row has no value in the field. Codes are much faster to read than values. */
-function missingTest({ codes, offsets, size, get }) {
-	if (offsets) return (i) => codes[offsets[i]] === size;
-	if (codes) return (i) => codes[i] === size;
-	return (i) => {
-		const value = get(i);
-		return value === null || value.length === 0;
-	};
+	const { codes, offsets, size } = field;
+	let missing = 0;
+	// Codes are much faster to read than values, but a text has none.
+	if (codes) for (let i = 0; i < count; i++) missing += codes[offsets ? offsets[i] : i] === size;
+	else
+		for (let i = 0; i < count; i++) {
+			const value = field.get(i);
+			if (value === null || value.length === 0) missing++;
+		}
+	return (field.missing = missing);
 }
 
 /** A derived field has no spec, so it isn't packed. It can be created again. */
@@ -383,31 +415,52 @@ function passTable(field, selection) {
 }
 
 /**
- * Adds rows to a view. With `change`, a row is added if this bit was the only one that excluded it, and
- * removed if it was included and the bit now excludes it.
+ * Splits the rows whose bit changes: a row is added if this bit was the only one that excluded it, and removed if it
+ * was included and the bit now excludes it. `others` are the bits that count.
  */
-function addRows(view, rows, count, change) {
-	const { first, second, splitField, sumField, across, parts, counts, sums, known } = view;
-	const isPlain = !first?.offsets && !second?.offsets && !splitField?.offsets && !sumField;
-	const a = first?.codes;
-	const b = second?.codes;
-	const s = splitField?.codes;
-	for (let j = 0; j < count; j++) {
+function movesOf(changed, failed, others, bit) {
+	const added = new Uint32Array(changed.length);
+	const removed = new Uint32Array(changed.length);
+	let gained = 0;
+	let lost = 0;
+	for (let j = 0; j < changed.length; j++) {
+		const kept = failed[changed[j]] & others;
+		if (kept === 0) removed[lost++] = changed[j];
+		else if (kept === bit) added[gained++] = changed[j];
+	}
+	return { added: added.subarray(0, gained), removed: removed.subarray(0, lost) };
+}
+
+/** Counts rows with one value in each field. */
+function addPlain({ counts, across, parts }, rows, sign, [a, b, s]) {
+	for (let j = 0; j < rows.length; j++) {
 		const i = rows[j];
-		let sign = 1;
-		if (change) {
-			const kept = change.failed[i] & change.others;
-			if (kept === 0) sign = -1;
-			else if (kept !== change.bit) continue;
-		}
-		if (isPlain) {
-			counts[((a ? a[i] : 0) * across + (b ? b[i] : 0)) * parts + (s ? s[i] : 0)] += sign;
-			continue;
-		}
+		counts[(a[i] * across + b[i]) * parts + s[i]] += sign;
+	}
+}
+
+/** Counts rows with a list of values in the first field. */
+function addLists({ first: { offsets }, counts, across, parts }, rows, sign, [a, b, s]) {
+	for (let j = 0; j < rows.length; j++) {
+		const i = rows[j];
+		const rest = b[i] * parts + s[i];
+		for (let x = offsets[i]; x < offsets[i + 1]; x++) counts[a[x] * across * parts + rest] += sign;
+	}
+}
+
+/** Counts rows with lists in any field, and adds up a number. */
+function addAny(view, rows, sign, [a, b, s]) {
+	const { first, second, sumField, across, parts, counts, sums, known } = view;
+	const starts = first?.offsets;
+	const startsB = second?.offsets;
+	for (let j = 0; j < rows.length; j++) {
+		const i = rows[j];
 		const value = sumField ? sumField.values[i] : NaN;
-		for (let x = startOf(first, i); x < endOf(first, i); x++)
-			for (let y = startOf(second, i); y < endOf(second, i); y++) {
-				const cell = ((a ? a[x] : 0) * across + (b ? b[y] : 0)) * parts + (s ? s[i] : 0);
+		const xEnd = starts ? starts[i + 1] : i + 1;
+		const yEnd = startsB ? startsB[i + 1] : i + 1;
+		for (let x = starts ? starts[i] : i; x < xEnd; x++)
+			for (let y = startsB ? startsB[i] : i; y < yEnd; y++) {
+				const cell = (a[x] * across + b[y]) * parts + s[i];
 				counts[cell] += sign;
 				if (!Number.isNaN(value)) {
 					sums[cell] += sign * value;
@@ -416,6 +469,3 @@ function addRows(view, rows, count, change) {
 			}
 	}
 }
-
-const startOf = (field, i) => (field?.offsets ? field.offsets[i] : i);
-const endOf = (field, i) => (field?.offsets ? field.offsets[i + 1] : i + 1);

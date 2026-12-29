@@ -32,10 +32,12 @@ export const FIELD_OPTIONS = [
 const readerOfText = () => import('./text.js');
 const readerOfPacked = () => import('./pack.js');
 
+const isPackedFile = (url) => /\.cfc\b/.test(url);
+
 /** Starts to load the code for a file while the file itself is on its way, if the address shows its kind. */
 function prepareFor(url) {
 	if (/\.[ct]sv\b/.test(url)) readerOfText();
-	if (/\.cfc\b/.test(url)) readerOfPacked();
+	if (isPackedFile(url)) readerOfPacked();
 }
 
 const columnsOfRows = (rows) => {
@@ -43,7 +45,7 @@ const columnsOfRows = (rows) => {
 	return Object.fromEntries(names.map((name) => [name, rows.map((row) => row[name])]));
 };
 
-/** Downloads a file and reports the progress. */
+/** Downloads a file as a stream and reports the progress. */
 async function download(url, onProgress) {
 	const response = await fetch(url);
 	if (!response.ok)
@@ -51,21 +53,16 @@ async function download(url, onProgress) {
 			`crossfilter-charts: could not load ${url} (${response.status} ${response.statusText}).`
 		);
 	const total = +response.headers.get('content-length');
-	if (!total || !onProgress) return new Uint8Array(await response.arrayBuffer());
-	const chunks = [];
+	if (!total || !onProgress) return response.body;
 	let loaded = 0;
-	for await (const chunk of readAll(response.body.getReader())) {
-		chunks.push(chunk);
-		loaded += chunk.length;
-		onProgress(Math.min(1, loaded / total));
-	}
-	const bytes = new Uint8Array(loaded);
-	chunks.reduce((at, chunk) => (bytes.set(chunk, at), at + chunk.length), 0);
-	return bytes;
-}
-
-async function* readAll(reader) {
-	for (let part = await reader.read(); !part.done; part = await reader.read()) yield part.value;
+	const counter = new TransformStream({
+		transform(part, stream) {
+			loaded += part.length;
+			onProgress(Math.min(1, loaded / total));
+			stream.enqueue(part);
+		}
+	});
+	return response.body.pipeThrough(counter);
 }
 
 /** Reads the data: { columns } or, from a packed file, { count, bodies, specs }. */
@@ -73,9 +70,11 @@ async function read(data, onProgress) {
 	if (Array.isArray(data)) return { columns: columnsOfRows(data) };
 	if (typeof data === 'object' && !(data instanceof Uint8Array || data instanceof ArrayBuffer))
 		return { columns: data };
-	if (typeof data === 'string') prepareFor(data);
-	const bytes = typeof data === 'string' ? await download(data, onProgress) : new Uint8Array(data);
 	const url = typeof data === 'string' ? new URL(data, document.baseURI).href : undefined;
+	if (url) prepareFor(url);
+	const source = url ? await download(url, onProgress) : data;
+	if (url && isPackedFile(url)) return (await readerOfPacked()).unpack(source, url);
+	const bytes = new Uint8Array(await new Response(source).arrayBuffer());
 	if (GZIP.every((byte, i) => bytes[i] === byte))
 		return (await readerOfPacked()).unpack(bytes, url);
 	const text = new TextDecoder().decode(bytes);
@@ -132,22 +131,26 @@ function checkFields(fields, columnNames) {
 /**
  * Creates a store from rows, columns, a CSV, TSV or JSON file, or a packed file. Field types are
  * detected from the data. `fields` overrides them, adds trees, or leaves a column out with false.
+ * `pause` is an async function that runs after each field of a packed file, so that a page can react meanwhile.
  */
-export async function loadStore(data, { fields = {}, onProgress } = {}) {
+export async function loadStore(data, { fields = {}, onProgress, pause = () => {} } = {}) {
 	if (data instanceof Store) return data;
 	const { columns, count, packed } = await read(data, onProgress);
-	return packed ? storeOfPacked(packed, count, fields) : storeOfColumns(columns, fields);
+	return packed ? storeOfPacked(packed, count, fields, pause) : storeOfColumns(columns, fields);
 }
 
-async function storeOfPacked(packed, count, fields) {
+async function storeOfPacked(packed, count, fields, pause) {
 	checkFields(
 		fields,
 		packed.map(({ name }) => name)
 	);
 	const columns = await calculatedIn(fields, { packed, count });
-	const made = packed
-		.filter(({ name }) => fields[name] !== false && !(name in columns))
-		.map(({ name, make }) => make(specOf(fields[name])));
+	const wanted = packed.filter(({ name }) => fields[name] !== false && !(name in columns));
+	const made = [];
+	for (const { name, make } of wanted) {
+		made.push(make(specOf(fields[name])));
+		await pause();
+	}
 	const own = Object.keys(columns).map((name) => fieldOf(name, fields, columns));
 	return storeOf(count, [...(await Promise.all(own)), ...made]);
 }

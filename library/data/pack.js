@@ -108,11 +108,8 @@ function partsOf(field, count) {
 	};
 }
 
-async function gzip(bytes, Stream = CompressionStream) {
-	return new Uint8Array(
-		await new Response(new Blob([bytes]).stream().pipeThrough(new Stream('gzip'))).arrayBuffer()
-	);
-}
+const bytesOf = async (stream) => new Uint8Array(await new Response(stream).arrayBuffer());
+const streamOf = (bytes) => new Blob([bytes]).stream();
 
 async function writeFile(fields, count) {
 	const blocks = [];
@@ -135,7 +132,7 @@ async function join(head, blocks) {
 	const file = new Uint8Array(4 + text.length + d3.sum(blocks, ({ length }) => length));
 	new DataView(file.buffer).setUint32(0, text.length);
 	[text, ...blocks].reduce((at, block) => (file.set(block, at), at + block.length), 4);
-	return gzip(file);
+	return bytesOf(streamOf(file).pipeThrough(new CompressionStream('gzip')));
 }
 
 /**
@@ -187,7 +184,7 @@ function laterText({ name, file, spec }, url, own) {
 		(field.loading ??= fetch(new URL(file, url)).then(async (response) => {
 			if (!response.ok)
 				throw new Error(`crossfilter-charts: could not load ${file} (${response.status}).`);
-			const { packed } = await unpack(new Uint8Array(await response.arrayBuffer()));
+			const { packed } = await unpack(response.body);
 			field.get = packed[0].make({}).get;
 			field.isLoaded = true;
 		}));
@@ -207,9 +204,14 @@ const BODIES = {
 	}
 };
 
-/** Opens a packed file: { count, packed: [{ name, make }] }. `make` accepts the field settings from the config. */
-export async function unpack(bytes, url) {
-	const file = await gzip(bytes, DecompressionStream);
+/**
+ * Opens a packed file, from its bytes or from a download: { count, packed: [{ name, make }] }. `make` accepts the
+ * field settings from the config. A download is unzipped part by part as it arrives, because unzipping a large file
+ * at once would block the page.
+ */
+export async function unpack(source, url) {
+	const stream = source instanceof ReadableStream ? source : streamOf(source);
+	const file = await bytesOf(stream.pipeThrough(new DecompressionStream('gzip')));
 	const length = new DataView(file.buffer).getUint32(0);
 	const text = new TextDecoder().decode(file.subarray(4, 4 + length));
 	if (!text.startsWith(MARK))

@@ -12,6 +12,7 @@ const LEAVE_MS = 240; // marks that leave are gone before new marks are fully vi
 const ENTER_MS = 800;
 const WAVE_MS = 500;
 const SEEN = 0.25; // the share of a chart that has to be visible before its entrance animation starts
+const PASSING_MS = 120; // a chart that is in view for a shorter time, on a fast scroll, doesn't play it
 const EARLY = '300px'; // a chart starts counting when it is this close to the viewport
 export const PRESS_REACH = 4; // pixels, a pointer that moves less than this is a click and not a drag
 const TIP_WIDTH = 230;
@@ -63,6 +64,7 @@ export class Chart {
 			data: [],
 			firstRender: true,
 			isActive: true, // the chart is in the viewport or close to it
+			isOutdated: false, // something changed while the chart was out of view
 			hasEntered: false, // the entrance animation has started
 			isEntering: false, // true only during the entrance animation
 			...ownAttrs
@@ -106,15 +108,21 @@ export class Chart {
 		const d3Container = box._add('div.cfc-chart').style('min-height', `${this.leastHeight()}px`);
 		this.setState({ d3Container, views: this.openViews() });
 
-		const stopListening = store.onChange(() => (this.getState().isActive ? this.render() : null));
+		const stopListening = store.onChange(() => this.renderIfActive());
 		const resizer = new ResizeObserver(() => this.resized());
 		resizer.observe(d3Container.node());
 		const stopWatching = [this.watchPlace(), this.watchEntrance()];
 		document.fonts?.ready.then(() => {
 			forgetWidths();
-			if (this.getState().isActive && this.getState().d3Container) this.render();
+			if (this.getState().d3Container) this.renderIfActive();
 		});
 		this.setState({ stops: [stopListening, () => resizer.disconnect(), ...stopWatching] });
+	}
+
+	/** Draws a change now, or when the chart comes back into view. */
+	renderIfActive() {
+		if (this.getState().isActive) this.render();
+		else this.setState({ isOutdated: true });
 	}
 
 	/** The preferred height. Charts whose height depends on their data override it. */
@@ -130,7 +138,9 @@ export class Chart {
 				if (isActive === this.getState().isActive) return;
 				this.setState({ isActive });
 				this.getState().views.map((view) => (isActive ? view.resume() : view.pause()));
-				if (!isActive) return;
+				// On a fast scroll, many charts come into view. Only those that changed are drawn again.
+				if (!isActive || !(this.getState().isOutdated || this.hasNewSize())) return;
+				this.setState({ isOutdated: false });
 				this.render();
 				this.getState().onShow();
 			},
@@ -140,32 +150,42 @@ export class Chart {
 		return () => watcher.disconnect();
 	}
 
-	/** Plays the entrance animation when the chart first becomes visible. */
+	/** Plays the entrance animation when the chart first stays visible. */
 	watchEntrance() {
+		let timer;
+		const enter = () => {
+			watcher.disconnect();
+			if (this.getState().hasEntered) return;
+			this.setState({ hasEntered: true, isEntering: true });
+			this.render();
+			this.setState({ isEntering: false });
+		};
 		const watcher = new IntersectionObserver(
 			(entries) => {
-				const isSeen = entries.some(
-					({ intersectionRatio, intersectionRect }) =>
-						intersectionRatio >= SEEN || intersectionRect.height > window.innerHeight * SEEN
-				);
-				if (!isSeen) return;
-				watcher.disconnect();
-				if (this.getState().hasEntered) return;
-				this.setState({ hasEntered: true, isEntering: true });
-				this.render();
-				this.setState({ isEntering: false });
+				const { intersectionRatio, intersectionRect } = entries.at(-1);
+				const isSeen =
+					intersectionRatio >= SEEN || intersectionRect.height > window.innerHeight * SEEN;
+				clearTimeout(timer);
+				if (isSeen) timer = setTimeout(enter, PASSING_MS);
 			},
 			{ threshold: [0.05, SEEN] }
 		);
 		watcher.observe(this.getState().d3Container.node());
-		return () => watcher.disconnect();
+		return () => {
+			clearTimeout(timer);
+			watcher.disconnect();
+		};
+	}
+
+	hasNewSize() {
+		const { d3Container, svgWidth, svgHeight } = this.getState();
+		const { width, height } = d3Container.node().getBoundingClientRect();
+		const hasChanged = Math.abs(width - svgWidth) >= 1 || Math.abs(height - svgHeight) >= 1;
+		return hasChanged && width > 0;
 	}
 
 	resized() {
-		const { d3Container, svgWidth, svgHeight, isActive } = this.getState();
-		const { width, height } = d3Container.node().getBoundingClientRect();
-		const hasChanged = Math.abs(width - svgWidth) >= 1 || Math.abs(height - svgHeight) >= 1;
-		if (!hasChanged || !width || !isActive) return;
+		if (!this.getState().isActive || !this.hasNewSize()) return;
 		// Redraw without a transition, which would lag behind the edge of the card.
 		this.withoutMotion(() => this.render());
 	}
@@ -173,7 +193,7 @@ export class Chart {
 	/** Sets the theme. A chart that is out of view redraws when it becomes visible again. */
 	restyle(theme) {
 		this.setState({ theme });
-		if (this.getState().isActive) this.withoutMotion(() => this.render());
+		this.withoutMotion(() => this.renderIfActive());
 	}
 
 	withoutMotion(action) {
@@ -410,10 +430,14 @@ export class Chart {
 
 	// ---- drawing ----
 
-	/** Whether to animate a change. Not during a drag, because the animation would lag behind. */
+	/**
+	 * Whether to animate a change. Not before the entrance animation, when the chart is empty, and not during a
+	 * drag, because the animation would lag behind.
+	 */
 	isMoving() {
-		const { firstRender, isEntering, isInstant, store } = this.getState();
-		return !firstRender && !isInstant && !isStill() && (isEntering || !store.isLive);
+		const { firstRender, hasEntered, isEntering, isInstant, store } = this.getState();
+		if (firstRender || !hasEntered || isInstant || isStill()) return false;
+		return isEntering || !store.isLive;
 	}
 
 	/**
@@ -535,8 +559,13 @@ export class Chart {
 			return draw(this.drawn);
 		};
 		if (!this.isMoving()) return paths.attr(attribute, drawNow);
-		return moving.attrTween(attribute, function (d) {
-			const next = numbersOf(d);
+		// The numbers are calculated now. When a busy page starts the transition late, the path can already have
+		// newer data, and its numbers on the old scales would be far too large.
+		const targets = new Map(
+			paths.nodes().map((path) => [path, numbersOf(d3.select(path).datum())])
+		);
+		return moving.attrTween(attribute, function () {
+			const next = targets.get(this);
 			// Paths with a different number of points can't be interpolated.
 			const isAlike = this.drawn && this.drawn.length === next.length;
 			const between = d3.interpolate(isAlike ? this.drawn : next, next);

@@ -3,6 +3,7 @@
 	import { asset } from '$app/paths';
 	import { loadStore } from 'crossfilter-charts';
 	import Code from '$lib/Code.svelte';
+	import { calm, nextFrame, watchVisitor } from '$lib/calm.js';
 	import CopyButton from '$lib/CopyButton.svelte';
 	import Stage from '$lib/Stage.svelte';
 	import {
@@ -32,40 +33,45 @@ Read ${data.site}/llms.txt first.`;
 		8: 'lg:col-span-8',
 		12: 'lg:col-span-12'
 	};
-	/** The places with charts of the foods: the bar at the top and the sections. */
+	/** The places with charts of the foods: the bar at the top, the gallery and the custom charts. */
 	const PLACE_COUNT = 1 + gallery.length + own.length;
 	/** How long the last charts of all foods need to draw themselves, before they replace those of the sample. */
 	const DRAWING_MS = 1500;
+	/** The fields that the charts sort, for a median or for the table. Sorting is a slow step of its own. */
+	const SORTED = ['kcal', 'sugar', 'added'];
 
 	const formatCount = (count) => count.toLocaleString('en');
 	const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-	/** Lets the browser draw the page and react to the visitor. */
-	const nextFrame = () =>
-		new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
 	/** The stores of the foods: first the sample, then for a moment both, then all foods. */
 	let stores = $state.raw([]);
-	/** The number of places that have charts of all foods behind those of the sample. */
+	/** The number of places that have charts, and of those that also have charts of all foods behind them. */
+	let filled = $state(0);
 	let doubled = $state(0);
 	let earthquakes = $state.raw([]);
-	let hasOwnTypes = $state(false);
 	let problem = $state('');
-	let isPressed = false;
 	/** The boards with the bar at the top: of the sample, then of all foods. Each knows the filters of its charts. */
 	const bars = [];
 
 	const isSample = $derived(stores[0] && stores[0].count < FOOD_COUNT);
 
-	onMount(async () => {
+	onMount(() => {
+		showCharts();
+		return watchVisitor();
+	});
+
+	async function showCharts() {
 		try {
 			await showSample();
-			await Promise.all([showAllFoods(), showEarthquakes(), showOwnTypes()]);
+			await showEarthquakes();
+			await showAllFoods();
 		} catch (error) {
 			problem = error.message;
 			throw error;
 		}
-	});
+	}
 
+	/** Creates the charts of the sample, one per frame, so that the visitor can scroll meanwhile. */
 	async function showSample() {
 		const [sample] = await Promise.all([
 			loadStore(asset(FOODS_SAMPLE), { fields: foodFields }),
@@ -73,19 +79,26 @@ Read ${data.site}/llms.txt first.`;
 			import('crossfilter-charts/charts')
 		]);
 		stores = [sample];
+		for (filled = 1; filled <= gallery.length; filled++) await nextFrame();
+		await addOwnTypes();
+		for (; filled < PLACE_COUNT; filled++) await nextFrame();
 	}
 
 	/**
-	 * Replaces the sample with all foods. Their charts are created behind those of the sample, one per frame,
-	 * so that the page never freezes. The filters stay, and a drag is not interrupted.
+	 * Replaces the sample with all foods, and keeps the filters. Each step can take a tenth of a second, so it waits
+	 * until the visitor isn't doing anything. The new charts are created behind those of the sample.
 	 */
 	async function showAllFoods() {
 		const [sample] = stores;
-		const all = await loadStore(asset(FOODS), { fields: foodFields });
+		const all = await loadStore(asset(FOODS), { fields: foodFields, pause: calm });
+		for (const name of SORTED) {
+			all.order(name);
+			await calm();
+		}
 		stores = [sample, all];
-		for (doubled = 1; doubled < PLACE_COUNT; doubled++) await nextFrame();
+		for (doubled = 1; doubled < PLACE_COUNT; doubled++) await calm();
 		await wait(DRAWING_MS);
-		while (isPressed) await wait(100);
+		await calm();
 		const [bar, barOfAll] = bars;
 		if (!barOfAll) return; // the visitor has left the page
 		copyFilters(bar, barOfAll);
@@ -95,12 +108,7 @@ Read ${data.site}/llms.txt first.`;
 	}
 
 	async function showEarthquakes() {
-		earthquakes = [await loadStore(asset(EARTHQUAKES))];
-	}
-
-	async function showOwnTypes() {
-		await addOwnTypes();
-		hasOwnTypes = true;
+		earthquakes = [await loadStore(asset(EARTHQUAKES), { pause: calm })];
 	}
 
 	/** Sets the filters that changed since the second board was created. */
@@ -113,7 +121,7 @@ Read ${data.site}/llms.txt first.`;
 	}
 
 	/** The stores of a place, from 0 for the bar to PLACE_COUNT - 1. */
-	const storesOf = (place) => stores.slice(0, place < doubled ? 2 : 1);
+	const storesOf = (place) => stores.slice(0, (place < filled) + (place < doubled));
 
 	const barConfig = (store) => ({
 		...shared,
@@ -130,12 +138,6 @@ Read ${data.site}/llms.txt first.`;
 	});
 	const dotMapConfig = (store) => ({ data: store, rows: dotMap.rows, charts: [dotMap.chart] });
 </script>
-
-<svelte:window
-	onpointerdown={() => (isPressed = true)}
-	onpointerup={() => (isPressed = false)}
-	onpointercancel={() => (isPressed = false)}
-/>
 
 <svelte:head>
 	<title>crossfilter-charts: linked charts for JavaScript dashboards</title>
@@ -223,10 +225,7 @@ Read ${data.site}/llms.txt first.`;
 			{@render heading(title, use)}
 			<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
 				<Code {code} isFilling />
-				<Stage
-					stores={hasOwnTypes ? storesOf(1 + gallery.length + i) : []}
-					configOf={configFor(chart)}
-				/>
+				<Stage stores={storesOf(1 + gallery.length + i)} configOf={configFor(chart)} />
 			</div>
 		</section>
 	{/each}
