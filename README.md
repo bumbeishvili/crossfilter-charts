@@ -32,7 +32,7 @@ crossfilterCharts('#app', {
 
 ## Performance
 
-I measured how long a filter change takes on a board with seven charts, in headless Chromium on an M1 Pro (28 December 2026, median of 20 runs):
+I measured how long one step takes when you drag a range, on a board with seven charts, in headless Chromium on an M1 Pro (28 December 2026, median of 20 steps). A step only counts the rows that it adds or removes, so a filter that changes most of the rows takes longer.
 
 | Rows      | Counting | Counting and drawing |
 | --------- | -------- | -------------------- |
