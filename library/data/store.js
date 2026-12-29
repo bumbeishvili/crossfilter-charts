@@ -104,10 +104,9 @@ export class Store {
 	missingView(name) {
 		const field = this.field(name);
 		if (!field.codes || !this.countMissing(name)) return null;
-		const { size, codes, offsets } = field;
-		const first = (i) => codes[offsets ? offsets[i] : i];
+		const isMissing = missingTest(field);
 		const own = new Uint8Array(this.count);
-		for (let i = 0; i < own.length; i++) own[i] = first(i) === size ? 1 : 0;
+		for (let i = 0; i < own.length; i++) own[i] = isMissing(i) ? 1 : 0;
 		return this.view({ fields: [{ name, codes: own, size: 1 }] });
 	}
 
@@ -339,12 +338,20 @@ export class Store {
 
 function countMissing(field, count) {
 	if (field.missing !== undefined) return field.missing;
+	const isMissing = missingTest(field);
 	field.missing = 0;
-	for (let i = 0; i < count; i++) {
-		const value = field.get(i);
-		if (value === null || value.length === 0) field.missing++;
-	}
+	for (let i = 0; i < count; i++) if (isMissing(i)) field.missing++;
 	return field.missing;
+}
+
+/** Returns a function that tells whether a row has no value in the field. Codes are much faster to read than values. */
+function missingTest({ codes, offsets, size, get }) {
+	if (offsets) return (i) => codes[offsets[i]] === size;
+	if (codes) return (i) => codes[i] === size;
+	return (i) => {
+		const value = get(i);
+		return value === null || value.length === 0;
+	};
 }
 
 /** A derived field has no spec, so it isn't packed. It can be created again. */

@@ -197,13 +197,13 @@ npm run build:site  # builds static/crossfilter-charts.js and the site
 
 Don't add a script named `build`, `prepare` or `install`. npm would then install all development packages, about 390 MB, in every project that installs the library from GitHub.
 
-| Path               | Contents                                                                                                                                                                                              |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `library/`         | The library. It depends on D3, d3-sankey and lucide.                                                                                                                                                  |
-| `library/types.js` | The list of chart types, and how to add one. Each chart file describes its own fields and settings.                                                                                                   |
-| `src/`             | The website, built with SvelteKit. `src/lib/gallery.js` lists the charts on the front page, and `src/lib/own/` contains the custom chart examples.                                                    |
-| `docs/`            | The source of the docs: `guide.md`, and `texts.js` with a text for every chart type and setting. `scripts/make-docs.js` fills in the tables. `previews/` has the recordings of this README.           |
-| `scripts/`         | `make-docs.js` generates the docs, the JSON schema and the TypeScript types, `pack-foods.js` and `pack-earthquakes.js` prepare the demo data, `make-world.js` the map, and `make-icons.js` the icons. |
+| Path               | Contents                                                                                                                                                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `library/`         | The library. It depends on D3, d3-sankey and lucide.                                                                                                                                                                                                                     |
+| `library/types.js` | The list of chart types, and how to add one. Each chart file describes its own fields and settings.                                                                                                                                                                      |
+| `src/`             | The website, built with SvelteKit. `src/lib/gallery.js` lists the charts on the front page, and `src/lib/own/` contains the custom chart examples.                                                                                                                       |
+| `docs/`            | The source of the docs: `guide.md`, and `texts.js` with a text for every chart type and setting. `scripts/make-docs.js` fills in the tables. `previews/` has the recordings of this README.                                                                              |
+| `scripts/`         | `make-docs.js` generates the docs, the JSON schema and the TypeScript types, `pack-foods.js` and `pack-earthquakes.js` prepare the demo data, `pack-sample.js` the 20,002 foods that the front page shows first, `make-world.js` the map, and `make-icons.js` the icons. |
 
 ## Design decisions
 

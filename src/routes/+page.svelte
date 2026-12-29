@@ -2,12 +2,14 @@
 	import { onMount } from 'svelte';
 	import { asset } from '$app/paths';
 	import { loadStore } from 'crossfilter-charts';
-	import Board from '$lib/Board.svelte';
 	import Code from '$lib/Code.svelte';
+	import CopyButton from '$lib/CopyButton.svelte';
+	import Stage from '$lib/Stage.svelte';
 	import {
 		EARTHQUAKES,
 		EARTHQUAKE_COUNT,
 		FOODS,
+		FOODS_SAMPLE,
 		FOOD_COUNT,
 		TYPE_COUNT,
 		addOwnTypes,
@@ -21,16 +23,7 @@
 
 	let { data } = $props();
 
-	const EXAMPLE = `import { crossfilterCharts } from 'crossfilter-charts';
-
-crossfilterCharts('#app', {
-  data: 'foods.csv',
-  charts: [
-    { type: 'donut', field: 'grade' },
-    { type: 'histogram', field: 'sugar' },
-    { type: 'table' }
-  ]
-});`;
+	const INSTALL = `npm install ${data.repository}`;
 	const AI_PROMPT = `Build it with crossfilter-charts.
 Read ${data.site}/llms.txt first.`;
 	const SPANS = {
@@ -39,39 +32,110 @@ Read ${data.site}/llms.txt first.`;
 		8: 'lg:col-span-8',
 		12: 'lg:col-span-12'
 	};
+	/** The places with charts of the foods: the bar at the top and the sections. */
+	const PLACE_COUNT = 1 + gallery.length + own.length;
+	/** How long the last charts of all foods need to draw themselves, before they replace those of the sample. */
+	const DRAWING_MS = 1500;
 
 	const formatCount = (count) => count.toLocaleString('en');
+	const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+	/** Lets the browser draw the page and react to the visitor. */
+	const nextFrame = () =>
+		new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
-	let store = $state.raw(null);
-	let earthquakes = $state.raw(null);
-	let loaded = $state(0);
+	/** The stores of the foods: first the sample, then for a moment both, then all foods. */
+	let stores = $state.raw([]);
+	/** The number of places that have charts of all foods behind those of the sample. */
+	let doubled = $state(0);
+	let earthquakes = $state.raw([]);
+	let hasOwnTypes = $state(false);
 	let problem = $state('');
+	let isPressed = false;
+	/** The boards with the bar at the top: of the sample, then of all foods. Each knows the filters of its charts. */
+	const bars = [];
+
+	const isSample = $derived(stores[0] && stores[0].count < FOOD_COUNT);
 
 	onMount(async () => {
 		try {
-			[store, earthquakes] = await Promise.all([
-				loadStore(asset(FOODS), { fields: foodFields, onProgress: (share) => (loaded = share) }),
-				loadStore(asset(EARTHQUAKES)),
-				addOwnTypes(),
-				// Each section has a board of its own, which would load its chart after the page is drawn.
-				import('crossfilter-charts/charts')
-			]);
+			await showSample();
+			await Promise.all([showAllFoods(), showEarthquakes(), showOwnTypes()]);
 		} catch (error) {
 			problem = error.message;
 			throw error;
 		}
 	});
 
-	const barConfig = $derived({ ...shared, data: store, charts: [], hasSpeed: true });
-	const configFor = (chart) => ({ ...shared, data: store, charts: [chart], hasBar: false });
-	const dotMapConfig = $derived({
-		data: earthquakes,
-		rows: dotMap.rows,
-		charts: [dotMap.chart]
+	async function showSample() {
+		const [sample] = await Promise.all([
+			loadStore(asset(FOODS_SAMPLE), { fields: foodFields }),
+			// Each section has a board of its own, which would load its chart after the page is drawn.
+			import('crossfilter-charts/charts')
+		]);
+		stores = [sample];
+	}
+
+	/**
+	 * Replaces the sample with all foods. Their charts are created behind those of the sample, one per frame,
+	 * so that the page never freezes. The filters stay, and a drag is not interrupted.
+	 */
+	async function showAllFoods() {
+		const [sample] = stores;
+		const all = await loadStore(asset(FOODS), { fields: foodFields });
+		stores = [sample, all];
+		for (doubled = 1; doubled < PLACE_COUNT; doubled++) await nextFrame();
+		await wait(DRAWING_MS);
+		while (isPressed) await wait(100);
+		const [bar, barOfAll] = bars;
+		if (!barOfAll) return; // the visitor has left the page
+		copyFilters(bar, barOfAll);
+		stores = [all];
+		// The browser console can try the board: board.filter('grade', ['A']).
+		window.board = barOfAll;
+	}
+
+	async function showEarthquakes() {
+		earthquakes = [await loadStore(asset(EARTHQUAKES))];
+	}
+
+	async function showOwnTypes() {
+		await addOwnTypes();
+		hasOwnTypes = true;
+	}
+
+	/** Sets the filters that changed since the second board was created. */
+	function copyFilters(from, to) {
+		const filters = from.filters();
+		const old = to.filters();
+		Object.keys({ ...old, ...filters })
+			.filter((name) => JSON.stringify(old[name]) !== JSON.stringify(filters[name]))
+			.map((name) => to.filter(name, filters[name] ?? null));
+	}
+
+	/** The stores of a place, from 0 for the bar to PLACE_COUNT - 1. */
+	const storesOf = (place) => stores.slice(0, place < doubled ? 2 : 1);
+
+	const barConfig = (store) => ({
+		...shared,
+		data: store,
+		charts: [],
+		hasSpeed: true,
+		filters: bars[0]?.filters()
 	});
-	/** The browser console can try the board: board.filter('grade', ['A']). */
-	const expose = (board) => (window.board = board);
+	const configFor = (chart) => (store) => ({
+		...shared,
+		data: store,
+		charts: [chart],
+		hasBar: false
+	});
+	const dotMapConfig = (store) => ({ data: store, rows: dotMap.rows, charts: [dotMap.chart] });
 </script>
+
+<svelte:window
+	onpointerdown={() => (isPressed = true)}
+	onpointerup={() => (isPressed = false)}
+	onpointercancel={() => (isPressed = false)}
+/>
 
 <svelte:head>
 	<title>crossfilter-charts: linked charts for JavaScript dashboards</title>
@@ -79,91 +143,94 @@ Read ${data.site}/llms.txt first.`;
 		name="description"
 		content="A JavaScript library with {TYPE_COUNT} linked chart types. Click or drag on one chart to filter all the others, with datasets of a million rows or more."
 	/>
+	<!-- The sample loads together with the code, so that the charts show right away. -->
+	<link rel="preload" as="fetch" crossorigin="anonymous" href={asset(FOODS_SAMPLE)} />
 </svelte:head>
 
 <section
-	class="grid items-center gap-x-12 gap-y-6 px-4 pt-10 pb-8 sm:px-6 lg:grid-cols-[1fr_33rem]"
+	class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 px-4 pt-6 pb-4 text-sm text-muted sm:px-6"
 >
 	<div class="min-w-0">
-		<h1 class="max-w-[18ch] text-4xl font-bold tracking-tight text-balance sm:text-5xl">
-			Charts that filter each other
-		</h1>
-		<p class="mt-4 max-w-[52ch] text-lg text-muted">
-			A JavaScript library with {TYPE_COUNT} chart types, set up with one config object. Click or drag
-			on any chart below to filter the others. The demo uses {formatCount(FOOD_COUNT)} products from Open
-			Food Facts.
+		<h1 class="text-2xl font-bold tracking-tight text-ink">Charts that filter each other</h1>
+		<p class="mt-1">
+			{TYPE_COUNT} chart types for JavaScript. Click or drag on a chart to filter the others.
 		</p>
-		<p class="mt-5 mb-1.5 text-sm font-semibold">Paste this into your AI tool</p>
-		<Code class="max-w-xl" code={AI_PROMPT} />
+		<p>
+			{#if isSample}
+				A sample of {formatCount(stores[0].count)} foods. All {formatCount(FOOD_COUNT)} are loading.
+			{:else}
+				The data is {formatCount(FOOD_COUNT)} foods from Open Food Facts.
+			{/if}
+		</p>
 	</div>
-	<Code code={EXAMPLE} />
+	<div class="flex max-w-full min-w-0 flex-wrap items-center gap-2 text-ink">
+		<Code class="max-w-full" code={INSTALL} />
+		<CopyButton text={AI_PROMPT} label="Copy a prompt for AI tools" class="bg-raised px-3.5 py-3" />
+	</div>
 </section>
 
 {#if problem}
-	<p class="px-4 py-10 sm:px-6" role="alert">{problem}</p>
-{:else if !store}
-	<div class="px-4 py-16 sm:px-6" role="status">
-		<p>Loading {formatCount(FOOD_COUNT)} foods…</p>
-		<div class="mt-3 h-1.5 w-72 max-w-full overflow-hidden rounded-full bg-raised">
-			<div class="h-full bg-accent" style:width="{loaded * 100}%"></div>
-		</div>
-		<!-- Search engines and AI tools read the page before the data loads. -->
-		<h2 class="mt-10 text-xl font-bold tracking-tight">{TYPE_COUNT} chart types</h2>
-		<ul class="mt-3 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-			{#each Object.values(data.texts) as { title, use } (title)}
-				<li><b class="font-semibold">{title}</b> <span class="block text-muted">{use}</span></li>
-			{/each}
-		</ul>
-	</div>
-{:else}
-	<div class="sticky top-0 z-40"><Board config={barConfig} onready={expose} /></div>
-	<div class="grid gap-x-5 gap-y-10 px-4 pt-8 sm:px-6 lg:grid-cols-12">
-		{#each gallery as { chart, span } (chart.type)}
-			{@const { title, use } = data.texts[chart.type]}
-			<section
-				id={chart.type}
-				class="grid min-w-0 scroll-mt-20 grid-cols-1 grid-rows-[auto_1fr] gap-4 {SPANS[span]}"
-			>
-				<div class="flex min-w-0 flex-col gap-3">
-					{@render heading(title, use)}
-					<Code class="mt-auto" code={asCode(chart)} />
-				</div>
-				<Board config={configFor(chart)} />
-			</section>
-		{/each}
-		<section
-			id={dotMap.chart.type}
-			class="grid min-w-0 scroll-mt-20 grid-cols-1 gap-x-5 gap-y-4 lg:col-span-12 lg:grid-cols-[1fr_2fr]"
-		>
-			<div class="flex min-w-0 flex-col gap-3">
-				{@render heading(data.texts.dotmap.title, data.texts.dotmap.use)}
-				<p class="max-w-[90ch] text-sm text-muted">
-					The foods have no coordinates, so this chart has its own dataset and filters:
-					{formatCount(EARTHQUAKE_COUNT)} earthquakes of magnitude 5 or more, from 1973 to 2025.
-				</p>
-				<Code code={asCode(dotMap.chart)} />
-			</div>
-			<Board config={dotMapConfig} />
-		</section>
-		<div class="lg:col-span-12">
-			<h2 id="own" class="scroll-mt-20 text-3xl font-bold tracking-tight">Custom charts</h2>
-			<p class="mt-2 max-w-[70ch] text-muted">
-				With <code>addChartType</code> you can draw a chart yourself or use one from another
-				library, and it filters together with the built-in charts. The {own.length} examples below are
-				not part of the library. Their full code is next to them.
-			</p>
-		</div>
-		{#each own as { title, use, chart, code } (chart.type)}
-			<section id={chart.type} class="grid min-w-0 scroll-mt-20 grid-cols-1 gap-4 lg:col-span-12">
-				{@render heading(title, use)}
-				<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-					<Code {code} isFilling />
-					<Board config={configFor(chart)} />
-				</div>
-			</section>
-		{/each}
-	</div>
+	<p class="px-4 pb-4 sm:px-6" role="alert">{problem}</p>
 {/if}
+
+<div class="sticky top-0 z-40">
+	<Stage
+		stores={storesOf(0)}
+		configOf={barConfig}
+		onready={(bar) => bars.push(bar)}
+		frame="h-[78px] border-b sm:h-[53px]"
+	/>
+</div>
+<div class="grid gap-x-5 gap-y-10 px-4 pt-6 sm:px-6 lg:grid-cols-12">
+	{#each gallery as { chart, span }, i (chart.type)}
+		{@const { title, use } = data.texts[chart.type]}
+		<!-- The titles, charts and code of sections next to each other line up. -->
+		<section
+			id={chart.type}
+			class="row-span-3 grid min-w-0 scroll-mt-20 grid-cols-1 grid-rows-subgrid gap-y-3 {SPANS[
+				span
+			]}"
+		>
+			{@render heading(title, use)}
+			<Stage stores={storesOf(1 + i)} configOf={configFor(chart)} />
+			<Code class="self-start" code={asCode(chart)} />
+		</section>
+	{/each}
+	<section
+		id={dotMap.chart.type}
+		class="grid min-w-0 scroll-mt-20 grid-cols-1 gap-x-5 gap-y-4 lg:col-span-12 lg:grid-cols-[1fr_2fr]"
+	>
+		<div class="flex min-w-0 flex-col gap-3">
+			{@render heading(data.texts.dotmap.title, data.texts.dotmap.use)}
+			<p class="max-w-[90ch] text-sm text-muted">
+				The foods have no coordinates, so this chart has its own dataset and filters:
+				{formatCount(EARTHQUAKE_COUNT)} earthquakes of magnitude 5 or more, from 1973 to 2025.
+			</p>
+			<Code code={asCode(dotMap.chart)} />
+		</div>
+		<Stage stores={earthquakes} configOf={dotMapConfig} />
+	</section>
+	<div class="lg:col-span-12">
+		<h2 id="own" class="scroll-mt-20 text-3xl font-bold tracking-tight">Custom charts</h2>
+		<p class="mt-2 max-w-[70ch] text-muted">
+			With <code>addChartType</code> you can draw a chart yourself or use one from another library,
+			and it filters together with the built-in charts. The {own.length} examples below are not part of
+			the library. Their full code is next to them.
+		</p>
+	</div>
+	{#each own as { title, use, chart, code }, i (chart.type)}
+		<section id={chart.type} class="grid min-w-0 scroll-mt-20 grid-cols-1 gap-4 lg:col-span-12">
+			{@render heading(title, use)}
+			<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+				<Code {code} isFilling />
+				<Stage
+					stores={hasOwnTypes ? storesOf(1 + gallery.length + i) : []}
+					configOf={configFor(chart)}
+				/>
+			</div>
+		</section>
+	{/each}
+</div>
 
 {#snippet heading(title, use)}
 	<div>

@@ -7,5 +7,6 @@ export const load = () => ({
 	site,
 	description,
 	license,
+	repository,
 	code: `https://github.com/${repository.replace('github:', '')}`
 });

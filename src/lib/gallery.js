@@ -7,6 +7,8 @@ import waffleCode from './own/waffle.js?raw';
 /** The dataset of the front page: the products from Open Food Facts that have a Nutri-Score. */
 export const FOODS = '/data/foods.cfc';
 export const FOOD_COUNT = 1_282_505;
+/** A small part of them, which the page shows until all foods have loaded. */
+export const FOODS_SAMPLE = '/data/foods-sample.cfc';
 
 export const foodFields = {
 	added: { step: 'month' },
