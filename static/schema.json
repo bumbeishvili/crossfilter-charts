@@ -285,7 +285,7 @@
 							},
 							"hasLegend": {
 								"type": "boolean",
-								"description": "Shows the values in a legend."
+								"description": "Writes the names and values next to the shape."
 							},
 							"sum": {
 								"type": "string",
@@ -414,7 +414,7 @@
 							},
 							"hasLegend": {
 								"type": "boolean",
-								"description": "Shows the values in a legend."
+								"description": "Writes the names and values next to the shape."
 							},
 							"sum": {
 								"type": "string",
@@ -940,6 +940,10 @@
 							"share": {
 								"type": "boolean",
 								"description": "Stacks every point to 100% to show shares."
+							},
+							"log": {
+								"type": "boolean",
+								"description": "Starts with a logarithmic scale, which makes low points visible next to high ones. Readers can turn it on and off with the \"Log scale\" button."
 							},
 							"sum": {
 								"type": "string",

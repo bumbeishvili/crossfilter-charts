@@ -73,18 +73,24 @@ const wrap = (name, letters) =>
 			: [...lines, word];
 	}, []);
 
-/** Finds the largest label that fits a cell: the name and the value, only the name, or nothing. */
-function labelFor(cell, name, value) {
+/**
+ * Finds the largest label that fits a cell: the name and the value, only the name, or nothing. The largest cell of a
+ * group also has the name of the `group`, if it fits.
+ */
+function labelFor(cell, name, value, group) {
 	if (!cell.length) return NO_LABEL;
 	const [x, y] = d3.polygonCentroid(cell);
-	const labels = [[value], []].flatMap((end) =>
+	const options = [[group, name, value], [name, value], [name]].slice(group ? 0 : 1);
+	const labels = options.flatMap((texts) =>
 		d3.cross(FONT_SIZES, LINE_LETTERS, (size, letters) => ({
 			size,
-			lines: [...wrap(name, letters), ...end]
+			lines: texts.flatMap((text) =>
+				wrap(text, letters).map((line) => ({ line, isGroup: text === group }))
+			)
 		}))
 	);
 	const label = labels.find(({ size, lines }) => {
-		const halfWidth = d3.max(lines, ({ length }) => length) * size * 0.26 + 3;
+		const halfWidth = d3.max(lines, ({ line }) => line.length) * size * 0.29 + 3;
 		const halfHeight = lines.length * size * 0.6 + 2;
 		return d3
 			.cross([x - halfWidth, x + halfWidth], [y - halfHeight, y + halfHeight])
@@ -145,6 +151,7 @@ addChartType('voronoi', {
 
 		// Find the final site and cell of every item, from the main groups down.
 		const childrenOf = d3.group(items, ({ parent }) => parent);
+		const names = new Map(items.map(({ id, name }) => [id, name]));
 		const final = new Map();
 		const layOut = (parent, polygon) => {
 			const children = (childrenOf.get(parent) ?? []).filter(({ value }) => value > 0);
@@ -190,6 +197,7 @@ addChartType('voronoi', {
 			const [old, next] = [state.now.get(id), final.get(id)];
 			const { item } = next ?? old;
 			const siblings = childrenOf.get(item.parent) ?? [];
+			const rank = siblings.findIndex((sibling) => sibling.id === id);
 			return {
 				id,
 				item,
@@ -197,16 +205,14 @@ addChartType('voronoi', {
 				isGroup: (childrenOf.has(id) ? childrenOf : before).has(id),
 				from: old ?? hidden(next, before.get(item.parent)),
 				to: next ?? hidden(old, after.get(item.parent)),
-				label: next ? labelFor(next.cell, item.name, format(item.value)) : NO_LABEL,
+				label: next
+					? labelFor(next.cell, item.name, format(item.value), rank === 0 && names.get(item.parent))
+					: NO_LABEL,
 				// The largest value of a group has its color, and the others are lighter.
 				fill: d3.interpolateLab(
 					item.color,
 					theme.panel
-				)(
-					item.level > 1
-						? 0.08 + (0.5 * siblings.findIndex((sibling) => sibling.id === id)) / siblings.length
-						: 0
-				)
+				)(item.level > 1 ? 0.08 + (0.5 * rank) / siblings.length : 0)
 			};
 		});
 		const nodesOf = d3.group(nodes, ({ item }) => item.parent);
@@ -262,10 +268,11 @@ addChartType('voronoi', {
 			.attr('fill', ({ fill }) => (d3.lab(fill).l > 55 ? '#111' : '#fff'));
 		labels
 			.selectAll('tspan')
-			.data(({ label: { lines, size } }) => lines.map((line, i) => ({ line, i, lines, size })))
+			.data(({ label: { lines, size } }) => lines.map((line, i) => ({ ...line, i, lines, size })))
 			.join('tspan')
 			.attr('x', 0)
 			.attr('y', ({ i, lines, size }) => (i - (lines.length - 1) / 2) * size * 1.2 + size * 0.35)
+			.attr('font-weight', ({ isGroup }) => (isGroup ? 700 : null))
 			.text(({ line }) => line);
 		const borders = layerOf('borders')
 			.attr('pointer-events', 'none')

@@ -12,6 +12,7 @@
 		FOODS,
 		FOODS_SAMPLE,
 		FOOD_COUNT,
+		HEIGHTS,
 		TYPE_COUNT,
 		addOwnTypes,
 		asCode,
@@ -194,7 +195,7 @@ Read ${data.site}/llms.txt first.`;
 			]}"
 		>
 			{@render heading(title, use)}
-			<Stage stores={storesOf(1 + i)} configOf={configFor(chart)} />
+			<Stage stores={storesOf(1 + i)} configOf={configFor(chart)} heights={HEIGHTS[chart.type]} />
 			<Code class="self-start" code={asCode(chart)} />
 		</section>
 	{/each}
@@ -210,7 +211,7 @@ Read ${data.site}/llms.txt first.`;
 			</p>
 			<Code code={asCode(dotMap.chart)} />
 		</div>
-		<Stage stores={earthquakes} configOf={dotMapConfig} />
+		<Stage stores={earthquakes} configOf={dotMapConfig} heights={HEIGHTS[dotMap.chart.type]} />
 	</section>
 	<div class="lg:col-span-12">
 		<h2 id="own" class="scroll-mt-20 text-3xl font-bold tracking-tight">Custom charts</h2>
@@ -225,7 +226,11 @@ Read ${data.site}/llms.txt first.`;
 			{@render heading(title, use)}
 			<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
 				<Code {code} isFilling />
-				<Stage stores={storesOf(1 + gallery.length + i)} configOf={configFor(chart)} />
+				<Stage
+					stores={storesOf(1 + gallery.length + i)}
+					configOf={configFor(chart)}
+					heights={HEIGHTS[chart.type]}
+				/>
 			</div>
 		</section>
 	{/each}

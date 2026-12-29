@@ -5,7 +5,7 @@
 const CSS = `
 [data-cfc-theme] { font-family: var(--cfc-font); color: var(--cfc-ink); }
 .cfc-chart { position: relative; width: 100%; height: 100%; font-family: var(--cfc-font); }
-.cfc-svg { position: absolute; inset: 0; display: block; overflow: visible; font-family: inherit; }
+.cfc-svg { position: absolute; inset: 0; display: block; overflow: visible; font-family: inherit; user-select: none; -webkit-user-select: none; }
 .cfc-svg text { font-variant-numeric: tabular-nums; }
 .cfc-custom { position: absolute; inset: 0; }
 .cfc-canvas { position: absolute; inset: 0; pointer-events: none; }
@@ -82,7 +82,7 @@ const CSS = `
 .cfc-about { position: absolute; z-index: 45; top: 48px; left: 14px; right: 14px; max-width: 380px; padding: 10px 13px; font-size: 13px; line-height: 1.5; background: var(--cfc-panel); border: 1px solid var(--cfc-frame); border-radius: var(--cfc-small-radius); box-shadow: 0 8px 24px rgb(0 0 0 / 0.16); }
 .cfc-body { flex: 1 1 auto; min-width: 0; }
 .cfc-foot { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 12px; }
-.cfc-board .cfc-toggle { padding: 3px 11px; font-size: 12.5px; background: var(--cfc-raised); border-radius: var(--cfc-pill); }
+.cfc-board .cfc-toggle { flex: none; padding: 3px 11px; font-size: 12.5px; background: var(--cfc-raised); border-radius: var(--cfc-pill); }
 .cfc-board .cfc-toggle[aria-pressed='true'] { color: var(--cfc-on-accent); background: var(--cfc-accent); }
 
 .cfc-state { max-width: 60ch; padding: 48px 24px; font-size: 15px; }

@@ -1,12 +1,22 @@
 import * as d3 from 'd3';
 import { ChartArea, ChartLine, Waves } from 'lucide';
-import { formatShare } from './chart.js';
-import { RangeChart } from './range-chart.js';
+import { readableOn } from '../themes.js';
 import { RANGE } from '../types.js';
+import { formatShare } from './chart.js';
+import { lineShape, spread } from './labels.js';
+import { RangeChart } from './range-chart.js';
 
 const LABEL_SIZE = 12;
+const LABEL_HEIGHT = 14;
+const LINE = [2, 14]; // the start and the end of the line to a name, in pixels from the end of its layer
+const NAME_GAP = 4;
+const MOST_NAME_SHARE = 0.25; // the part of the width that the names at the end can take
+const MOST_LOG_LEVELS = 4;
 
-/** The items of a chart with stacked layers. `share` scales every bin to 100%. */
+/**
+ * The items of a chart with stacked layers. `share` scales every bin to 100%. The name of each layer is inside it, or at
+ * its end if it is too thin.
+ */
 class LayerChart extends RangeChart {
 	constructor(ownAttrs) {
 		super({ share: false, ...ownAttrs });
@@ -46,7 +56,7 @@ class LayerChart extends RangeChart {
 		return [0, ...data.map((d) => d.id + 0.5), data.length].map(along);
 	}
 
-	/** One layer for each color, with its lower and upper edge in every bin. */
+	/** One layer for each color, with its lower and upper edge and the value of all layers in every bin. */
 	layers() {
 		const { data } = this.getState();
 		const bins = [data[0], ...data, data.at(-1)];
@@ -54,17 +64,130 @@ class LayerChart extends RangeChart {
 			id,
 			name,
 			color,
-			edges: bins.map(({ parts }) => [parts[i].from, parts[i].to])
+			edges: bins.map(({ parts, value }) => [parts[i].from, parts[i].to, value])
 		}));
+	}
+
+	/** The lower and the upper edge of a layer in pixels, for one bin. */
+	pixelsOf([low, high]) {
+		return [low, high].map(this.getState().across);
 	}
 
 	/**
 	 * Animates layers by their pixel positions: [x, low, high] for each edge. Animating the values would
 	 * draw the old ones on the new scale, far outside the chart.
 	 */
-	drawLayers(paths, shape, pixelsOf = (edge) => edge.map(this.getState().across)) {
+	drawLayers(paths, shape) {
 		const places = this.places();
-		this.morph(paths, ({ edges }) => edges.map((edge, i) => [places[i], ...pixelsOf(edge)]), shape);
+		this.morph(
+			paths,
+			({ edges }) => edges.map((edge, i) => [places[i], ...this.pixelsOf(edge)]),
+			shape
+		);
+	}
+
+	// ---- names ----
+
+	/** Leaves room for names at the end of the layers, unless they are too long for the width of the chart. */
+	measure() {
+		super.measure();
+		const widest = d3.max(this.colorNames(), (name) => this.nameWidth(name)) ?? 0;
+		const room = LINE[1] + NAME_GAP + Math.ceil(widest);
+		const hasEndNames = widest > 0 && room <= this.getState().svgWidth * MOST_NAME_SHARE;
+		this.setState({ hasEndNames, marginRight: hasEndNames ? room : 0 });
+		this.setSize();
+	}
+
+	needsLegend() {
+		return super.needsLegend() && !this.getState().hasEndNames;
+	}
+
+	nameWidth(name) {
+		return this.widthOf(name, LABEL_SIZE, 600);
+	}
+
+	/** The place inside a layer where its name has the most room, or null if it doesn't fit. */
+	placeInside({ name, edges }) {
+		const places = this.places();
+		const pixels = edges.map((edge) => this.pixelsOf(edge));
+		const half = this.nameWidth(name) / 2 + NAME_GAP;
+		const edgeAt = d3.scaleLinear(places, pixels);
+		const spots = places
+			.filter((x) => x >= half && x <= places.at(-1) - half)
+			.map((x) => {
+				const between = pixels.filter((_, i) => Math.abs(places[i] - x) <= half);
+				// `edgeAt` reuses its array.
+				const under = [...between, [...edgeAt(x - half)], [...edgeAt(x + half)]];
+				const top = d3.max(under, ([, high]) => high);
+				const bottom = d3.min(under, ([low]) => low);
+				return { x, y: (top + bottom) / 2, room: bottom - top };
+			});
+		const best = d3.greatest(spots, ({ room }) => room);
+		return best?.room > LABEL_HEIGHT ? best : null;
+	}
+
+	/** The height of the end of a layer, where the line to its name starts. */
+	endOf(edge) {
+		return d3.mean(this.pixelsOf(edge));
+	}
+
+	/** Writes the name of each layer that has rows. Clicking a name filters by it. */
+	drawNames(layers) {
+		const { chart, chartWidth, chartHeight, hasEndNames } = this.getState();
+		const named = layers
+			.filter(({ name, edges }) => name && edges.some(([low, high]) => high > low))
+			.map((layer) => ({ ...layer, place: this.placeInside(layer) }));
+		const inside = named
+			.filter(({ place }) => place)
+			.map(({ place, ...layer }) => ({ ...layer, ...place, fill: readableOn(layer.color) }));
+		// The first layer is at the bottom, so its name is the lowest if all layers end at the same height.
+		const thin = hasEndNames ? named.filter(({ place }) => !place).reverse() : [];
+		const atEnd = spread(
+			thin.map(({ edges, ...layer }) => ({
+				...layer,
+				end: this.endOf(edges.at(-1)),
+				x: chartWidth + LINE[1] + NAME_GAP + this.nameWidth(layer.name) / 2,
+				y: this.endOf(edges.at(-1)),
+				height: LABEL_HEIGHT,
+				isAtEnd: true,
+				fill: 'var(--cfc-ink)'
+			})),
+			{ bottom: chartHeight + LABEL_HEIGHT / 2 }
+		);
+		this.setState({ insideNames: inside });
+
+		const lines = this.marks(chart._add('g.name-line-layer'), 'path.name-line', atEnd)
+			.attr('fill', 'none')
+			.attr('stroke', (d) => d.color)
+			.attr('stroke-width', 2);
+		const [start, stop] = LINE.map((distance) => chartWidth + distance);
+		this.morph(lines, ({ end, y }) => [start, end, stop, y], lineShape);
+		this.showLast(lines);
+
+		const texts = this.marks(chart._add('g.name-layer'), 'text.layer-name', [...inside, ...atEnd])
+			.attr('dy', '0.35em')
+			.attr('text-anchor', 'middle')
+			.attr('font-size', LABEL_SIZE)
+			.attr('font-weight', 600)
+			.attr('fill', (d) => d.fill)
+			.text((d) => d.name);
+		this.asButtons(texts, this.colorField()?.name, { pick: (d) => this.togglePickedColor(d.id) })
+			.attr('pointer-events', (d) => (d.isAtEnd ? null : 'none')) // a drag can start on a name
+			.on('mousemove', null)
+			.on('mouseleave', null);
+		this.move(texts, (places) => places.attr('x', (d) => d.x).attr('y', (d) => d.y));
+		this.showLast(texts);
+	}
+
+	/** A click on a name inside a layer. The brush is above the names, so they don't get the click themselves. */
+	clickMark(event) {
+		const { chart, insideNames } = this.getState();
+		const [x, y] = d3.pointer(event, chart.node());
+		const clicked = insideNames.find(
+			(d) =>
+				Math.abs(d.x - x) <= this.nameWidth(d.name) / 2 && Math.abs(d.y - y) <= LABEL_HEIGHT / 2
+		);
+		return Boolean(clicked) && this.togglePickedColor(clicked.id);
 	}
 }
 
@@ -74,8 +197,38 @@ const highOf = ([, , high]) => high;
 const layerShape = d3.area(xOf, lowOf, highOf).curve(d3.curveMonotoneX);
 const edgeShape = d3.line(xOf, highOf).curve(d3.curveMonotoneX);
 
-/** A line for all rows, above areas stacked by color. */
+/**
+ * A line for all rows, above areas stacked by color. With `log`, the height is logarithmic, and the colors split it by
+ * their shares. Stacked logarithms would give the first color nearly all of the height.
+ */
 export class Area extends LayerChart {
+	constructor(ownAttrs) {
+		super({ log: false, ...ownAttrs });
+	}
+
+	isLog() {
+		const { log, share } = this.getState();
+		return log && !share;
+	}
+
+	/** This scale is close to a logarithm, but it also has a place for 0. */
+	scaleOf(low, high) {
+		return this.isLog() ? d3.scaleSymlog().domain([low, high]) : super.scaleOf(low, high);
+	}
+
+	levelsOf(low, high) {
+		const powers = d3.range(Math.floor(Math.log10(high)) + 1).map((power) => 10 ** power);
+		if (!this.isLog() || powers.length < 2) return super.levelsOf(low, high);
+		const step = Math.ceil(powers.length / MOST_LOG_LEVELS);
+		return powers.reverse().filter((_, i) => i % step === 0);
+	}
+
+	pixelsOf([low, high, total]) {
+		if (!this.isLog() || !total) return super.pixelsOf([low, high]);
+		const { across } = this.getState();
+		return [low, high].map(d3.scaleLinear([0, total], [across(0), across(total)]));
+	}
+
 	drawMarks() {
 		const { chart, share, color } = this.getState();
 		const layers = this.layers();
@@ -91,6 +244,7 @@ export class Area extends LayerChart {
 			.attr('stroke', color ? 'var(--cfc-ink)' : 'var(--cfc-accent)')
 			.attr('stroke-width', 2);
 		this.drawLayers(total, edgeShape);
+		this.drawNames(layers);
 	}
 }
 
@@ -127,42 +281,15 @@ export class Stream extends LayerChart {
 	}
 
 	drawMarks() {
-		const { chart, across } = this.getState();
-		const places = this.places();
 		const layers = this.layers();
-		const areas = chart
-			._add('g.area-layer')
+		const areas = this.getState()
+			.chart._add('g.area-layer')
 			._add('path.area', layers)
 			.attr('fill', (d) => d.color)
 			.attr('stroke', 'var(--cfc-panel)')
 			.attr('stroke-width', 0.8);
 		this.drawLayers(areas, layerShape);
-
-		// Each name is placed at the widest part of its layer, if it fits.
-		const labels = layers.flatMap(({ id, name, edges }) => {
-			if (!name) return [];
-			const half = this.widthOf(name, LABEL_SIZE, 600) / 2 + 4;
-			const spots = places
-				.filter((x) => x >= half && x <= places.at(-1) - half)
-				.map((x) => {
-					const under = edges.filter((_, i) => Math.abs(places[i] - x) <= half);
-					const top = d3.max(under, ([, high]) => across(high));
-					const bottom = d3.min(under, ([low]) => across(low));
-					return { id, name, x, y: (top + bottom) / 2, room: bottom - top };
-				});
-			const best = d3.greatest(spots, ({ room }) => room);
-			return best?.room > LABEL_SIZE ? [best] : [];
-		});
-		const texts = this.marks(chart, 'text.layer-name', labels)
-			.attr('dy', '0.35em')
-			.attr('text-anchor', 'middle')
-			.attr('font-size', LABEL_SIZE)
-			.attr('font-weight', 600)
-			.attr('class', 'layer-name cfc-halo')
-			.attr('pointer-events', 'none') // a drag can start on a name
-			.text((d) => d.name);
-		this.move(texts, (places) => places.attr('x', (d) => d.x).attr('y', (d) => d.y));
-		this.showLast(texts);
+		this.drawNames(layers);
 	}
 }
 
@@ -177,66 +304,32 @@ export class Lines extends LayerChart {
 		return false;
 	}
 
+	pixelsOf([low, high]) {
+		const { across } = this.getState();
+		return [across(0), across(high - low)];
+	}
+
+	/** All names are at the end of their line. */
+	placeInside() {
+		return null;
+	}
+
+	endOf(edge) {
+		return this.pixelsOf(edge)[1];
+	}
+
 	drawMarks() {
-		const { chart, across, chartWidth, chartHeight } = this.getState();
 		const layers = this.layers();
-		const lines = chart
-			._add('g.line-layer')
+		const lines = this.getState()
+			.chart._add('g.line-layer')
 			._add('path.line', layers)
 			.attr('fill', 'none')
 			.attr('stroke', (d) => d.color)
 			.attr('stroke-width', 2.2)
 			.attr('stroke-linejoin', 'round');
-		this.drawLayers(lines, edgeShape, ([low, high]) => [across(0), across(high - low)]);
-
-		// Lines with rows have their name at the end. Names that would overlap are moved apart.
-		const labels = spread(
-			layers
-				.filter(({ name, edges }) => name && edges.some(([low, high]) => high > low))
-				.map(({ id, name, edges }) => ({
-					id,
-					name,
-					y: across(edges.at(-1)[1] - edges.at(-1)[0])
-				})),
-			LABEL_SIZE + 2,
-			chartHeight
-		);
-		const texts = this.marks(chart, 'text.line-name', labels)
-			.attr('x', chartWidth + 6)
-			.attr('dy', '0.35em')
-			.attr('font-size', LABEL_SIZE)
-			.attr('font-weight', 600)
-			.attr('fill', 'var(--cfc-ink)')
-			.text((d) => d.name);
-		this.move(texts, (places) => places.attr('y', (d) => d.y));
-		this.showLast(texts);
+		this.drawLayers(lines, edgeShape);
+		this.drawNames(layers);
 	}
-
-	measure() {
-		super.measure();
-		const names = this.getState().views[0].splitField?.names ?? [];
-		this.setState({
-			marginRight: Math.min(
-				120,
-				10 + (d3.max(names, (name) => this.widthOf(name, LABEL_SIZE, 600)) ?? 0)
-			)
-		});
-		this.setSize();
-	}
-}
-
-/** Moves labels apart until none overlap: first down, then up again from the bottom. */
-function spread(labels, gap, lowest) {
-	const down = d3
-		.sort(labels, (d) => d.y)
-		.reduce(
-			(all, d) => [...all, { ...d, y: Math.max(d.y, (all.at(-1)?.y ?? -Infinity) + gap) }],
-			[]
-		);
-	return down.reduceRight(
-		(all, d) => [{ ...d, y: Math.min(d.y, all[0] ? all[0].y - gap : lowest) }, ...all],
-		[]
-	);
 }
 
 /** "Kind over time" for a date, and "Kind by sugar" for anything else. */
@@ -249,10 +342,14 @@ export const types = {
 		width: 8,
 		shared: ['color', 'sum', 'average'],
 		fields: { field: { accepts: RANGE } },
-		options: { share: { type: 'boolean', default: false } },
+		options: {
+			share: { type: 'boolean', default: false },
+			log: { type: 'boolean', default: false }
+		},
+		switches: ({ share }) => (share ? {} : { log: 'Log scale' }),
 		heading: '{field}',
 		about:
-			'The number of {rows} at each point of {field}. Drag to select a range, then drag the selection to move it or click it to clear it.'
+			'The number of {rows} at each point of {field}. Drag to select a range, then drag the selection to move it or click it to clear it. The log scale makes low points visible: each line of the grid is several times higher than the one below, and the colors still show their shares of the total.'
 	},
 	stream: {
 		Chart: Stream,
@@ -264,7 +361,7 @@ export const types = {
 		options: {},
 		heading: alongHeading,
 		about:
-			'Each layer is a value of {color}, and thicker layers have more {rows}. Drag to select a range.'
+			'Each layer is a value of {color}, and thicker layers have more {rows}. Drag to select a range, or click a name to filter by it.'
 	},
 	lines: {
 		Chart: Lines,
@@ -275,6 +372,7 @@ export const types = {
 		fields: { field: { accepts: RANGE } },
 		options: { share: { type: 'boolean', default: false } },
 		heading: alongHeading,
-		about: 'Each line is a value of {color}. Drag to select a range.'
+		about:
+			'Each line is a value of {color}. Drag to select a range, or click a name to filter by it.'
 	}
 };

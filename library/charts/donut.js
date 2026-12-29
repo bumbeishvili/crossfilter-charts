@@ -7,8 +7,8 @@ const RING = 0.3; // the thickness of the ring, as a share of the radius
 /** The share of each value, as a slice of a ring. */
 export class Donut extends ShareChart {
 	draw() {
-		const { chart, data } = this.getState();
-		const { size, left, top, list, listWidth } = this.places();
+		const { chart, data, chartHeight } = this.getState();
+		const { size, left, top } = this.places();
 		const { name } = this.shownField();
 		const radius = Math.max(20, size / 2);
 		const arc = d3
@@ -19,25 +19,26 @@ export class Donut extends ShareChart {
 			.padAngle(0.02);
 		const ends = d3.cumsum(data, (d) => d.value);
 		const angleOf = (value) => (value / (ends.at(-1) || 1)) * 2 * Math.PI;
-		const layer = chart
-			._add('g.ring')
-			.attr('transform', `translate(${left + size / 2},${top + size / 2})`);
+		const middle = top + size / 2;
+		const layer = chart._add('g.ring').attr('transform', `translate(${left + size / 2},${middle})`);
 		const slices = this.asButtons(
 			layer._add(
 				'path.slice',
-				data.map((d, i) => ({ ...d, end: ends[i] }))
+				data.map((d, i) => ({ ...d, end: ends[i], angle: angleOf(ends[i] - d.value / 2) }))
 			),
 			name,
 			this.pickOptions()
 		).attr('fill', (d) => d.color);
-		this.showInMiddle(slices, layer, 2 * radius * (1 - RING));
+		const showOwn = this.drawResting(layer, 2 * radius * (1 - RING));
+		showOwn(slices);
 		this.fade(slices, (d) => this.opacityOf(name, d.id));
 		this.morph(
 			slices,
 			(d) => ({ startAngle: angleOf(d.end - d.value), endAngle: angleOf(d.end) }),
 			arc
 		);
-		if (list) this.drawList(list, listWidth, name);
+		const box = { radius, top: -middle, bottom: chartHeight - middle };
+		this.drawNames(layer, slices.data(), box, name)?.call(showOwn);
 	}
 }
 
@@ -54,6 +55,6 @@ export const types = {
 		},
 		heading: '{field}',
 		about:
-			'Each slice is a share of the {rows}. Click a slice or a legend entry to filter by it. Click it again to clear the filter.'
+			'Each slice is a share of the {rows}. Click a slice or its name to filter by it. Click it again to clear the filter.'
 	}
 };

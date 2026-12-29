@@ -18,7 +18,7 @@ export const TYPES = {
 		fields: { field: 'Each value becomes a slice.' },
 		options: {
 			limit: 'The maximum number of slices. The rest are grouped into "Other".',
-			hasLegend: 'Shows the values in a legend.'
+			hasLegend: 'Writes the names and values next to the shape.'
 		},
 		example: { type: 'donut', field: 'grade' }
 	},
@@ -29,7 +29,7 @@ export const TYPES = {
 		options: {
 			seats: 'The number of seats. Every seat stands for the same share of the rows.',
 			limit: 'The maximum number of groups. The rest are grouped into "Other".',
-			hasLegend: 'Shows the values in a legend.'
+			hasLegend: 'Writes the names and values next to the shape.'
 		},
 		example: { type: 'parliament', field: 'grade' }
 	},
@@ -66,7 +66,10 @@ export const TYPES = {
 		title: 'Area',
 		use: 'Shows how totals change over time or across a number range, stacked by color.',
 		fields: { field: 'The x axis, usually a date.' },
-		options: { share: 'Stacks every point to 100% to show shares.' },
+		options: {
+			share: 'Stacks every point to 100% to show shares.',
+			log: 'Starts with a logarithmic scale, which makes low points visible next to high ones. Readers can turn it on and off with the "Log scale" button.'
+		},
 		example: { type: 'area', field: 'added' }
 	},
 	stream: {

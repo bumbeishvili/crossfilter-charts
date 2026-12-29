@@ -36,6 +36,11 @@ export class WorldMap extends Chart {
 		return Math.min(this.getState().height, Math.round(width * SHAPE));
 	}
 
+	/** Filled countries show amounts and no colors. */
+	needsLegend() {
+		return super.needsLegend() && this.getState().show !== 'fill';
+	}
+
 	openViews() {
 		const { field, show } = this.getState();
 		return [this.openView([field], { split: show === 'fill' ? null : this.colorField() })];

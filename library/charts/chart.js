@@ -61,6 +61,7 @@ export class Chart {
 			marginLeft: 0,
 			views: [],
 			onShow: () => {}, // called when the chart comes back into view
+			onResize: () => {}, // called after the chart was drawn in a new size
 			data: [],
 			firstRender: true,
 			isActive: true, // the chart is in the viewport or close to it
@@ -188,6 +189,7 @@ export class Chart {
 		if (!this.getState().isActive || !this.hasNewSize()) return;
 		// Redraw without a transition, which would lag behind the edge of the card.
 		this.withoutMotion(() => this.render());
+		this.getState().onResize();
 	}
 
 	/** Sets the theme. A chart that is out of view redraws when it becomes visible again. */
@@ -256,6 +258,20 @@ export class Chart {
 		if (!color) return null;
 		const field = this.fieldOf(color).nodes ? this.fieldOf(`${color}.1`) : this.fieldOf(color);
 		return store.firstValues(field.name, field.isOrdered ? MOST_ORDERED_COLORS : MOST_COLORS);
+	}
+
+	/** The names of all colors, in the order of their codes. */
+	colorNames() {
+		const field = this.colorField();
+		if (!field) return [];
+		const hasMissing = this.getState().store.countMissing(field.name) > 0;
+		return hasMissing ? [...field.names, MISSING] : field.names;
+	}
+
+	/** Whether the marks have colors whose names aren't in the chart itself, so that the card needs a legend. */
+	needsLegend() {
+		const { color, average } = this.getState();
+		return Boolean(color) && !average;
 	}
 
 	/** Counts rows by one or two fields, split by the color field. */
@@ -372,6 +388,17 @@ export class Chart {
 		const picks = this.picksOf(name);
 		const next = picks.includes(code) ? picks.filter((pick) => pick !== code) : [...picks, code];
 		this.getState().store.filter(name, next.length ? { picks: next } : null);
+	}
+
+	/**
+	 * Selects a color, or removes it from the selection. Returns false for "Other" and "No value", which aren't one value
+	 * and can't be selected.
+	 */
+	togglePickedColor(code) {
+		const { name, size, hasOther } = this.colorField();
+		const isOne = code < size - (hasOther ? 1 : 0);
+		if (isOne) this.togglePick(name, code);
+		return isOne;
 	}
 
 	/**

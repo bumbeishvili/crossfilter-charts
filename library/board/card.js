@@ -8,7 +8,6 @@ import { icon, make } from './elements.js';
 import { legendOf } from './legend.js';
 
 const OWN = ['type', 'title', 'about', 'icon', 'width'];
-const NAMED = ['lines', 'table']; // these charts don't need a legend
 const SELF_EVIDENT = ['number', 'donut', 'sunburst']; // these charts don't need a summary line
 const FACT_MS = 120; // the summary line updates when a drag pauses
 
@@ -57,8 +56,6 @@ export class Card {
 		this.fields =
 			this.chart.filteredFields?.() ?? // the table has none
 			roles.filter((role) => config[role]).map((role) => store.field(config[role]));
-		// The board has a legend for its color field. Other color fields need a legend in the card.
-		this.hasLegend = Boolean(color) && color !== boardColor && !NAMED.includes(config.type);
 		// The table marks the values of the color field, although it has no `color` setting.
 		if (config.type === 'table') this.chart.color(boardColor);
 		this.element = this.build();
@@ -90,6 +87,9 @@ export class Card {
 		info.addEventListener('click', () => this.showAbout(!this.aboutBox));
 		info.addEventListener('blur', () => this.showAbout(false));
 		info.addEventListener('keydown', (event) => event.key === 'Escape' && this.showAbout(false));
+		const switches = Object.entries(type.switches?.(config) ?? {}).map(([name, label]) =>
+			this.buildSwitch(name, label)
+		);
 		const save =
 			config.type === 'table' &&
 			make('button.cfc-save', { onclick: () => this.save() }, icon(Download), 'Save as CSV');
@@ -109,15 +109,33 @@ export class Card {
 						make('h2.cfc-card-title', {}, title),
 						info,
 						this.fields.length > 0 && this.clearButton,
+						...switches,
 						save
 					),
 					this.fact
 				)
 			),
-			this.hasLegend && this.legend,
+			this.legend,
 			this.body,
 			this.foot
 		);
+	}
+
+	/** A button that turns a setting of the chart on and off, such as the log scale. */
+	buildSwitch(name, label) {
+		const { chart } = this;
+		const button = make(
+			'button.cfc-toggle',
+			{
+				'aria-pressed': String(chart[name]()),
+				onclick: () => {
+					chart[name](!chart[name]()).render();
+					button.setAttribute('aria-pressed', String(chart[name]()));
+				}
+			},
+			label
+		);
+		return button;
 	}
 
 	showAbout(isOpen) {
@@ -137,6 +155,7 @@ export class Card {
 	/** Draws the chart. The card has to be in the DOM. */
 	start() {
 		const { chart, theme, title, rows } = this;
+		chart.onResize?.(() => this.updateLegend()); // the table has no legend
 		chart
 			.container(this.body)
 			.theme(theme)
@@ -160,8 +179,11 @@ export class Card {
 		this.timer = setTimeout(() => this.updateFact(), this.store.isLive ? FACT_MS : 0);
 	}
 
+	/** The colors of the marks. Many charts have the names on the marks and need no legend. The table has none. */
 	updateLegend() {
-		if (!this.hasLegend) return;
+		const isNeeded = this.chart.needsLegend?.() ?? false;
+		this.legend.hidden = !isNeeded;
+		if (!isNeeded) return;
 		const field = this.chart.colorField();
 		this.legend.replaceChildren(legendOf(this.store, field, this.chart.colorsOf(field)));
 	}

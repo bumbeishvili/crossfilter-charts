@@ -1,16 +1,17 @@
 import * as d3 from 'd3';
 import { Chart, formatCount, formatShare } from './chart.js';
-import { fitText } from './text.js';
+import { lineShape, placeAround, roomAround } from './labels.js';
+import { fitText, wrapText } from './text.js';
 
 const ICON_SIZE = 22;
-const ROW_HEIGHT = 26;
-const LEGEND_WIDTH = 190;
-const LEAST_SHAPE = 150; // the width that the shape needs to have the legend beside it
-const GAP = 24;
+const NAME_SIZE = 12.5;
+const NAME_LINE = 15;
+const LABEL_GAP = 4; // between two names with their values
+const LEAST_SHAPE = 116; // the width that the shape keeps on a narrow chart, where long names are shortened
 
 /**
- * The share of each value of a category, with a legend. The middle shows one value: the one under the pointer, the
- * selected one, or the largest. Subclasses draw the shape in `draw()`.
+ * The share of each value of a category, with the names around the shape. The middle shows one value: the one under the
+ * pointer, the selected one, or the largest. Subclasses draw the shape in `draw()`.
  */
 export class ShareChart extends Chart {
 	constructor(ownAttrs) {
@@ -22,7 +23,8 @@ export class ShareChart extends Chart {
 			marginTop: 2,
 			marginBottom: 2,
 			tall: 1, // the height of the shape, as a share of its width
-			widest: 280, // the maximum width of the shape beside the legend
+			roomAbove: 8, // pixels for the names above the shape
+			roomBelow: 8,
 			...ownAttrs
 		});
 	}
@@ -51,52 +53,33 @@ export class ShareChart extends Chart {
 		);
 	}
 
-	/** The box of the shape, with the legend beside it, or below it on a narrow chart. */
+	/** The box of the shape, in the middle of the space that the names leave. */
 	places() {
-		const { chartWidth, chartHeight, hasLegend, data, tall, widest } = this.getState();
-		const listHeight = data.length * ROW_HEIGHT;
-		const fit = (width, height) => Math.min(width, height / tall);
-		if (!hasLegend) {
-			const size = fit(chartWidth, chartHeight);
-			return { size, left: (chartWidth - size) / 2, top: (chartHeight - size * tall) / 2 };
-		}
-		if (this.isBeside(chartWidth)) {
-			const size = Math.min(fit(chartWidth - LEGEND_WIDTH - GAP, chartHeight), widest);
-			const listWidth = Math.min(280, chartWidth - size - GAP);
-			const left = (chartWidth - size - GAP - listWidth) / 2;
-			return {
-				size,
-				left,
-				top: (chartHeight - size * tall) / 2,
-				list: [left + size + GAP, Math.max(0, (chartHeight - listHeight) / 2)],
-				listWidth
-			};
-		}
-		const size = fit(chartWidth, chartHeight - listHeight - GAP / 2);
-		return {
-			size,
-			left: (chartWidth - size) / 2,
-			top: 0,
-			list: [0, chartHeight - listHeight],
-			listWidth: chartWidth
-		};
+		const { chartWidth, chartHeight, hasLegend, tall, roomAbove, roomBelow } = this.getState();
+		const [above, below] = hasLegend ? [roomAbove, roomBelow] : [0, 0];
+		const room = chartHeight - above - below;
+		const beside = hasLegend ? roomAround(this.nameWidth()) : 0;
+		const size = Math.max(40, Math.min(chartWidth - 2 * beside, room / tall));
+		return { size, left: (chartWidth - size) / 2, top: above + (room - size * tall) / 2 };
 	}
 
-	/** Whether the legend fits beside the shape. */
-	isBeside(width) {
-		return width > LEGEND_WIDTH + LEAST_SHAPE + GAP;
+	/** The width for the names on each side. It stays the same when a filter changes the values. */
+	nameWidth() {
+		const { chartWidth, data, isInstant, lastNameWidth = 0 } = this.getState();
+		const names = this.shownField().names.map((name) => this.widthOf(name, NAME_SIZE));
+		const values = data.map((d) => this.widthOf(this.formatValue(d.value), NAME_SIZE, 600));
+		const most = (chartWidth - LEAST_SHAPE) / 2 - roomAround(0);
+		const needed = Math.min(most, Math.ceil(d3.max([...names, ...values]) ?? 0));
+		const width = isInstant ? needed : Math.max(needed, Math.min(most, lastNameWidth));
+		this.setState({ lastNameWidth: width });
+		return width;
 	}
 
-	leastHeight() {
-		const { height, hasLegend, d3Container, container } = this.getState();
-		const width = d3.select(container).node().getBoundingClientRect().width;
-		return hasLegend && !this.isBeside(width) && !d3Container
-			? height + this.shownField().size * ROW_HEIGHT + GAP / 2
-			: height;
-	}
-
-	/** Shows the value under the pointer in the middle, and otherwise the selected one or the largest. */
-	showInMiddle(marks, layer, width) {
+	/**
+	 * Shows a value in the middle: the selected one or the largest. Returns a function that makes marks show their own
+	 * value while the pointer is on them.
+	 */
+	drawResting(layer, width) {
 		const { data } = this.getState();
 		const picks = this.picksOf(this.shownField().name);
 		const resting =
@@ -104,7 +87,8 @@ export class ShareChart extends Chart {
 		this.drawMiddle(layer, resting, width);
 		// Change the text immediately when the pointer moves.
 		const show = (d) => this.withoutMotion(() => this.drawMiddle(layer, d, width));
-		marks.on('mouseenter', (event, d) => show(d)).on('mouseleave.middle', () => show(resting));
+		return (marks) =>
+			marks.on('mouseenter', (event, d) => show(d)).on('mouseleave.middle', () => show(resting));
 	}
 
 	/** "Other" contains many values, so it can't be clicked. */
@@ -115,7 +99,7 @@ export class ShareChart extends Chart {
 
 	/** Writes the share and the name of a value around the origin of a layer, in a circle that is `width` wide. */
 	drawMiddle(layer, item, width) {
-		const { data } = this.getState();
+		const { data, hasLegend } = this.getState();
 		const d = { ...item, id: 'middle' }; // one id for all items, so that the number is animated
 		const all = d3.sum(data, ({ value }) => value);
 		const { icons } = this.shownField();
@@ -138,61 +122,101 @@ export class ShareChart extends Chart {
 			.attr('font-size', share)
 			.attr('font-weight', 700);
 		this.writeNumbers(texts, ({ value }) => (all ? value / all : 0), formatShare);
+		const name = fitText(d.name, width * 0.85, this.textStyle(NAME_SIZE));
 		layer
 			._add('text.share-name', [d])
 			.call(center)
 			.attr('y', share * 0.32 + 18)
-			.attr('font-size', 12.5)
-			.text(fitText(d.name, width * 0.85, this.textStyle(12.5)));
+			.attr('font-size', NAME_SIZE)
+			.text(hasLegend && name !== d.name ? '' : name); // the whole name is next to the shape
 	}
 
 	keepClear(event, d) {
 		const middle = this.getState().chart.selectAll('.share-icon, .share, .share-name');
-		return [...middle.nodes(), ...this.labelsOf('.list-name, .list-value', d.id)];
+		return [...middle.nodes(), ...this.labelsOf('.slice-name, .slice-value', d.id)];
 	}
 
-	drawList([left, top], width, name) {
-		const { chart, data } = this.getState();
-		const rows = this.asButtons(
-			chart._add('g.list')._add('g.list-row', data),
-			name,
-			this.pickOptions()
-		).attr('transform', (d, i) => `translate(${left},${top + i * ROW_HEIGHT})`);
-		this.fade(rows, (d) => this.opacityOf(name, d.id));
-		rows
+	/**
+	 * Writes the name and the value of each item next to its slice, with a line between them. `items` have the `angle` of
+	 * the middle of their slice, clockwise from the top. `box` has the `radius` of the shape, and the `top` and `bottom`
+	 * of the space for the names, from the center.
+	 */
+	drawNames(layer, items, box, name) {
+		if (!this.getState().hasLegend) return null;
+		const labels = placeAround(this.labelsFor(items, box), box);
+		const opacityOf = (d) => this.opacityOf(name, d.id);
+		const lines = this.marks(layer._add('g.line-layer'), 'path.slice-line', labels, { opacityOf })
+			.attr('fill', 'none')
+			.attr('stroke', (d) => d.color)
+			.attr('stroke-width', 1.5);
+		this.morph(lines, (d) => d.line, lineShape);
+		this.showLast(lines);
+
+		const groups = this.marks(layer._add('g.name-layer'), 'g.slice-label', labels, { opacityOf });
+		this.asButtons(groups, name, this.pickOptions());
+		this.move(groups, (places) => places.attr('transform', ({ x, y }) => `translate(${x},${y})`));
+		groups
 			._add('rect.hit-area', (d) => [d])
-			.attr('width', width)
-			.attr('height', ROW_HEIGHT)
+			.attr('x', (d) => d.left - d.x)
+			.attr('y', (d) => -d.height / 2)
+			.attr('width', (d) => d.width)
+			.attr('height', (d) => d.height)
 			.attr('fill', 'transparent');
-		rows
-			._add('rect.swatch', (d) => [d])
-			.attr('y', 8)
-			.attr('width', 10)
-			.attr('height', 10)
-			.attr('rx', 3)
-			.attr('fill', (d) => d.color);
-		const text = (texts) =>
+		const place = (texts) =>
 			texts
-				.attr('y', ROW_HEIGHT / 2)
-				.attr('dy', '0.35em')
-				.attr('font-size', 13)
+				.attr('text-anchor', (d) => d.anchor)
+				.attr('font-size', NAME_SIZE)
 				.attr('fill', 'var(--cfc-ink)');
-		const numberWidth = d3.max(data, (d) => this.widthOf(this.formatValue(d.value), 13, 600)) ?? 0;
-		rows
-			._add('text.list-name', (d) => [d])
-			.call(text)
-			.attr('x', 18)
-			.text((d) => fitText(d.name, width - 30 - numberWidth, this.textStyle(13)));
-		const numbers = rows
-			._add('text.list-value', (d) => [d])
-			.call(text)
-			.attr('x', width)
-			.attr('text-anchor', 'end')
+		const topOf = (d) => (-NAME_LINE * (d.lines.length + d.hasValue)) / 2;
+		const baseOf = (d, line) => topOf(d) + (line + 0.78) * NAME_LINE;
+		groups
+			._add('text.slice-name', (d) => [d])
+			.call(place)
+			._add('tspan.name-line', (d) => d.lines.map((text, id) => ({ id, text, y: baseOf(d, id) })))
+			.attr('x', 0)
+			.attr('y', (d) => d.y)
+			.text((d) => d.text);
+		const values = groups
+			._add('text.slice-value', (d) => (d.hasValue ? [d] : []))
+			.call(place)
+			.attr('y', (d) => baseOf(d, d.lines.length))
 			.attr('font-weight', 600);
 		this.writeNumbers(
-			numbers,
+			values,
 			(d) => d.value,
 			(value) => this.formatValue(value)
+		);
+		this.showLast(groups);
+		return groups;
+	}
+
+	/** The text and the size of each label. If they don't all fit, they have no values, and the smallest are left out. */
+	labelsFor(items, { top, bottom }) {
+		const { lastNameWidth: room } = this.getState();
+		const style = this.textStyle(NAME_SIZE);
+		const labelOf = (d, lines, hasValue) => {
+			const widths = lines.map((line) => this.widthOf(line, NAME_SIZE));
+			if (hasValue) widths.push(this.widthOf(this.formatValue(d.value), NAME_SIZE, 600));
+			const height = (lines.length + hasValue) * NAME_LINE + (hasValue ? LABEL_GAP : 0);
+			return { ...d, lines, hasValue, width: d3.max(widths), height };
+		};
+		const shown = items.filter(({ value }) => value > 0);
+		const sides = d3.groups(
+			shown.map((d) => {
+				const lines = wrapText(d.name, room, style);
+				const isWhole = lines.length === 1 || lines.length === 2;
+				return labelOf(d, isWhole ? lines : [fitText(d.name, room, style)], true);
+			}),
+			({ angle }) => Math.sin(angle) < 0
+		);
+		if (sides.every(([, own]) => d3.sum(own, ({ height }) => height) <= bottom - top))
+			return sides.flatMap(([, own]) => own);
+		const count = Math.floor((bottom - top) / NAME_LINE);
+		return sides.flatMap(([, own]) =>
+			d3
+				.sort(own, (d) => -d.value)
+				.slice(0, count)
+				.map((d) => labelOf(d, [fitText(d.name, room, style)], false))
 		);
 	}
 

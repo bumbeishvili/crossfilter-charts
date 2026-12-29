@@ -189,7 +189,7 @@ Shows how a category splits into parts. It works best with eight values or fewer
 
 - `field` (a category): Each value becomes a slice.
 - `limit`: The maximum number of slices. The rest are grouped into "Other". Default: `8`.
-- `hasLegend`: Shows the values in a legend. Default: `true`.
+- `hasLegend`: Writes the names and values next to the shape. Default: `true`.
 - Shared settings: `sum`.
 
 ### Parliament: `parliament`
@@ -203,7 +203,7 @@ Shows the shares of a category as seats in a half circle, the way election resul
 - `field` (a category): Each value becomes a group of seats.
 - `seats`: The number of seats. Every seat stands for the same share of the rows. Default: `200`.
 - `limit`: The maximum number of groups. The rest are grouped into "Other". Default: `8`.
-- `hasLegend`: Shows the values in a legend. Default: `true`.
+- `hasLegend`: Writes the names and values next to the shape. Default: `true`.
 - Shared settings: `sum`.
 
 ### Bars: `bars`
@@ -254,6 +254,7 @@ Shows how totals change over time or across a number range, stacked by color.
 
 - `field` (a number, a date or an ordered category): The x axis, usually a date.
 - `share`: Stacks every point to 100% to show shares. Default: `false`.
+- `log`: Starts with a logarithmic scale, which makes low points visible next to high ones. Readers can turn it on and off with the "Log scale" button. Default: `false`.
 - Shared settings: `color`, `sum`, `average`.
 
 ### Stream: `stream`

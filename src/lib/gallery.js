@@ -75,6 +75,43 @@ export const gallery = [
 	}
 ];
 
+/**
+ * The height of each card on a phone and on a wider page, in pixels. The page keeps this space free until the chart is
+ * ready, so that nothing jumps while a visitor scrolls. After a change to a chart, measure its card again.
+ */
+export const HEIGHTS = {
+	area: [312, 318],
+	donut: [331, 331],
+	treemap: [608, 614],
+	columns: [409, 415],
+	parliament: [302, 308],
+	number: [192, 192],
+	histogram: [377, 377],
+	radial: [372, 372],
+	map: [320, 593],
+	bars: [461, 461],
+	scatter: [488, 494],
+	heatmap: [384, 390],
+	stream: [459, 355],
+	box: [520, 497],
+	ridgeline: [341, 347],
+	parallel: [684, 547],
+	sankey: [477, 482],
+	mosaic: [462, 467],
+	sunburst: [521, 527],
+	pack: [497, 503],
+	network: [527, 533],
+	calendar: [720, 430],
+	lines: [349, 355],
+	table: [570, 573],
+	dotmap: [315, 536],
+	waffle: [332, 338],
+	globe: [529, 535],
+	chord: [499, 505],
+	voronoi: [591, 597],
+	radar: [332, 338]
+};
+
 /** The dot map has a dataset of its own, because the foods have no coordinates. */
 export const EARTHQUAKES = '/data/earthquakes.cfc';
 export const EARTHQUAKE_COUNT = 87_864;

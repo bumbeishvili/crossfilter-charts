@@ -5,7 +5,6 @@ import { RANGE } from '../types.js';
 import { LABEL_SIZE, ticksOf, withRoom } from './axis.js';
 import { drawOnCanvas } from './canvas.js';
 import { Chart, formatCount } from './chart.js';
-import { styleBrush } from './range-chart.js';
 import { pickedRangeOf, rangeAfterClick, rangeAfterKey, wholeBins } from './ranges.js';
 import { rowColors, rowTip } from './rows.js';
 import { fitText } from './text.js';
@@ -17,6 +16,7 @@ const NAME_LINE = 16;
 const NAME_GAP = 10;
 const REACH = 8; // pixels, the maximum distance between the pointer and a line
 const TICK_GAP = 6;
+const RANGE_LABEL = { height: 20, padding: 8, gap: 7 }; // the label with the selected range
 const BEHIND = 0.06; // the opacity of the lines outside the selection
 
 const numberFields = (store) =>
@@ -97,25 +97,28 @@ export class Parallel extends Chart {
 		svg.style('position', 'relative').style('z-index', 1); // above the canvas
 		const fields = this.axisFields();
 		const step = chartWidth / (fields.length - 1);
-		const axes = fields.map((field, i) => ({
-			id: field.name,
-			field,
-			x: i * step,
-			isLast: i === fields.length - 1,
-			// Numbers increase upwards. Names are listed from top to bottom.
-			along: d3
-				.scaleLinear()
-				.domain([0, field.size])
-				.range(field.edges ? [chartHeight, 0] : [0, chartHeight])
-				.clamp(true)
-				.unknown(NaN)
-		}));
+		const axes = fields
+			.map((field, i) => ({
+				id: field.name,
+				field,
+				x: i * step,
+				isLast: i === fields.length - 1,
+				// Numbers increase upwards. Names are listed from top to bottom.
+				along: d3
+					.scaleLinear()
+					.domain([0, field.size])
+					.range(field.edges ? [chartHeight, 0] : [0, chartHeight])
+					.clamp(true)
+					.unknown(NaN)
+			}))
+			.map((axis) => ({ ...axis, picked: this.rangeLabel(axis) }));
 		this.setState({ axes, step });
 		chart.selectAll('.hover-line').remove();
 		this.drawLines();
 		this.drawAxes();
 		this.drawNames();
 		this.drawBrushes();
+		this.drawRanges();
 		this.drawCount();
 		svg
 			.on('mousemove', (event) => this.showLine(event, this.lineAt(event)))
@@ -156,6 +159,24 @@ export class Parallel extends Chart {
 		});
 	}
 
+	/** The label with the selected range of an axis: above the box, or below it at the top of the chart. */
+	rangeLabel({ field, along, x }) {
+		const { store, chartWidth } = this.getState();
+		const { height, padding, gap } = RANGE_LABEL;
+		const range = pickedRangeOf(store, field);
+		if (!range) return null;
+		const text = field.nameOfRange(...range);
+		const width = this.widthOf(text, NAME_SIZE, 600) + 2 * padding;
+		const [top, bottom] = d3.sort(range.map(along));
+		return {
+			id: field.name,
+			text,
+			width,
+			x: Math.max(width / 2 - BAND / 2, Math.min(chartWidth + BAND / 2 - width / 2, x)),
+			y: top > height + gap ? top - gap - height : bottom + gap
+		};
+	}
+
 	drawAxes() {
 		const { chart, axes, chartHeight } = this.getState();
 		const groups = chart
@@ -167,21 +188,29 @@ export class Parallel extends Chart {
 			.attr('y2', chartHeight)
 			.attr('stroke', 'var(--cfc-ink)')
 			.attr('stroke-opacity', 0.55);
-		const ticks = groups._add('text.axis-tick', ({ field, along, isLast }) =>
+		// Next to a selection, the ticks move out of its box, and the label of the range replaces the ones it covers.
+		const isCovered = (picked, y) =>
+			picked && y > picked.y - TICK_GAP && y < picked.y + RANGE_LABEL.height + TICK_GAP;
+		const ticks = groups._add('text.axis-tick', ({ field, along, isLast, picked }) =>
 			withRoom(
 				d3
 					.sort(ticksOf(field, chartHeight, { isExact: true }), ({ at }) => along(at))
-					.map((tick) => ({ ...tick, y: along(tick.at), side: isLast ? -1 : 1 })),
+					.map((tick) => ({
+						...tick,
+						y: along(tick.at),
+						x: (isLast ? -1 : 1) * (TICK_GAP + (picked ? BAND / 2 : 0))
+					}))
+					.filter(({ y }) => !isCovered(picked, y)),
 				({ y }) => y,
 				() => LABEL_SIZE - 4
 			)
 		);
 		ticks
 			.attr('class', 'axis-tick cfc-halo')
-			.attr('x', ({ side }) => side * TICK_GAP)
+			.attr('x', ({ x }) => x)
 			.attr('y', ({ y }) => y)
 			.attr('dy', '0.35em')
-			.attr('text-anchor', ({ side }) => (side > 0 ? 'start' : 'end'))
+			.attr('text-anchor', ({ x }) => (x > 0 ? 'start' : 'end'))
 			.attr('font-size', LABEL_SIZE)
 			.attr('pointer-events', 'none')
 			.text(({ label }) => label);
@@ -197,7 +226,7 @@ export class Parallel extends Chart {
 			.attr('text-anchor', (d, i) => anchorOf(i))
 			.attr('font-size', NAME_SIZE)
 			.attr('font-weight', 600)
-			.attr('fill', 'var(--cfc-ink)')
+			.attr('fill', ({ picked }) => (picked ? 'var(--cfc-accent)' : 'var(--cfc-ink)'))
 			.text(({ field }, i) =>
 				fitText(
 					field.label,
@@ -293,7 +322,42 @@ export class Parallel extends Chart {
 			const range = pickedRangeOf(store, field);
 			return range && d3.sort(range.map(along));
 		});
-		styleBrush(groups);
+		// The lines behind the selection have many colors, so it needs a strong fill and thick ends.
+		groups
+			.selectAll('.selection')
+			.attr('fill', 'var(--cfc-accent)')
+			.attr('fill-opacity', 0.3)
+			.attr('stroke', 'var(--cfc-accent)')
+			.attr('stroke-width', 2);
+		groups.selectAll('.handle').attr('fill', 'var(--cfc-accent)').attr('rx', 3);
+	}
+
+	/** Writes the selected range of each axis. */
+	drawRanges() {
+		const { chart, axes } = this.getState();
+		const { height } = RANGE_LABEL;
+		const labels = axes.flatMap(({ picked }) => picked ?? []);
+		const groups = chart
+			._add('g.range-layer')
+			.attr('pointer-events', 'none')
+			._add('g.range-label', labels)
+			.attr('transform', (d) => `translate(${d.x},${d.y})`);
+		groups
+			._add('rect.range-box', (d) => [d])
+			.attr('x', (d) => -d.width / 2)
+			.attr('width', (d) => d.width)
+			.attr('height', height)
+			.attr('rx', height / 2)
+			.attr('fill', 'var(--cfc-accent)');
+		groups
+			._add('text.range-text', (d) => [d])
+			.attr('y', height / 2)
+			.attr('dy', '0.35em')
+			.attr('text-anchor', 'middle')
+			.attr('font-size', NAME_SIZE)
+			.attr('font-weight', 600)
+			.attr('fill', 'var(--cfc-on-accent)')
+			.text((d) => d.text);
 	}
 
 	pickRange(selection, { field, along }) {

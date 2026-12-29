@@ -50,7 +50,7 @@ export class RangeChart extends Chart {
 	draw() {
 		const { hasLevels } = this.getState();
 		const [low, high] = this.extent();
-		const levels = hasLevels ? levelsOf(low, high) : [];
+		const levels = hasLevels ? this.levelsOf(low, high) : [];
 		const label = (level) => this.formatLevel(level);
 		if (hasLevels) makeRoomForLevels(this, levels, label);
 		this.drawSvgAndWrappers();
@@ -64,13 +64,23 @@ export class RangeChart extends Chart {
 				.domain([0, this.rangeField().size])
 				.range([0, chartWidth])
 				.clamp(true),
-			across: d3.scaleLinear().domain([low, high]).range([chartHeight, 0])
+			across: this.scaleOf(low, high).range([chartHeight, 0])
 		});
 		drawLevels(this, levels, label);
 		this.drawTicks();
 		this.drawMarks();
 		this.drawShade();
 		this.drawBrush();
+	}
+
+	/** The scale from the values to the height of the chart. */
+	scaleOf(low, high) {
+		return d3.scaleLinear().domain([low, high]);
+	}
+
+	/** The values that get a horizontal grid line. */
+	levelsOf(low, high) {
+		return levelsOf(low, high);
 	}
 
 	formatLevel(level) {
@@ -232,8 +242,14 @@ export class RangeChart extends Chart {
 		this.setState({ lastRange: null });
 		const range = this.pickedRange();
 		if (!isPress) return this.pick(lastRange ?? range);
+		if (this.clickMark(event.sourceEvent)) return undefined;
 		// The position of the click matters and not its target, because a finger easily hits the edge of the range.
 		return this.pick(rangeAfterClick(range, bin, isTouch));
+	}
+
+	/** Handles a click on something that isn't a bin. Returns whether it did. */
+	clickMark() {
+		return false;
 	}
 
 	moveByKey(event) {

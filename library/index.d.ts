@@ -218,7 +218,7 @@ export interface DonutChart extends CardOptions {
 	field: string;
 	/** The maximum number of slices. The rest are grouped into "Other". */
 	limit?: number;
-	/** Shows the values in a legend. */
+	/** Writes the names and values next to the shape. */
 	hasLegend?: boolean;
 	/** Sums this number field instead of counting rows. */
 	sum?: string;
@@ -233,7 +233,7 @@ export interface ParliamentChart extends CardOptions {
 	seats?: number;
 	/** The maximum number of groups. The rest are grouped into "Other". */
 	limit?: number;
-	/** Shows the values in a legend. */
+	/** Writes the names and values next to the shape. */
 	hasLegend?: boolean;
 	/** Sums this number field instead of counting rows. */
 	sum?: string;
@@ -295,6 +295,8 @@ export interface AreaChart extends CardOptions {
 	field: string;
 	/** Stacks every point to 100% to show shares. */
 	share?: boolean;
+	/** Starts with a logarithmic scale, which makes low points visible next to high ones. Readers can turn it on and off with the "Log scale" button. */
+	log?: boolean;
 	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
 	color?: string | null;
 	/** Sums this number field instead of counting rows. */

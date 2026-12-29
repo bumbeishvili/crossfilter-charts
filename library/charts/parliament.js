@@ -5,16 +5,24 @@ import { ShareChart } from './share-chart.js';
 const HOLE = 0.42; // the radius of the first row of seats, as a share of the last one
 const SEAT = 0.42; // the radius of a seat, as a share of the distance between two rows
 const NAME_ROOM = 24; // for the name of the value below the center of the half circle
+const ROOM_ABOVE = 46; // for a name with its value and its line
 
 /** The share of each value, as seats in a half circle like the ones used for election results. */
 export class Parliament extends ShareChart {
 	constructor(ownAttrs) {
-		super({ seats: 200, tall: 0.5, widest: 520, marginBottom: NAME_ROOM, ...ownAttrs });
+		super({
+			seats: 200,
+			tall: 0.5,
+			roomAbove: ROOM_ABOVE,
+			roomBelow: 0,
+			marginBottom: NAME_ROOM,
+			...ownAttrs
+		});
 	}
 
 	draw() {
 		const { chart, data, seats: count, hasEntered } = this.getState();
-		const { size, left, top, list, listWidth } = this.places();
+		const { size, left, top } = this.places();
 		const { name } = this.shownField();
 		const { seats, distance } = seatsOf(count);
 		// The outer row is half a seat smaller than the half circle, so that its seats stay inside.
@@ -53,6 +61,7 @@ export class Parliament extends ShareChart {
 				data
 					.map((d, i) => ({ ...d, first: ends[i - 1] ?? 0, end: ends[i] }))
 					.filter((d) => d.end > d.first)
+					.map((d) => ({ ...d, angle: (angleAt(d.first) + angleAt(d.end) - Math.PI) / 2 }))
 			),
 			name,
 			this.pickOptions()
@@ -67,8 +76,10 @@ export class Parliament extends ShareChart {
 				)
 			);
 		const middle = layer._add('g.middle').attr('transform', 'translate(0,-6)');
-		this.showInMiddle(areas, middle, 2 * (HOLE - distance / 2) * radius);
-		if (list) this.drawList(list, listWidth, name);
+		const showOwn = this.drawResting(middle, 2 * (HOLE - distance / 2) * radius);
+		showOwn(areas);
+		const box = { radius: size / 2, top: -top - size / 2, bottom: NAME_ROOM };
+		this.drawNames(layer, areas.data(), box, name)?.call(showOwn);
 	}
 }
 
@@ -135,6 +146,6 @@ export const types = {
 		},
 		heading: '{field}',
 		about:
-			'Every seat stands for the same share of the {rows}. Click a group of seats or a legend entry to filter by it. Click it again to clear the filter.'
+			'Every seat stands for the same share of the {rows}. Click a group of seats or its name to filter by it. Click it again to clear the filter.'
 	}
 };

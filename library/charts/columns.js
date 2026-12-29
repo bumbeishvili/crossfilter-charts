@@ -2,6 +2,7 @@ import * as d3 from 'd3';
 import { ChartColumnStacked } from 'lucide';
 import { drawLevels, levelLabel, levelsOf, makeRoomForLevels } from './axis.js';
 import { formatShare } from './chart.js';
+import { hasRoom, nameParts, partNameWidth, widestName } from './labels.js';
 import { RankedChart } from './ranked-chart.js';
 import { fitText, textWidth } from './text.js';
 
@@ -28,11 +29,25 @@ export class Columns extends RankedChart {
 		});
 	}
 
+	/** The most columns that fit. */
+	room() {
+		const { limit, svgWidth } = this.getState();
+		return Math.max(1, Math.min(limit, Math.floor((svgWidth - LEVEL_ROOM) / LEAST_STEP)));
+	}
+
+	/** The names are in the columns, if all of them are short enough. */
+	needsLegend() {
+		const { svgWidth, field, isGrouped } = this.getState();
+		const count = Math.min(this.room(), this.fieldOf(field).size);
+		const width = Math.min(WIDEST, ((svgWidth - LEVEL_ROOM) / count) * COLUMN);
+		const parts = isGrouped ? this.colorNames().length : 1;
+		return super.needsLegend() && !hasRoom(widestName(this), width / parts);
+	}
+
 	/** The items, with the bottom and the top of every part on the axis. */
 	read() {
-		const { limit, svgWidth, share, isGrouped } = this.getState();
-		const room = Math.max(1, Math.min(limit, Math.floor((svgWidth - LEVEL_ROOM) / LEAST_STEP)));
-		return this.ranked(room).map((d) => {
+		const { share, isGrouped } = this.getState();
+		return this.ranked(this.room()).map((d) => {
 			const whole = (share && d.value) || 1;
 			const parts = d.parts.map((part) => {
 				const start = isGrouped ? part.from : 0;
@@ -102,6 +117,23 @@ export class Columns extends RankedChart {
 		this.animate(parts)
 			.attr('y', (d) => across(d.high))
 			.attr('height', heightOf);
+
+		const spots = items
+			.filter((d) => this.opacityOf(name, d.id) === 1)
+			.flatMap((d) =>
+				d.parts.map((part, i) => {
+					const own = { ...part, count: d.parts.length };
+					return {
+						...own,
+						mark: d.id,
+						x: d.place + (isGrouped ? (i + 0.5) * partWidth(own) - width / 2 : 0),
+						y: (across(part.low) + across(part.high)) / 2,
+						room: heightOf(part)
+					};
+				})
+			)
+			.filter((d) => d.name && hasRoom(partNameWidth(this, d.name), partWidth(d), d.room));
+		nameParts(this, chart._add('g.part-name-layer'), spots);
 
 		chart
 			._add('line.base')
