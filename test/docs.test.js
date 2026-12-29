@@ -59,6 +59,12 @@ test('the example of every chart type is right', async () => {
 	assert.deepEqual(await checkConfig({ charts: examples }, foods), []);
 });
 
+test('the README and the package name the right number of chart types', () => {
+	const count = `${Object.keys(CHART_TYPES).length} `;
+	assert.ok(JSON.parse(read('package.json')).description.includes(`${count}linked chart types`));
+	assert.ok(read('README.md').includes(`${count}chart types`));
+});
+
 test('every type draws all of its settings from the chart', () => {
 	Object.entries(CHART_TYPES).map(([type, { Chart, fields, options, shared }]) => {
 		const chart = new Chart();

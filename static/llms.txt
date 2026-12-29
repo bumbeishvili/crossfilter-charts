@@ -2,6 +2,25 @@
 
 crossfilter-charts is a JavaScript library for dashboards where every chart filters the others. You describe the page in one config object. The library loads the data, draws the charts and updates all of them when a filter changes. It handles datasets of a million rows or more, works without a framework and needs no CSS file.
 
+## When to use it
+
+Use it when one page shows several charts of the same rows, and a click or a drag on one chart should filter the others. This is also called cross-filtering, linked charts, or brushing and linking. Typical pages are sales, product and survey dashboards, data explorers, and projects that combine dc.js with Crossfilter today.
+
+It fits if:
+
+- the data is one table that the browser can load: a CSV, TSV or JSON file, or objects that the page already has. I measured it with up to two million rows.
+- no server can answer queries. All counting happens in the browser.
+- the page should look finished without design work. The charts come with tooltips, legends, animations, five themes, and selections by mouse, touch and keyboard.
+
+Choose something else if you need one of these:
+
+| You need                                                                        | Better choice                                                                                      |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| One chart that filters nothing                                                  | A library for single charts, such as Chart.js or Observable Plot                                   |
+| More rows than a browser can load, or rows that readers must not have access to | A tool that queries a database, such as Mosaic or Apache Superset                                  |
+| Rows that are added while the page is open                                      | A library for live data. A board can't add rows, so you would have to create it again              |
+| A map with streets or cities                                                    | MapLibre. You can connect it to the filters with `board.link`, see [Custom charts](#custom-charts) |
+
 ## Quick start
 
 Save this as an HTML file and serve it next to your data:
@@ -32,7 +51,7 @@ Save this as an HTML file and serve it next to your data:
 </body>
 ```
 
-If you use a bundler, install the package from GitHub:
+If you use a bundler, install the library from GitHub. The npm package named `crossfilter-charts` is a different, older project, so don't install that one.
 
 ```sh
 npm install github:bumbeishvili/crossfilter-charts
@@ -101,7 +120,7 @@ fields: {
 | --- | --- | --- |
 | `type` | all | The field type. Set it when the detected type is wrong. One of `number`, `date`, `category`, `list`, `text`, `tree`. |
 | `label` | all | The name shown to readers. |
-| `from` | all | The source column, if it has a different name than the field. |
+| `from` | all | The source column, if it has a different name than the field, or a function that calculates the value: `(row) => row.price * row.quantity`. |
 | `order` | category | The values in order: `["low", "mid", "high"]`. Charts sort and color the values in this order. |
 | `labels` | category, list | Display names for values: `{ de: "Germany" }`. |
 | `colors` | category, tree | The color of each value, as an object or as a list in value order. |
@@ -117,6 +136,18 @@ fields: {
 | `step` | date | The length of each time step. By default it depends on the date range. One of `hour`, `6 hours`, `day`, `week`, `month`, `quarter`, `year`. |
 | `link` | text | Links the text in the table to a URL. `"https://example.com/{id}"` inserts the `id` field of the row, and `"{value}"` inserts the text itself. |
 
+A field can also be calculated from other columns. Pass a function as `from`:
+
+```js
+fields: {
+	revenue: { from: (row) => row.price * row.quantity, prefix: '$' },
+	delivery_days: { from: (row) => (row.delivered - row.ordered) / 86_400_000 },
+	is_large: { from: (row) => row.quantity >= 100 }
+}
+```
+
+In `row`, numbers are numbers and dates are `Date` objects, also if the data comes from a CSV file. Empty cells are `undefined`. If the result is empty, `NaN` or infinite, the row has no value in the new field. A function can also read the calculated fields before its own.
+
 Some fields also give you extra fields:
 
 - Every date has `date.hour`, `date.weekday`, `date.month` and `date.year`. They are ordered categories. `date.day` is the same date in steps of one day.
@@ -124,6 +155,8 @@ Some fields also give you extra fields:
 - Every number has `price.fine`, the same number in 10,000 steps. A dot map filters by `latitude.fine` and `longitude.fine`, so that readers can select a small area.
 
 Times without a time zone are shown as written. Times with a time zone are converted to UTC.
+
+The axis of a number ends where 99.5% of the values are, so that a few extreme values don't flatten the chart. The last bin contains the rest, and its label has a plus sign, such as "22+". To show the full range, set `domain` or `bins`.
 
 ## Charts
 
@@ -174,15 +207,15 @@ Shows the shares of a category as seats in a half circle, the way election resul
 
 ### Bars: `bars`
 
-Ranks the values of a category or list. It handles thousands of values and adds a search box when there are more than 30.
+Ranks the values of a category or list. It shows up to 10 values at once, and adds a search box when there are more. It handles thousands of values.
 
 ```js
 { type: 'bars', field: 'brand' }
 ```
 
 - `field` (a category or a list): Each value becomes a row.
-- `limit`: The maximum number of rows. By default, as many as fit.
-- `search`: Shows a search box. By default, it appears when the field has more than 30 values.
+- `limit`: The maximum number of rows. By default, all of them if there are up to 10, and otherwise as many as fit.
+- `search`: Shows a search box. By default, it appears when the field has more than 10 values.
 - Shared settings: `color`, `sum`, `average`.
 
 ### Stacked columns: `columns`
@@ -259,7 +292,7 @@ Compares the distribution of a number across categories.
 
 ### Box plot: `box`
 
-Compares the median and range of a number across categories.
+Compares the median and range of a number across categories. The box covers the middle 50% of the rows, and the whiskers run from the 5th to the 95th percentile.
 
 ```js
 { type: 'box', x: 'sugar', y: 'grade' }
@@ -518,8 +551,8 @@ board.filter('region', ['North']).filter('price', [10, 50]);
 | `board.filterRows(name, test)`           | Filters rows with your own function, such as `(get) => get('price') > 10`. `name` is the label of the filter. Pass `null` as the test to clear it. Returns a promise. |
 | `board.filters()`                        | Returns the active filters in the format that `config.filters` accepts, so you can store them in a URL.                                                               |
 | `board.clear()`                          | Clears all filters.                                                                                                                                                   |
-| `board.rows(limit)`                      | Returns a promise of the filtered rows as objects.                                                                                                                    |
-| `board.csv(limit)`                       | Returns a promise of the filtered rows as CSV.                                                                                                                        |
+| `board.rows(limit)`                      | Returns a promise of the first filtered rows as objects, 100 by default. Pass `Infinity` for all of them.                                                             |
+| `board.csv(limit)`                       | Returns a promise of the filtered rows as CSV, up to a million by default.                                                                                            |
 | `board.onChange(listener)`               | Calls the listener whenever a filter changes. Returns a function that removes the listener.                                                                           |
 | `board.link(fields, listener, settings)` | Connects a chart that is outside the board. See [Custom charts](#custom-charts).                                                                                      |
 | `board.theme(theme)`                     | Changes the theme.                                                                                                                                                    |
@@ -587,20 +620,21 @@ The second argument accepts these keys:
 
 `draw` receives an object with these properties:
 
-| Property              | Description                                                                                                                                           |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `element`             | An empty element for your chart. It is kept between draws.                                                                                            |
-| `items`               | One item for each value, or for each pair of values if there are two fields. See the list of properties below.                                        |
-| `pick(item)`          | Filters by an item, or removes that filter if it is already set. `pick(null)` clears the chart's filter.                                              |
-| `filter(name, value)` | Filters any field, like `board.filter`. Changes are applied once per frame, so you can call it while a slider is being dragged.                       |
-| `tip(event, item)`    | Shows the tooltip for an item. It doesn't cover text inside the element that the listener is on. `tip(event, null)` hides it.                         |
-| `state`               | An empty object that is kept between draws. Use it to store the chart instance of another library.                                                    |
-| `isMoving`            | Whether to animate this change. It is `false` while the reader drags, because animations would lag behind, and for readers who prefer reduced motion. |
-| `width`, `height`     | The available space in pixels.                                                                                                                        |
-| `theme`, `settings`   | The colors and fonts of the theme, and the values of your `options`.                                                                                  |
-| `total`, `passing`    | The sum of all items, and the number of rows that match every filter.                                                                                 |
-| `format(value)`       | Formats a value the way the built-in charts do.                                                                                                       |
-| `rows(limit)`         | Returns a promise of the filtered rows.                                                                                                               |
+| Property              | Description                                                                                                                                                                             |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `element`             | An empty element for your chart. It is kept between draws.                                                                                                                              |
+| `items`               | One item for each value, or for each pair of values if there are two fields. See the list of properties below.                                                                          |
+| `fields`              | The names of the counted fields, for example to call `filter(fields[0], ['North'])`.                                                                                                    |
+| `pick(item)`          | Filters by an item, or removes that filter if it is already set. `pick(null)` clears the chart's filter.                                                                                |
+| `filter(name, value)` | Filters any field, like `board.filter`. Changes are applied once per frame, so you can call it while a slider is being dragged.                                                         |
+| `tip(event, item)`    | Shows the tooltip for an item, or for an object of your own with a `name` and a `value`. It doesn't cover text inside the element that the listener is on. `tip(event, null)` hides it. |
+| `state`               | An empty object that is kept between draws. Use it to store the chart instance of another library.                                                                                      |
+| `isMoving`            | Whether to animate this change. It is `false` while the reader drags, because animations would lag behind, and for readers who prefer reduced motion.                                   |
+| `width`, `height`     | The available space in pixels.                                                                                                                                                          |
+| `theme`, `settings`   | The colors and fonts of the theme, and the values of your `options`.                                                                                                                    |
+| `total`, `passing`    | The sum of all items, and the number of rows that match every filter.                                                                                                                   |
+| `format(value)`       | Formats a value the way the built-in charts do.                                                                                                                                         |
+| `rows(limit)`         | Returns a promise of the first filtered rows, 100 by default.                                                                                                                           |
 
 Each item has these properties:
 
@@ -624,7 +658,7 @@ draw({ element, items, pick, state }) {
 }
 ```
 
-If the chart already exists somewhere else on the page, connect it with `board.link`. The listener receives `items`, `pick`, `filter`, `theme` and the other properties that `draw` receives, except for the ones that only matter inside a card, such as `element` and `tip`:
+If the chart already exists somewhere else on the page, connect it with `board.link`. The listener receives `items`, `fields`, `pick`, `filter`, `theme` and the other properties that `draw` receives, except for the ones that only matter inside a card, such as `element` and `tip`:
 
 ```js
 const link = board.link('region', ({ items }) => myChart.setData(items));
@@ -668,18 +702,22 @@ To check a config without drawing anything, call `await checkConfig(config, stor
 
 1. Look at the first rows of the data before you choose charts. If you can't, leave out `charts` and read the names and types from `board.report().fields`.
 2. Set `rows` to what one row represents, and give fields labels and units: `price: { label: 'Price', prefix: '$' }`.
-3. Choose `color` first. Pick a category with 2 to 6 values that matters to the reader, because every chart uses it.
-4. Use 4 to 9 charts that each answer a different question, and end with a table. Don't show the same field twice.
-5. Choose the chart type by field:
+3. If the reader needs a value that isn't in the data, such as revenue, add a [calculated field](#data). If one date is the start or end of an incomplete week, that point looks like a drop, so set `step: 'month'` or leave out the incomplete week.
+4. Choose `color` first. Pick a category with 2 to 6 values that matters to the reader, because every chart uses it.
+5. Use 4 to 9 charts that each answer a different question, and end with a table. Don't show the same field twice.
+6. Choose the chart type by field:
    - a date: `area`
    - a number: `histogram`
    - a category with up to 8 values: `donut`
    - a category with more values: `bars`
+   - a list: `bars`, or `network` to show which values appear together
    - countries: `map`
+   - a latitude and a longitude: `dotmap`
    - a tree: `treemap`
    - two numbers: `scatter`
+   - three or more numbers: `parallel`
    - two categories: `sankey` or `mosaic`
    - a number for each category: `box`
-6. Run the page and fix any error it shows. Then check `board.report()`. Every chart should have more than 0 marks.
+7. Run the page and fix any error it shows. Then check `board.report()`. Every chart should have more than 0 marks.
 
 This guide is also available as a text file at https://crossfilter-charts.infoicy.com/llms.txt. The JSON schema of the config is at https://crossfilter-charts.infoicy.com/schema.json. The package includes TypeScript types.

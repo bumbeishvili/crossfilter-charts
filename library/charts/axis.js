@@ -47,6 +47,15 @@ export function withRoom(ticks, positionOf, widthOf, length = Infinity) {
 	}, []);
 }
 
+/** Labels the last bin with a plus, as in "22+", if it also contains the values beyond the end of the axis. */
+export function withOpenEnd(ticks, { isOpen, size, names }, positionOf, widthOf, length) {
+	if (!isOpen) return ticks;
+	const end = { id: 'end', at: size - 0.5, label: names.at(-1) };
+	const width = widthOf(end.label);
+	const start = Math.min(positionOf(end) - width / 2, length - width) - GAP;
+	return [...ticks.filter((d) => positionOf(d) + widthOf(d.label) / 2 < start), end];
+}
+
 /** The round values between two values that get a horizontal grid line. */
 export const levelsOf = (low, high) =>
 	d3.ticks(low, high, LEVELS).filter((level) => level > 0 && Number.isFinite(level));

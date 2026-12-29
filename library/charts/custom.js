@@ -155,6 +155,7 @@ export class CustomChart extends TreeChart {
 		}));
 		return {
 			items,
+			fields: this.counted().map(({ name }) => name),
 			total,
 			passing: store.passing,
 			theme: completeTheme(theme),

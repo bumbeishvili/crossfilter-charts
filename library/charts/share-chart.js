@@ -38,8 +38,17 @@ export class ShareChart extends Chart {
 	}
 
 	read() {
-		const colors = this.colorsOf(this.shownField());
-		return this.itemsOf(this.getState().views[0]).map((d) => ({ ...d, color: colors[d.id] }));
+		const { sum, views } = this.getState();
+		const field = this.shownField();
+		const colors = this.colorsOf(field);
+		const items = this.itemsOf(views[0]).map((d) => ({ ...d, color: colors[d.id] }));
+		if (!sum || field.isOrdered) return items;
+		this.totals ??= totalsOf(field, this.fieldOf(sum));
+		const isOther = ({ id }) => Boolean(field.hasOther) && id === field.size - 1;
+		return d3.sort(
+			items,
+			(a, b) => isOther(a) - isOther(b) || this.totals[b.id] - this.totals[a.id]
+		);
 	}
 
 	/** The box of the shape, with the legend beside it, or below it on a narrow chart. */
@@ -201,4 +210,15 @@ export class ShareChart extends Chart {
 			]
 		};
 	}
+}
+
+/**
+ * The sum of each value in the whole dataset, for the order of the values. The codes of a field are in the order of
+ * its row counts. Filters don't change the order, so that the values stay in place.
+ */
+function totalsOf({ codes, size }, { values }) {
+	const totals = new Float64Array(size + 1);
+	for (let i = 0; i < codes.length; i++)
+		if (!Number.isNaN(values[i])) totals[codes[i]] += values[i];
+	return totals;
 }

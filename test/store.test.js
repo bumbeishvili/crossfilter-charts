@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import crossfilter from 'crossfilter2';
 import * as d3 from 'd3';
-import { storeOfColumns } from '../library/data/load.js';
+import { factOf } from '../library/board/facts.js';
+import { loadStore, storeOfColumns } from '../library/data/load.js';
 import { packStore, unpack } from '../library/data/pack.js';
 import { Store } from '../library/data/store.js';
 
@@ -291,4 +292,83 @@ test('a time without a zone stays as it is written', async () => {
 		[0, 1, 2].map((row) => store.field('at').get(row).toISOString().slice(0, 16)),
 		['2024-05-31T18:20', '2024-05-31T07:00', '2024-06-01T00:30']
 	);
+});
+
+const day = (i) => new Date(Date.UTC(2024, 0, 1 + i));
+const orders = {
+	price: ['2.5', '4', '', '10'], // a CSV file has text in every cell
+	quantity: ['2', '3', '5', '0'],
+	ordered: ['2024-01-01', '2024-01-02', '2024-01-03', '2024-01-04'],
+	delivered: ['2024-01-03', '2024-01-02', '', '2024-01-09'],
+	status: ['kept', 'returned', 'kept', '']
+};
+const calculated = {
+	revenue: { from: (row) => row.price * row.quantity },
+	days: { from: (row) => (row.delivered - row.ordered) / 86_400_000 },
+	unit: { from: ({ revenue, quantity }) => revenue / quantity },
+	inverse: { from: (row) => 1 / row.quantity },
+	isKept: { from: (row) => row.status === 'kept' },
+	due: { from: (row) => new Date(+row.ordered + 86_400_000) }
+};
+const valuesOf = (store, name) => d3.range(store.count).map((i) => store.field(name).get(i));
+
+test('calculated fields read numbers and dates, and stay empty where a cell is empty', async () => {
+	const plain = await storeOfColumns(orders, calculated);
+	const [file] = await packStore(await storeOfColumns(orders));
+	const packed = await loadStore(file.bytes, { fields: calculated });
+	for (const store of [plain, packed]) {
+		assert.deepEqual(valuesOf(store, 'revenue'), [5, 12, null, 0]);
+		assert.deepEqual(valuesOf(store, 'days'), [2, 0, null, 5]);
+		assert.deepEqual(valuesOf(store, 'unit'), [2.5, 4, null, null]);
+		assert.deepEqual(valuesOf(store, 'inverse'), [1 / 2, 1 / 3, 1 / 5, null]);
+		assert.deepEqual(valuesOf(store, 'isKept'), ['Yes', 'No', 'Yes', 'No']);
+		assert.deepEqual(
+			valuesOf(store, 'due'),
+			d3.range(4).map((i) => day(i + 1))
+		);
+		assert.equal(store.field('revenue').type, 'number');
+		assert.equal(store.measure('revenue', 'sum'), 17);
+	}
+});
+
+test('a calculated field can replace a column, or be a level of a tree', async () => {
+	const store = await storeOfColumns(orders, {
+		price: { from: (row) => row.price * 100 },
+		size: { from: (row) => (row.quantity > 2 ? 'large' : 'small') },
+		kind: { type: 'tree', levels: ['size', 'status'] }
+	});
+	assert.deepEqual(valuesOf(store, 'price'), [250, 400, null, 1000]);
+	assert.deepEqual(valuesOf(store, 'kind'), [
+		'small › kept',
+		'large › returned',
+		'large › kept',
+		'small'
+	]);
+});
+
+test('mistakes in a calculated field are explained', async () => {
+	await assert.rejects(
+		storeOfColumns(orders, { revenue: { from: (row) => row.prise * row.quantity } }),
+		/fields\.revenue\.from reads "prise", which is not in the data\. Did you mean "price"\?/
+	);
+	await assert.rejects(
+		storeOfColumns(orders, { revenue: { from: () => undefined } }),
+		/fields\.revenue\.from returns no value for any row/
+	);
+});
+
+test('the line under a title follows the sum or average of the chart', async () => {
+	const store = await storeOfColumns(
+		{ kind: ['a', 'a', 'a', 'b', 'b', 'c'], price: [1, 1, 1, 10, 20, 17] },
+		{ price: { prefix: '$' } }
+	);
+	const lineOf = (measure) => {
+		const { before, value, after } = factOf(store, store.field('kind'), 'orders', measure);
+		return `${before} ${value} ${after}`;
+	};
+	assert.equal(lineOf({}), 'Most common: a (50%)');
+	assert.equal(lineOf({ sum: 'price' }), 'Highest sum of Price: b (60%)');
+	assert.equal(lineOf({ average: 'price' }), 'Highest average Price: c ($17)');
+	store.filter('kind', { picks: [0] });
+	assert.equal(lineOf({ sum: 'price' }), 'Highest sum of Price: a (100%)');
 });

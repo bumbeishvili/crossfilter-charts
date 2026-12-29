@@ -7,7 +7,8 @@ import { fitText } from './text.js';
 const ROW_HEIGHT = 34;
 const BAR_HEIGHT = 6;
 const SEARCH_HEIGHT = 44;
-const MANY = 30; // a field with more values than this gets a search box
+const FEW = 10; // up to this many values are all shown. A field with more gets a search box
+const USUAL_HEIGHT = 260; // of a chart that doesn't show all values
 
 const CSS = `
 .cfc-search { box-sizing: border-box; position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 34px; padding: 0 12px; font: inherit; font-size: 13px; color: var(--cfc-ink); background: var(--cfc-raised); border: 1px solid transparent; border-radius: var(--cfc-small-radius); }
@@ -22,7 +23,7 @@ export class Bars extends RankedChart {
 	constructor(ownAttrs) {
 		super({
 			field: null,
-			height: 260,
+			height: null,
 			limit: null,
 			search: null,
 			words: '',
@@ -34,13 +35,14 @@ export class Bars extends RankedChart {
 
 	hasSearch() {
 		const { search, field } = this.getState();
-		return search ?? this.fieldOf(field).size > MANY;
+		return search ?? this.fieldOf(field).size > FEW;
 	}
 
 	leastHeight() {
 		const { height, limit, field } = this.getState();
 		const rows = Math.min(limit ?? Infinity, this.fieldOf(field).size);
-		return Math.min(height, rows * ROW_HEIGHT) + (this.hasSearch() ? SEARCH_HEIGHT : 0);
+		const most = height ?? (rows > FEW ? USUAL_HEIGHT : Infinity);
+		return Math.min(most, rows * ROW_HEIGHT) + (this.hasSearch() ? SEARCH_HEIGHT : 0);
 	}
 
 	measure() {

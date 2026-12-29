@@ -1,4 +1,4 @@
-import { FIELD_TYPES, makeField } from './fields.js';
+import { FIELD_TYPES, makeField, sourceOf } from './fields.js';
 import { loadIcons } from '../icons.js';
 import { inferType } from './infer.js';
 import { Store } from './store.js';
@@ -86,7 +86,20 @@ async function read(data, onProgress) {
 /** `fields: { price: 'number' }` is short for `{ price: { type: 'number' } }`. */
 const specOf = (spec) => (typeof spec === 'string' ? { type: spec } : (spec ?? {}));
 
-function checkFields(fields, names) {
+/** Whether a field is calculated by a function. */
+const isCalculated = (spec) => typeof spec?.from === 'function';
+
+/** The columns of the calculated fields. `data` has the columns of a file, or the fields of a packed one. */
+const calculatedIn = async (fields, data) =>
+	Object.values(fields).some(isCalculated)
+		? (await import('./calculated.js')).calculatedColumns(fields, data)
+		: {};
+
+function checkFields(fields, columnNames) {
+	const names = [
+		...columnNames,
+		...Object.keys(fields).filter((name) => isCalculated(fields[name]))
+	];
 	const problems = Object.entries(fields).flatMap(([name, given]) => {
 		if (given === false) return [];
 		const spec = specOf(given);
@@ -95,7 +108,7 @@ function checkFields(fields, names) {
 			.map(
 				(option) => `fields.${name} has no setting "${option}". ${nearest(option, FIELD_OPTIONS)}`
 			);
-		const sources = spec.type === 'tree' ? (spec.levels ?? []) : [spec.from ?? name];
+		const sources = spec.type === 'tree' ? (spec.levels ?? []) : [sourceOf(name, spec)];
 		const typeProblem = spec.type &&
 			!FIELD_TYPES.includes(spec.type) && [
 				`fields.${name}.type is "${spec.type}". ${nearest(spec.type, FIELD_TYPES)}`
@@ -123,17 +136,20 @@ function checkFields(fields, names) {
 export async function loadStore(data, { fields = {}, onProgress } = {}) {
 	if (data instanceof Store) return data;
 	const { columns, count, packed } = await read(data, onProgress);
-	if (packed) {
-		checkFields(
-			fields,
-			packed.map(({ name }) => name)
-		);
-		const made = packed
-			.filter(({ name }) => fields[name] !== false)
-			.map(({ name, make }) => make(specOf(fields[name])));
-		return storeOf(count, made);
-	}
-	return storeOfColumns(columns, fields);
+	return packed ? storeOfPacked(packed, count, fields) : storeOfColumns(columns, fields);
+}
+
+async function storeOfPacked(packed, count, fields) {
+	checkFields(
+		fields,
+		packed.map(({ name }) => name)
+	);
+	const columns = await calculatedIn(fields, { packed, count });
+	const made = packed
+		.filter(({ name }) => fields[name] !== false && !(name in columns))
+		.map(({ name, make }) => make(specOf(fields[name])));
+	const own = Object.keys(columns).map((name) => fieldOf(name, fields, columns));
+	return storeOf(count, [...(await Promise.all(own)), ...made]);
 }
 
 /** Creates the store. The icons of its values are loaded first, so that charts can draw them right away. */
@@ -142,24 +158,24 @@ async function storeOf(count, fields) {
 	return new Store({ count, fields });
 }
 
+/** Makes a field from columns. Its type is detected if the config doesn't have it. */
+function fieldOf(name, fields, columns) {
+	const spec = specOf(fields[name]);
+	return makeField(
+		name,
+		spec.type ? spec : { ...inferType(columns[sourceOf(name, spec)]), ...spec },
+		(source) => columns[source]
+	);
+}
+
 export async function storeOfColumns(columns, fields = {}) {
 	const names = Object.keys(columns);
-	if (!names.length || !columns[names[0]].length)
-		throw new Error('crossfilter-charts: the data has no rows.');
+	const count = columns[names[0]]?.length;
+	if (!count) throw new Error('crossfilter-charts: the data has no rows.');
 	checkFields(fields, names);
 	const used = new Set(Object.values(fields).flatMap((spec) => spec?.levels ?? []));
 	const own = names.filter((name) => !(name in fields) && !used.has(name));
 	const wanted = [...Object.keys(fields).filter((name) => fields[name] !== false), ...own];
-	const columnOf = (name) => columns[name];
-	const made = await Promise.all(
-		wanted.map((name) => {
-			const spec = specOf(fields[name]);
-			return makeField(
-				name,
-				spec.type ? spec : { ...inferType(columnOf(spec.from ?? name)), ...spec },
-				columnOf
-			);
-		})
-	);
-	return storeOf(columns[names[0]].length, made);
+	const all = { ...columns, ...(await calculatedIn(fields, { columns, count })) };
+	return storeOf(count, await Promise.all(wanted.map((name) => fieldOf(name, fields, all))));
 }

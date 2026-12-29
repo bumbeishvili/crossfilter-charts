@@ -126,7 +126,7 @@ function datePart(values, part) {
 const CLOCK_WITHOUT_ZONE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
 
 /** Milliseconds. A time without a time zone is read and shown as UTC, so it appears as written. */
-function toTime(value) {
+export function toTime(value) {
 	if (isEmpty(value)) return NaN;
 	if (typeof value === 'string' && CLOCK_WITHOUT_ZONE.test(value))
 		return +new Date(`${value.replace(' ', 'T')}Z`);

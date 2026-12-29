@@ -22,15 +22,19 @@ export class Donut extends ShareChart {
 		const layer = chart
 			._add('g.ring')
 			.attr('transform', `translate(${left + size / 2},${top + size / 2})`);
-		const slices = this.asButtons(layer._add('path.slice', data), name, this.pickOptions()).attr(
-			'fill',
-			(d) => d.color
-		);
+		const slices = this.asButtons(
+			layer._add(
+				'path.slice',
+				data.map((d, i) => ({ ...d, end: ends[i] }))
+			),
+			name,
+			this.pickOptions()
+		).attr('fill', (d) => d.color);
 		this.showInMiddle(slices, layer, 2 * radius * (1 - RING));
 		this.fade(slices, (d) => this.opacityOf(name, d.id));
 		this.morph(
 			slices,
-			(d) => ({ startAngle: angleOf(ends[d.id] - d.value), endAngle: angleOf(ends[d.id]) }),
+			(d) => ({ startAngle: angleOf(d.end - d.value), endAngle: angleOf(d.end) }),
 			arc
 		);
 		if (list) this.drawList(list, listWidth, name);

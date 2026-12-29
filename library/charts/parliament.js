@@ -50,7 +50,9 @@ export class Parliament extends ShareChart {
 		const areas = this.asButtons(
 			layer._add(
 				'path.seat-area',
-				data.filter((d) => ends[d.id] > (ends[d.id - 1] ?? 0))
+				data
+					.map((d, i) => ({ ...d, first: ends[i - 1] ?? 0, end: ends[i] }))
+					.filter((d) => d.end > d.first)
 			),
 			name,
 			this.pickOptions()
@@ -58,8 +60,8 @@ export class Parliament extends ShareChart {
 			.attr('fill', 'transparent')
 			.attr('d', (d) =>
 				sector(
-					angleAt(ends[d.id - 1] ?? 0),
-					angleAt(ends[d.id]),
+					angleAt(d.first),
+					angleAt(d.end),
 					(HOLE - distance / 2) * radius,
 					(1 + distance / 2) * radius
 				)

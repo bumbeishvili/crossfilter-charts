@@ -4,7 +4,7 @@ Made on 2026-12-28 with `rc new`, from the template bumbeishvili/sveltekit-templ
 
 | | |
 |---|---|
-| Repo | https://github.com/bumbeishvili/crossfilter-charts (private) |
+| Repo | https://github.com/bumbeishvili/crossfilter-charts (public) |
 | Live site | the `homepage` field in package.json |
 | Hosting | Vercel project `crossfilter-charts`, scope `davidb-team` |
 | Stack and commands | README.md and package.json |

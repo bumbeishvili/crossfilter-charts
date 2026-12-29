@@ -6,7 +6,7 @@
 	},
 	"scripts": {
 		"dev": "vite dev",
-		"build": "npm run bundle && vite build",
+		"build:site": "npm run bundle && vite build",
 		"bundle": "vite build --config vite.bundle.config.js",
 		"docs": "node scripts/make-docs.js && prettier --write \"library/*.d.ts\"",
 		"size": "node scripts/size.js",
@@ -49,7 +49,22 @@
 		"world-atlas": "^2.0.2"
 	},
 	"type": "module",
-	"description": "Charts that filter each other, for up to millions of rows, from one plain config.",
+	"description": "Dashboards where every chart filters the others: 25 linked chart types for up to millions of rows in the browser, set up with one config object.",
+	"keywords": [
+		"crossfilter",
+		"cross-filtering",
+		"linked charts",
+		"brushing",
+		"dashboard",
+		"charts",
+		"data visualization",
+		"d3",
+		"dc.js",
+		"treemap",
+		"sankey",
+		"map"
+	],
+	"repository": "github:bumbeishvili/crossfilter-charts",
 	"exports": {
 		".": {
 			"types": "./library/index.d.ts",

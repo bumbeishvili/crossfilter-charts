@@ -6,6 +6,7 @@ import {
 	levelsOf,
 	makeRoomForLevels,
 	ticksOf,
+	withOpenEnd,
 	withRoom
 } from './axis.js';
 import { Chart } from './chart.js';
@@ -80,12 +81,15 @@ export class RangeChart extends Chart {
 		const { chart, along, chartWidth, chartHeight } = this.getState();
 		const field = this.rangeField();
 		const position = (d) => along(d.at);
-		const ticks = withRoom(
-			ticksOf(field, chartWidth),
+		const widthOf = (label) => this.widthOf(label, LABEL_SIZE);
+		const ticks = withOpenEnd(
+			withRoom(ticksOf(field, chartWidth), position, widthOf, chartWidth),
+			field,
 			position,
-			(label) => this.widthOf(label, LABEL_SIZE),
+			widthOf,
 			chartWidth
 		);
+		const isAtEnd = (d) => position(d) + widthOf(d.label) / 2 > chartWidth;
 		const layer = chart._add('g.tick-layer');
 		layer
 			._add('line.base')
@@ -95,12 +99,11 @@ export class RangeChart extends Chart {
 			.attr('stroke', 'var(--cfc-line)');
 		layer
 			._add('text.tick-label', ticks)
-			.attr('x', position)
+			.attr('x', (d) => (isAtEnd(d) ? chartWidth : position(d)))
 			.attr('y', chartHeight + 17)
 			.attr('text-anchor', (d) => {
-				const half = this.widthOf(d.label, LABEL_SIZE) / 2;
-				if (position(d) < half - this.getState().marginLeft) return 'start';
-				return position(d) + half > chartWidth ? 'end' : 'middle';
+				if (position(d) < widthOf(d.label) / 2 - this.getState().marginLeft) return 'start';
+				return isAtEnd(d) ? 'end' : 'middle';
 			})
 			.attr('font-size', LABEL_SIZE)
 			.attr('fill', 'var(--cfc-muted)')

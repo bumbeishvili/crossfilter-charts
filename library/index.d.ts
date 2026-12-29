@@ -139,8 +139,8 @@ export interface FieldOptions {
 	type?: 'number' | 'date' | 'category' | 'list' | 'text' | 'tree';
 	/** The name shown to readers. */
 	label?: string;
-	/** The source column, if it has a different name than the field. */
-	from?: string;
+	/** The source column, if it has a different name than the field, or a function that calculates the value: `(row) => row.price * row.quantity`. */
+	from?: string | ((row: Record<string, any>) => unknown);
 	/** The values in order: `["low", "mid", "high"]`. Charts sort and color the values in this order. */
 	order?: Array<string | number | boolean>;
 	/** Display names for values: `{ de: "Germany" }`. */
@@ -239,14 +239,14 @@ export interface ParliamentChart extends CardOptions {
 	sum?: string;
 }
 
-/** Ranks the values of a category or list. It handles thousands of values and adds a search box when there are more than 30. */
+/** Ranks the values of a category or list. It shows up to 10 values at once, and adds a search box when there are more. It handles thousands of values. */
 export interface BarsChart extends CardOptions {
 	type: 'bars';
 	/** The name of a category or a list field. Each value becomes a row. */
 	field: string;
-	/** The maximum number of rows. By default, as many as fit. */
+	/** The maximum number of rows. By default, all of them if there are up to 10, and otherwise as many as fit. */
 	limit?: number;
-	/** Shows a search box. By default, it appears when the field has more than 30 values. */
+	/** Shows a search box. By default, it appears when the field has more than 10 values. */
 	search?: boolean;
 	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
 	color?: string | null;
@@ -338,7 +338,7 @@ export interface RidgelineChart extends CardOptions {
 	limit?: number;
 }
 
-/** Compares the median and range of a number across categories. */
+/** Compares the median and range of a number across categories. The box covers the middle 50% of the rows, and the whiskers run from the 5th to the 95th percentile. */
 export interface BoxChart extends CardOptions {
 	type: 'box';
 	/** The name of a number field. The number to summarize. */
@@ -628,6 +628,8 @@ export interface Item {
 /** What a linked chart receives, first when it is connected and then after every change. */
 export interface LinkContext {
 	items: Item[];
+	/** The names of the counted fields, for `filter`. */
+	fields: string[];
 	total: number;
 	passing: number;
 	theme: ThemeOptions;

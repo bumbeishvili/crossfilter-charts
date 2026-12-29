@@ -14,12 +14,14 @@ const THICKNESS = 0.46; // of a row
  */
 export class Box extends RowsChart {
 	countedField() {
-		this.fine ??= inParts(this.rangeField(), PARTS);
+		const field = this.rangeField();
+		this.fine ??= field.isUnit ? field : inParts(field, PARTS);
 		return this.fine;
 	}
 
 	read() {
-		return super.read().map((d) => ({ ...d, marks: marksOf(d.counts, d.value) }));
+		const { isUnit } = this.rangeField();
+		return super.read().map((d) => ({ ...d, marks: marksOf(d.counts, d.value, isUnit) }));
 	}
 
 	emptied(data) {
@@ -102,14 +104,18 @@ export class Box extends RowsChart {
 	}
 }
 
-/** Finds percentiles as positions among the bins, assuming that rows are spread evenly inside a bin. */
-function marksOf(counts, total) {
+/**
+ * Finds percentiles as positions among the bins, assuming that rows are spread evenly inside a bin. If a bin is one
+ * whole number, the position is its middle, where the axis has the label of that number.
+ */
+function marksOf(counts, total, isUnit) {
 	if (!total) return null;
 	const upTo = d3.cumsum(counts);
 	return Object.fromEntries(
 		Object.entries(SHARES).map(([name, share]) => {
 			const wanted = share * total;
 			const bin = Math.min(counts.length - 1, d3.bisectLeft(upTo, wanted));
+			if (isUnit) return [name, bin + 0.5];
 			const before = bin ? upTo[bin - 1] : 0;
 			return [name, (bin + (counts[bin] ? (wanted - before) / counts[bin] : 0)) / PARTS];
 		})

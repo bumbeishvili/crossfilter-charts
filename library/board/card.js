@@ -172,7 +172,7 @@ export class Card {
 		const fact = isTable
 			? { value: formatCount(store.passing), after: 'match the filters' }
 			: !SELF_EVIDENT.includes(config.type) && fields.length === 1
-				? factOf(store, fields[0], rows)
+				? factOf(store, fields[0], rows, config)
 				: null;
 		const { before = '', value = '', after = '' } = fact ?? {};
 		this.fact.replaceChildren(

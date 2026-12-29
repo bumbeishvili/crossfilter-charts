@@ -1,4 +1,5 @@
 {
+	"buildCommand": "npm run build:site",
 	"$schema": "https://openapi.vercel.sh/vercel.json",
 	"headers": [
 		{

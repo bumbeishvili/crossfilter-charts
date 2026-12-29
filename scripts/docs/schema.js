@@ -19,6 +19,7 @@ const SHAPES = {
 	object: { type: 'object' },
 	array: { type: 'array' },
 	'number or array': { type: ['number', 'array'] },
+	'string or function': { type: 'string' }, // JSON has no functions
 	field: FIELD,
 	fields: { type: 'array', items: FIELD },
 	icon: { enum: Object.keys(ICONS) },

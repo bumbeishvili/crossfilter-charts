@@ -51,7 +51,7 @@
 							},
 							"from": {
 								"type": "string",
-								"description": "The source column, if it has a different name than the field."
+								"description": "The source column, if it has a different name than the field, or a function that calculates the value: `(row) => row.price * row.quantity`."
 							},
 							"order": {
 								"type": "array",
@@ -523,7 +523,7 @@
 					},
 					{
 						"title": "Bars",
-						"description": "Ranks the values of a category or list. It handles thousands of values and adds a search box when there are more than 30.",
+						"description": "Ranks the values of a category or list. It shows up to 10 values at once, and adds a search box when there are more. It handles thousands of values.",
 						"type": "object",
 						"properties": {
 							"type": {
@@ -535,11 +535,11 @@
 							},
 							"limit": {
 								"type": "number",
-								"description": "The maximum number of rows. By default, as many as fit."
+								"description": "The maximum number of rows. By default, all of them if there are up to 10, and otherwise as many as fit."
 							},
 							"search": {
 								"type": "boolean",
-								"description": "Shows a search box. By default, it appears when the field has more than 30 values."
+								"description": "Shows a search box. By default, it appears when the field has more than 10 values."
 							},
 							"sum": {
 								"type": "string",
@@ -1433,7 +1433,7 @@
 					},
 					{
 						"title": "Box plot",
-						"description": "Compares the median and range of a number across categories.",
+						"description": "Compares the median and range of a number across categories. The box covers the middle 50% of the rows, and the whiskers run from the 5th to the 95th percentile.",
 						"type": "object",
 						"properties": {
 							"type": {

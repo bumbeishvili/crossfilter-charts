@@ -35,11 +35,12 @@ export const TYPES = {
 	},
 	bars: {
 		title: 'Bars',
-		use: 'Ranks the values of a category or list. It handles thousands of values and adds a search box when there are more than 30.',
+		use: 'Ranks the values of a category or list. It shows up to 10 values at once, and adds a search box when there are more. It handles thousands of values.',
 		fields: { field: 'Each value becomes a row.' },
 		options: {
-			limit: 'The maximum number of rows. By default, as many as fit.',
-			search: 'Shows a search box. By default, it appears when the field has more than 30 values.'
+			limit:
+				'The maximum number of rows. By default, all of them if there are up to 10, and otherwise as many as fit.',
+			search: 'Shows a search box. By default, it appears when the field has more than 10 values.'
 		},
 		example: { type: 'bars', field: 'brand' }
 	},
@@ -91,7 +92,7 @@ export const TYPES = {
 	},
 	box: {
 		title: 'Box plot',
-		use: 'Compares the median and range of a number across categories.',
+		use: 'Compares the median and range of a number across categories. The box covers the middle 50% of the rows, and the whiskers run from the 5th to the 95th percentile.',
 		fields: { x: 'The number to summarize.', y: 'Each value becomes a box.' },
 		options: { limit: 'The maximum number of boxes.' },
 		example: { type: 'box', x: 'sugar', y: 'grade' }
@@ -293,7 +294,11 @@ export const FIELDS = {
 		about: 'The field type. Set it when the detected type is wrong.'
 	},
 	label: { type: 'string', about: 'The name shown to readers.' },
-	from: { type: 'string', about: 'The source column, if it has a different name than the field.' },
+	from: {
+		type: 'string or function',
+		about:
+			'The source column, if it has a different name than the field, or a function that calculates the value: `(row) => row.price * row.quantity`.'
+	},
 	order: {
 		for: ['category'],
 		type: 'array',

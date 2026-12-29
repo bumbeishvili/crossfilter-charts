@@ -144,6 +144,7 @@ export function numberOf(values, spec = {}) {
 	const isUnit =
 		isInteger &&
 		edges.every((edge, i) => Number.isInteger(edge) && (!i || edge - edges[i - 1] === 1));
+	const largest = d3.max(values);
 	return {
 		values,
 		codes: binCodes(values, edges),
@@ -152,6 +153,7 @@ export function numberOf(values, spec = {}) {
 		size,
 		isOrdered: true,
 		isUnit, // each bin is one whole number
+		isOpen: isUnit ? largest >= edges[size] : largest > edges[size], // the last bin has values beyond its end
 		names: d3
 			.range(size)
 			.map((i) =>
@@ -198,6 +200,9 @@ const ENCODERS = {
 };
 export const FIELD_TYPES = [...Object.keys(ENCODERS), 'date', 'tree'];
 
+/** The column that a field is made from. A calculated field, whose `from` is a function, has a column of its own. */
+export const sourceOf = (name, { from }) => (typeof from === 'string' ? from : name);
+
 export const titleOf = (name) => {
 	const words = name
 		.replace(/([a-z\d])([A-Z])/g, '$1 $2')
@@ -215,7 +220,7 @@ export async function makeField(name, spec, columnOf) {
 	if (spec.type === 'tree') return finishField(name, spec, treeField(spec.levels.map(columnOf)));
 	const encode =
 		spec.type === 'date' ? (await import('./dates.js')).dateField : ENCODERS[spec.type];
-	return finishField(name, spec, encode(columnOf(spec.from ?? name), spec));
+	return finishField(name, spec, encode(columnOf(sourceOf(name, spec)), spec));
 }
 
 export const finishField = (name, spec, body) => ({

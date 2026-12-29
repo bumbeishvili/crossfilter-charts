@@ -18,7 +18,8 @@ const TYPES = {
 	theme: 'Theme',
 	object: 'Record<string, unknown>',
 	array: 'unknown[]',
-	'number or array': 'number | number[]'
+	'number or array': 'number | number[]',
+	'string or function': 'string | ((row: Record<string, any>) => unknown)'
 };
 const THEME_TYPES = {
 	base: 'ThemeName',
@@ -159,6 +160,8 @@ export interface Item {
 /** What a linked chart receives, first when it is connected and then after every change. */
 export interface LinkContext {
 	items: Item[];
+	/** The names of the counted fields, for \`filter\`. */
+	fields: string[];
 	total: number;
 	passing: number;
 	theme: ThemeOptions;

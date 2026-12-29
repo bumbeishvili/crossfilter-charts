@@ -1,0 +1,2 @@
+# Leaves the 31 MB of demo data out of the archive that npm downloads when a project installs the library.
+/static/data export-ignore

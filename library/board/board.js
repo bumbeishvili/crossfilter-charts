@@ -342,7 +342,7 @@ export class Board {
 					width: Math.round(width),
 					height: Math.round(height),
 					marks: element.querySelectorAll(
-						'.cfc-svg path, .cfc-svg rect, .cfc-svg circle, .cfc-row, .cfc-custom *'
+						'.cfc-svg path, .cfc-svg rect, .cfc-svg circle, .cfc-svg .figure, .cfc-row, .cfc-custom *'
 					).length
 				};
 			})

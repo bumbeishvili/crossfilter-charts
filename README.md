@@ -2,9 +2,17 @@
 
 A JavaScript library for dashboards where every chart filters the others. You list the charts in one config object. When someone clicks or drags on a chart, all the others update.
 
+[![Five charts of 1,282,505 foods. A range of sugar is selected in the histogram, and the other charts show only the 324,613 foods in it.](static/preview.png)](https://crossfilter-charts.infoicy.com)
+
 - [Demo](https://crossfilter-charts.infoicy.com) with every chart type and 1,282,505 products, also on [GitHub Pages](https://bumbeishvili.github.io/crossfilter-charts/)
 - [Docs](https://crossfilter-charts.infoicy.com/docs)
-- [llms.txt](https://crossfilter-charts.infoicy.com/llms.txt), the same docs for AI tools, and a skill in `skills/crossfilter-charts/`
+- [llms.txt](https://crossfilter-charts.infoicy.com/llms.txt), the same docs as one text file for AI tools
+
+```sh
+npm install github:bumbeishvili/crossfilter-charts
+```
+
+The npm package named `crossfilter-charts` is a different, older project.
 
 ```js
 import { crossfilterCharts } from 'crossfilter-charts';
@@ -19,13 +27,33 @@ crossfilterCharts('#app', {
 });
 ```
 
+## When to use it
+
+Use it when one page shows several charts of the same rows, and a click or a drag on one chart should filter the others. It replaces a combination of dc.js and Crossfilter, and it needs no server. [The docs](https://crossfilter-charts.infoicy.com/docs#when-to-use-it) also list the cases where another tool is the better choice.
+
+## Use it with an AI tool
+
+Paste this into your request:
+
+```
+Build it with crossfilter-charts. Read https://crossfilter-charts.infoicy.com/llms.txt first.
+```
+
+To make it available in every session of a project, install the skill:
+
+```sh
+npx skills add bumbeishvili/crossfilter-charts --skill crossfilter-charts
+```
+
+If you work on the library itself, read `AGENTS.md` and [Development](#development).
+
 ## Features
 
 - 25 chart types: number, donut, parliament, bars, stacked columns, histogram, area, stream, lines, ridgeline, box plot, heatmap, calendar, radial, treemap, sunburst, bubbles, network, world map, dot map, flow, mosaic, scatter, parallel coordinates and table.
 - A page only downloads the chart types it shows.
 - Custom charts with `addChartType`. The demo has five: a waffle, a globe, a chord diagram, a Voronoi treemap and a Chart.js radar.
 - `board.link` connects a chart that already exists elsewhere on the page.
-- Field types are detected from the data: number, date, category, list and text. You can also define trees.
+- Field types are detected from the data: number, date, category, list and text. You can also define trees, and calculate fields with a function: `revenue: { from: (row) => row.price * row.quantity }`.
 - Five themes, which you can customize with an object.
 - Changes are animated, except for people who prefer reduced motion.
 - Config errors say what is wrong and suggest the closest valid name.
@@ -39,7 +67,7 @@ I measured how long one step takes when you drag a range, on a board with seven 
 | 1,000,000 | 15 ms    | 21 ms                |
 | 2,000,000 | 32 ms    | 37 ms                |
 
-The code for a page with one chart type is 48 to 60 KB (gzip), 75 KB with the world map and 83 KB with the dot map. All chart types together are 151 KB. `npm run size` lists them, and a test fails if one grows past its limit.
+The code for a page with one chart type is 49 to 60 KB (gzip), 76 KB with the world map and 83 KB with the dot map. All chart types together are 152 KB. `npm run size` lists them, and a test fails if one grows past its limit.
 
 A CSV file with a million rows (48 MB) took 2.9 seconds to load and draw from a local server.
 
@@ -53,10 +81,12 @@ npm run dev      # http://localhost:3002
 npm test
 npm run docs     # run this after changing a chart type, a setting, a theme or the guide
 npm run size     # lists how much code each chart type downloads
-npm run build    # builds static/crossfilter-charts.js and the site
+npm run build:site  # builds static/crossfilter-charts.js and the site
 ```
 
 `npm test` fails if the generated docs are out of date.
+
+Don't add a script named `build`, `prepare` or `install`. npm would then install all development packages, about 390 MB, in every project that installs the library from GitHub.
 
 | Path               | Contents                                                                                                                                                                                              |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

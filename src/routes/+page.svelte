@@ -19,6 +19,8 @@
 		shared
 	} from '$lib/gallery.js';
 
+	let { data } = $props();
+
 	const EXAMPLE = `import { crossfilterCharts } from 'crossfilter-charts';
 
 crossfilterCharts('#app', {
@@ -29,14 +31,14 @@ crossfilterCharts('#app', {
     { type: 'table' }
   ]
 });`;
+	const AI_PROMPT = `Build it with crossfilter-charts.
+Read ${data.site}/llms.txt first.`;
 	const SPANS = {
 		4: 'lg:col-span-4',
 		6: 'lg:col-span-6',
 		8: 'lg:col-span-8',
 		12: 'lg:col-span-12'
 	};
-
-	let { data } = $props();
 
 	const formatCount = (count) => count.toLocaleString('en');
 
@@ -82,7 +84,7 @@ crossfilterCharts('#app', {
 <section
 	class="grid items-center gap-x-12 gap-y-6 px-4 pt-10 pb-8 sm:px-6 lg:grid-cols-[1fr_33rem]"
 >
-	<div>
+	<div class="min-w-0">
 		<h1 class="max-w-[18ch] text-4xl font-bold tracking-tight text-balance sm:text-5xl">
 			Charts that filter each other
 		</h1>
@@ -91,6 +93,8 @@ crossfilterCharts('#app', {
 			on any chart below to filter the others. The demo uses {formatCount(FOOD_COUNT)} products from Open
 			Food Facts.
 		</p>
+		<p class="mt-5 mb-1.5 text-sm font-semibold">Paste this into your AI tool</p>
+		<Code class="max-w-xl" code={AI_PROMPT} />
 	</div>
 	<Code code={EXAMPLE} />
 </section>
@@ -103,6 +107,13 @@ crossfilterCharts('#app', {
 		<div class="mt-3 h-1.5 w-72 max-w-full overflow-hidden rounded-full bg-raised">
 			<div class="h-full bg-accent" style:width="{loaded * 100}%"></div>
 		</div>
+		<!-- Search engines and AI tools read the page before the data loads. -->
+		<h2 class="mt-10 text-xl font-bold tracking-tight">{TYPE_COUNT} chart types</h2>
+		<ul class="mt-3 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+			{#each Object.values(data.texts) as { title, use } (title)}
+				<li><b class="font-semibold">{title}</b> <span class="block text-muted">{use}</span></li>
+			{/each}
+		</ul>
 	</div>
 {:else}
 	<div class="sticky top-0 z-40"><Board config={barConfig} onready={expose} /></div>
