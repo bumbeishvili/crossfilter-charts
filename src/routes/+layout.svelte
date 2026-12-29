@@ -20,7 +20,7 @@
 		{#each PAGES as [path, title] (path)}
 			<a
 				class="rounded-(--cfc-pill) px-3 py-1 text-sm hover:bg-raised aria-[current]:font-semibold aria-[current]:underline aria-[current]:underline-offset-4"
-				aria-current={page.url.pathname === path ? 'page' : undefined}
+				aria-current={page.route.id === path ? 'page' : undefined}
 				href={resolve(path)}
 			>
 				{title}

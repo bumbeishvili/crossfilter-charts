@@ -136,5 +136,6 @@ package-lock.json
 .env*
 
 # Made by npm run build
+/build/
 /static/crossfilter-charts.js
 /static/crossfilter-charts/

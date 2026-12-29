@@ -1,5 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
+	import { asset } from '$app/paths';
 	import { loadStore } from 'crossfilter-charts';
 	import Board from '$lib/Board.svelte';
 	import Code from '$lib/Code.svelte';
@@ -31,7 +32,7 @@ crossfilterCharts('#app', {
 	onMount(async () => {
 		try {
 			[store] = await Promise.all([
-				loadStore(FOODS, { fields: foodFields, onProgress: (share) => (loaded = share) }),
+				loadStore(asset(FOODS), { fields: foodFields, onProgress: (share) => (loaded = share) }),
 				addOwnTypes(),
 				// Each section has a board of its own, which would load its chart after the page is drawn.
 				import('crossfilter-charts/charts')
