@@ -128,7 +128,9 @@ export class ShareChart extends Chart {
 			.call(center)
 			.attr('y', share * 0.32 + 18)
 			.attr('font-size', NAME_SIZE)
-			.text(hasLegend && name !== d.name ? '' : name); // the whole name is next to the shape
+			// A name that doesn't fit is next to the shape. Here it only keeps its place clear of the tooltip.
+			.attr('visibility', hasLegend && name !== d.name ? 'hidden' : null)
+			.text(name);
 	}
 
 	keepClear(event, d) {

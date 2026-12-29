@@ -44,7 +44,7 @@ Each recording shows a board with two to four linked charts. A click or a drag o
 
 <picture>
 	<source media="(prefers-reduced-motion: reduce)" srcset="docs/previews/dates-still.webp" />
-	<img src="docs/previews/dates.webp" alt="Dragging across an area chart selects dates. The calendar and the hours of the day follow, and then an hour and a month are clicked." width="100%" />
+	<img src="docs/previews/dates.webp" alt="A button turns on the log scale of an area chart, and dragging across it selects dates. The calendar and the hours of the day follow, and then an hour and a month are clicked." width="100%" />
 </picture>
 
 - **Area**: Totals over time or across a number range, stacked by color. Drag to select a range, then drag the selection to move it.

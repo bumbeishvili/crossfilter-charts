@@ -49,6 +49,7 @@ export const SCENES = {
 			{ type: 'radial', field: 'added.hour', width: 5, height: 200 }
 		],
 		steps: [
+			{ chart: 'area', say: 'Turn on the log scale to see low points', press: '.cfc-toggle' },
 			{
 				chart: 'area',
 				say: 'Drag to select dates',
