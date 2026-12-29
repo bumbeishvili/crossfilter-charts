@@ -158,6 +158,10 @@ export class Mosaic extends Chart {
 		this.showLast(texts);
 	}
 
+	keepClear(event, d) {
+		return [...super.keepClear(event), ...this.labelsOf('.cell-text', d.id)];
+	}
+
 	tipOf(d) {
 		return {
 			title: d.name,

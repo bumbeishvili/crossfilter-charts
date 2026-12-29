@@ -113,6 +113,10 @@ export class Figure extends Chart {
 			.attr('width', (d) => Math.max(0, x(d.to) - x(d.from) - 2));
 	}
 
+	keepClear() {
+		return this.getState().chart.selectAll('.figure, .caption').nodes();
+	}
+
 	tipOf(d) {
 		return { title: d.name, value: formatCount(d.value) };
 	}

@@ -111,6 +111,10 @@ export class RowsChart extends RangeChart {
 		return data[Math.min(data.length - 1, Math.max(0, row))];
 	}
 
+	keepClear(event) {
+		return this.labelsOf('.row-name', this.rowAt(event)?.id);
+	}
+
 	isOnMark() {
 		return false;
 	}

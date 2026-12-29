@@ -15,8 +15,10 @@ const EARLY = '300px'; // a chart starts counting when it is this close to the v
 export const PRESS_REACH = 4; // pixels, a pointer that moves less than this is a click and not a drag
 const TIP_WIDTH = 230;
 const TIP_BELOW = 18; // leaves space for the pointer
+const TIP_BESIDE = 14;
 const TIP_ABOVE = 10;
 const TIP_GAP = 6; // between a tooltip and the text it must not cover
+const SIDE_DETOUR = 40; // pixels that a tooltip moves up or down before it changes sides
 const FADED = 0.25; // the opacity of marks outside the filter
 const MOST_COLORS = 8;
 const MOST_ORDERED_COLORS = 24;
@@ -610,34 +612,77 @@ export class Chart {
 		lines._add('span.cfc-tip-name', (row) => [row]).text((row) => row.name);
 		lines._add('span.cfc-tip-number', (row) => [row]).text((row) => row.value);
 		tip._add('div.cfc-tip-note', note ? [note] : []).text(note);
-		return this.placeTip(tip, x, y);
-	}
-
-	/** The elements that a tooltip must not cover, such as the text in the middle of a donut. */
-	keepClear() {
-		return [];
+		return this.placeTip(tip, x, y, this.keepClear(event, d));
 	}
 
 	/**
-	 * Places the tooltip below the pointer. If it would cover one of those elements, it moves below or
-	 * above that element.
+	 * The elements that the tooltip must not cover: the label of the mark under the pointer. Charts with labels
+	 * outside their marks, or with text in the middle, add those.
 	 */
-	placeTip(tip, x, y) {
+	keepClear(event) {
+		const mark = event.currentTarget;
+		if (!mark || mark.matches('svg, canvas')) return [];
+		const texts = [...mark.querySelectorAll('text')];
+		const isText = !texts.length && mark instanceof HTMLElement && mark.textContent.trim();
+		return isText ? [mark] : texts;
+	}
+
+	/** The labels in a separate layer that belong to an item. */
+	labelsOf(selector, id) {
+		const labels = this.getState().chart.selectAll(selector);
+		return labels.filter((label) => (label.labelOf ?? label.id) === id).nodes();
+	}
+
+	/**
+	 * Places the tooltip below and to the right of the pointer. If it would cover an element that must stay
+	 * clear, or leave the window, it moves to the nearest place where it doesn't.
+	 */
+	placeTip(tip, x, y, elements) {
 		const { d3Container, svgWidth } = this.getState();
 		const frame = d3Container.node().getBoundingClientRect();
 		const height = tip.node().offsetHeight;
-		const left = Math.max(0, Math.min(x + 14, svgWidth - TIP_WIDTH));
-		const inTheWay = this.keepClear()
+		const clear = elements
 			.map((element) => element.getBoundingClientRect())
-			.filter((box) => box.right > frame.left + left && box.left < frame.left + left + TIP_WIDTH);
-		const highest = d3.min(inTheWay, (box) => box.top) - frame.top - TIP_GAP;
-		const lowest = d3.max(inTheWay, (box) => box.bottom) - frame.top + TIP_GAP;
-		const usual = y + TIP_BELOW;
-		const below = Math.max(usual, lowest);
-		const above = Math.min(y - TIP_ABOVE, highest) - height;
-		const isCovering = inTheWay.length > 0 && usual < lowest && usual + height > highest;
-		const isAboveBetter = y - (above + height) < below - y && frame.top + above > 0;
-		const top = isCovering ? (isAboveBetter ? above : below) : usual;
+			.filter((box) => box.width > 0)
+			.map((box) => ({
+				left: box.left - frame.left - TIP_GAP,
+				right: box.right - frame.left + TIP_GAP,
+				top: box.top - frame.top - TIP_GAP,
+				bottom: box.bottom - frame.top + TIP_GAP
+			}));
+		const pointer = {
+			left: x - TIP_GAP,
+			right: x + TIP_GAP,
+			top: y - TIP_GAP,
+			bottom: y + TIP_GAP
+		};
+		const inside = (left) => Math.max(0, Math.min(left, svgWidth - TIP_WIDTH));
+		const [usual, ...lefts] = [
+			x + TIP_BESIDE,
+			x - TIP_BESIDE - TIP_WIDTH,
+			...clear.flatMap(({ left, right }) => [right, left - TIP_WIDTH])
+		].map(inside);
+		const tops = [
+			y + TIP_BELOW,
+			y - TIP_ABOVE - height,
+			y - height / 2,
+			...clear.flatMap(({ top, bottom }) => [bottom, top - height])
+		];
+		const places = d3.cross([usual, ...lefts], tops, (left, top) => ({
+			left,
+			top,
+			right: left + TIP_WIDTH,
+			bottom: top + height
+		}));
+		const free = places.filter((place) => ![pointer, ...clear].some((box) => isOver(place, box)));
+		const costOf = (place) => {
+			if (place === places[0] && !hiddenPart(place, frame)) return 0;
+			const across = Math.max(place.left - x, 0, x - place.right);
+			const down = Math.max(place.top - y, 0, y - place.bottom);
+			const detour = place.left === usual ? 0 : SIDE_DETOUR;
+			return Math.hypot(across, down) + detour + hiddenPart(place, frame) * 1000;
+		};
+		const { left, top } = d3.least(free, costOf) ?? places[0];
 		return tip.style('left', `${left}px`).style('top', `${top}px`);
 	}
 
@@ -657,6 +702,14 @@ export class Chart {
 		return Math.hypot(clientX - brushStart.clientX, clientY - brushStart.clientY) < PRESS_REACH;
 	}
 }
+
+/** Whether two boxes overlap. */
+const isOver = (a, b) =>
+	a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+/** The height of the part of a box that is above or below the window. */
+const hiddenPart = ({ top, bottom }, frame) =>
+	Math.max(0, -frame.top - top) + Math.max(0, frame.top + bottom - window.innerHeight);
 
 /**
  * Adds missing elements, removes extra ones, and returns the elements that match the data. `leave` can

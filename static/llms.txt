@@ -510,7 +510,7 @@ The second argument accepts these keys:
 | `items`               | One item for each value, or for each pair of values if there are two fields. See the list of properties below.                                        |
 | `pick(item)`          | Filters by an item, or removes that filter if it is already set. `pick(null)` clears the chart's filter.                                              |
 | `filter(name, value)` | Filters any field, like `board.filter`. Changes are applied once per frame, so you can call it while a slider is being dragged.                       |
-| `tip(event, item)`    | Shows the tooltip for an item. `tip(event, null)` hides it.                                                                                           |
+| `tip(event, item)`    | Shows the tooltip for an item. It doesn't cover text inside the element that the listener is on. `tip(event, null)` hides it.                         |
 | `state`               | An empty object that is kept between draws. Use it to store the chart instance of another library.                                                    |
 | `isMoving`            | Whether to animate this change. It is `false` while the reader drags, because animations would lag behind, and for readers who prefer reduced motion. |
 | `width`, `height`     | The available space in pixels.                                                                                                                        |

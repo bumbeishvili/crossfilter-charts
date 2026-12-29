@@ -104,6 +104,7 @@ export class Sunburst extends TreeChart {
 			return lines.map((line, i) => ({
 				...d,
 				id: `${d.id} ${i}`,
+				labelOf: d.id,
 				line,
 				shift: (i - (lines.length - 1) / 2) * LINE_HEIGHT
 			}));
@@ -130,8 +131,9 @@ export class Sunburst extends TreeChart {
 		this.showLast(texts);
 	}
 
-	keepClear() {
-		return this.getState().chart.selectAll('.share-icon, .share, .share-name').nodes();
+	keepClear(event, d) {
+		const middle = this.getState().chart.selectAll('.share, .share-name');
+		return [...this.labelsOf('.arc-name', d.id), ...middle.nodes()];
 	}
 
 	drawMiddle(layer, item, total, radius) {

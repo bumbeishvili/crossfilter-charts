@@ -77,4 +77,8 @@ export class Radial extends Chart {
 			.attr('fill', 'var(--cfc-muted)')
 			.text((d) => (d.name.includes(':') ? d.name.slice(0, 2) : d.name.slice(0, 3)));
 	}
+
+	keepClear(event, d) {
+		return this.labelsOf('.clock-label', d.id);
+	}
 }

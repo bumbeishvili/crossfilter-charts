@@ -150,8 +150,9 @@ export class Donut extends Chart {
 			.text(fitText(d.name, radius * (1 - RING) * 1.7, this.textStyle(12.5)));
 	}
 
-	keepClear() {
-		return this.getState().chart.selectAll('.share-icon, .share, .share-name').nodes();
+	keepClear(event, d) {
+		const middle = this.getState().chart.selectAll('.share-icon, .share, .share-name');
+		return [...middle.nodes(), ...this.labelsOf('.list-name, .list-value', d.id)];
 	}
 
 	drawList([left, top], width, name) {
