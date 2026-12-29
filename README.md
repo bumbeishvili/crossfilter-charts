@@ -106,4 +106,6 @@ Don't add a script named `build`, `prepare` or `install`. npm would then install
 
 ## License
 
-The food data comes from [Open Food Facts](https://openfoodfacts.org) and is available under the Open Database License. The earthquakes come from the [U.S. Geological Survey](https://earthquake.usgs.gov/fdsnws/event/1/) and are in the public domain. See `static/data/LICENSE.md`. The library itself has no license yet.
+The library has an [MIT license](LICENSE). It is free to use, also in commercial projects.
+
+The demo data has its own licenses. The food data comes from [Open Food Facts](https://openfoodfacts.org) and is available under the Open Database License. The earthquakes come from the [U.S. Geological Survey](https://earthquake.usgs.gov/fdsnws/event/1/) and are in the public domain. See `static/data/LICENSE.md`.

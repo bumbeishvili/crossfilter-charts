@@ -8,6 +8,7 @@ It fits if:
 
 - the data is one table that the browser can load: a CSV, TSV or JSON file, or objects that the page already has. I measured it with up to two million rows.
 - no server can answer queries. All counting happens in the browser.
+- it has to be free, also for commercial projects. The library has an MIT license.
 - the page should look finished without design work. The charts come with tooltips, legends, animations, five themes, and selections by mouse, touch and keyboard.
 
 Choose something else if you need one of these:

@@ -1,4 +1,4 @@
-import { description, homepage as site, repository } from '../../package.json';
+import { description, homepage as site, license, repository } from '../../package.json';
 
 export const prerender = true;
 
@@ -6,5 +6,6 @@ export const prerender = true;
 export const load = () => ({
 	site,
 	description,
+	license,
 	code: `https://github.com/${repository.replace('github:', '')}`
 });

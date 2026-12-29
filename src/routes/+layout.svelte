@@ -19,7 +19,8 @@
 		description: data.description,
 		url: data.site,
 		codeRepository: data.code,
-		programmingLanguage: 'JavaScript'
+		programmingLanguage: 'JavaScript',
+		license: `${data.code}/blob/main/LICENSE`
 	});
 </script>
 
@@ -66,7 +67,9 @@
 <main class="mx-auto max-w-[1500px]">{@render children()}</main>
 
 <footer class="mx-auto max-w-[1500px] px-4 pt-6 pb-10 text-sm text-muted sm:px-6">
-	The food data comes from
+	The library is free to use, under the
+	<a class="underline" href="{data.code}/blob/main/LICENSE">{data.license} license</a>. The food
+	data comes from
 	<a class="underline" href="https://openfoodfacts.org">Open Food Facts</a>, under the
 	<a class="underline" href="https://opendatacommons.org/licenses/odbl/1-0/">
 		Open Database License

@@ -25,7 +25,7 @@ import { chartClassesOf, mapOf, typesOf } from './docs/types.js';
 import { schemaOf } from './docs/schema.js';
 
 const root = new URL('../', import.meta.url);
-const site = JSON.parse(readFileSync(new URL('package.json', root))).homepage;
+const { homepage: site, license } = JSON.parse(readFileSync(new URL('package.json', root)));
 
 const cell = (text) => String(text).replaceAll('|', '\\|').replaceAll('\n', ' ');
 const tableOf = (head, rows) =>
@@ -114,6 +114,7 @@ export function makeDocs() {
 	const skill = `---
 name: crossfilter-charts
 description: Build a dashboard, data explorer or interactive report in JavaScript where the charts filter each other (cross-filtering, linked charts, brushing), from a CSV, JSON or row data, with up to millions of rows and no backend. Use it when the user wants several charts of the same data on one page, asks to click or drag on a chart to filter the rest, or wants to replace dc.js, Crossfilter or a Tableau-style page. It has ${Object.keys(CHART_TYPES).length} chart types, among them maps, treemap, sankey, scatter, heatmap and table, and it can connect custom charts or charts from another library to the same filters.
+license: ${license}
 ---
 `;
 	return {

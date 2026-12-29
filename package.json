@@ -64,6 +64,7 @@
 		"sankey",
 		"map"
 	],
+	"license": "MIT",
 	"repository": "github:bumbeishvili/crossfilter-charts",
 	"exports": {
 		".": {
