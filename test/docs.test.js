@@ -8,8 +8,10 @@ import * as charts from '../library/charts.js';
 import * as library from '../library/index.js';
 import * as map from '../library/map.js';
 import { THEMES, THEME_KEYS } from '../library/themes.js';
+import { TYPES } from '../docs/texts.js';
 import { CHART_TYPES } from '../scripts/docs/described.js';
 import { makeDocs } from '../scripts/make-docs.js';
+import { SCENES } from '../scripts/previews/scenes.js';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -122,4 +124,20 @@ test('mistakes in a config are named with what was probably meant', async () => 
 	];
 	for (const [config, pattern] of expected) assert.match(await problemsOf(config), pattern);
 	assert.ok(BOARD_OPTIONS.includes('data'));
+});
+
+test('the README shows every chart type in an animated preview', () => {
+	const readme = read('README.md');
+	const shown = new Set(
+		Object.values(SCENES).flatMap(({ charts }) => charts.map(({ type }) => type))
+	);
+	const missing = Object.entries(TYPES).filter(
+		([type, { title }]) => !shown.has(type) || !readme.includes(`- **${title}**: `)
+	);
+	assert.deepEqual(missing, []);
+	const files = Object.keys(SCENES).flatMap((name) => [`${name}.webp`, `${name}-still.webp`]);
+	assert.deepEqual(
+		files.filter((file) => !readme.includes(`docs/previews/${file}`)),
+		[]
+	);
 });
