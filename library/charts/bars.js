@@ -1,5 +1,7 @@
 import * as d3 from 'd3';
-import { Chart } from './chart.js';
+import { injectStyle } from '../style.js';
+import { ChartBar } from 'lucide';
+import { RankedChart } from './ranked-chart.js';
 import { fitText } from './text.js';
 
 const ROW_HEIGHT = 34;
@@ -7,11 +9,16 @@ const BAR_HEIGHT = 6;
 const SEARCH_HEIGHT = 44;
 const MANY = 30; // a field with more values than this gets a search box
 
+const CSS = `
+.cfc-search { box-sizing: border-box; position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 34px; padding: 0 12px; font: inherit; font-size: 13px; color: var(--cfc-ink); background: var(--cfc-raised); border: 1px solid transparent; border-radius: var(--cfc-small-radius); }
+.cfc-search::placeholder { color: var(--cfc-muted); opacity: 1; }
+`;
+
 /**
  * One row for each value, largest first, with its name and number above a bar. It shows as many rows as
  * fit. Selected values stay in the list, and the search finds the others.
  */
-export class Bars extends Chart {
+export class Bars extends RankedChart {
 	constructor(ownAttrs) {
 		super({
 			field: null,
@@ -23,10 +30,6 @@ export class Bars extends Chart {
 			marginBottom: 0,
 			...ownAttrs
 		});
-	}
-
-	openViews() {
-		return [this.openView([this.getState().field])];
 	}
 
 	hasSearch() {
@@ -47,39 +50,10 @@ export class Bars extends Chart {
 	}
 
 	read() {
-		const { views, field: name, limit, chartHeight, words } = this.getState();
-		const [view] = views;
-		const field = this.fieldOf(name);
+		const { limit, chartHeight, words } = this.getState();
 		const room = Math.min(limit ?? Infinity, Math.max(1, Math.floor(chartHeight / ROW_HEIGHT)));
 		const wanted = words.trim().toLowerCase();
-		const picks = this.picksOf(name).filter((code) => code < field.size);
-		const found = d3
-			.range(field.size)
-			.filter(
-				(code) =>
-					!picks.includes(code) && (!wanted || field.names[code].toLowerCase().includes(wanted))
-			);
-		const amounts = this.amountsOf(view);
-		const best = field.isOrdered ? found : largest(found, amounts, room);
-		const shown = [...picks, ...best].slice(0, Math.max(room, picks.length && 1));
-		const sorted = field.isOrdered ? d3.sort(shown) : d3.sort(shown, (code) => -amounts(code));
-		return sorted.map((code) => ({
-			id: code,
-			name: field.names[code],
-			...this.amountOf(view, code)
-		}));
-	}
-
-	/** The value of each code without the color split, for finding the largest ones quickly. */
-	amountsOf({ counts, sums, known, parts }) {
-		const { sum, average } = this.getState();
-		if (average) return (code) => (known[code] ? sums[code] / known[code] : -Infinity);
-		const amounts = sum ? sums : counts;
-		return (code) => {
-			let total = 0;
-			for (let part = 0; part < parts; part++) total += amounts[code * parts + part];
-			return total;
-		};
+		return this.ranked(room, (name) => !wanted || name.toLowerCase().includes(wanted));
 	}
 
 	draw() {
@@ -156,6 +130,7 @@ export class Bars extends Chart {
 	}
 
 	drawSearch() {
+		injectStyle('search', CSS);
 		const { d3Container, field, words } = this.getState();
 		const { label, size } = this.fieldOf(field);
 		d3Container
@@ -171,15 +146,19 @@ export class Bars extends Chart {
 	}
 }
 
-/** Finds the codes with the largest values without sorting all of them. */
-function largest(codes, amounts, count) {
-	const best = [];
-	codes.map((code) => {
-		const amount = amounts(code);
-		if (best.length === count && amount <= best.at(-1).amount) return;
-		const place = d3.bisector((d) => -d.amount).right(best, -amount);
-		best.splice(place, 0, { code, amount });
-		if (best.length > count) best.pop();
-	});
-	return best.map(({ code }) => code);
-}
+export const types = {
+	bars: {
+		Chart: Bars,
+		icon: ChartBar,
+		width: 4,
+		shared: ['color', 'sum', 'average'],
+		fields: { field: { accepts: ['category', 'list'] } },
+		options: {
+			limit: { type: 'number', default: null },
+			search: { type: 'boolean', default: null }
+		},
+		heading: '{field}',
+		about:
+			'The most common values, ranked by number of {rows}. Click one or more rows to filter by them.'
+	}
+};

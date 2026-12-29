@@ -21,7 +21,8 @@ crossfilterCharts('#app', {
 
 ## Features
 
-- 19 chart types: number, donut, bars, histogram, area, stream, lines, ridgeline, box plot, heatmap, radial, treemap, sunburst, bubbles, world map, flow, mosaic, scatter and table.
+- 23 chart types: number, donut, parliament, bars, stacked columns, histogram, area, stream, lines, ridgeline, box plot, heatmap, calendar, radial, treemap, sunburst, bubbles, network, world map, flow, mosaic, scatter and table.
+- A page only downloads the chart types it shows.
 - Custom charts with `addChartType`. The demo has five: a waffle, a globe, a chord diagram, a Voronoi treemap and a Chart.js radar.
 - `board.link` connects a chart that already exists elsewhere on the page.
 - Field types are detected from the data: number, date, category, list and text. You can also define trees.
@@ -38,6 +39,8 @@ I measured how long a filter change takes on a board with seven charts, in headl
 | 1,000,000 | 15 ms    | 21 ms                |
 | 2,000,000 | 32 ms    | 37 ms                |
 
+The code for a page with one chart type is 48 to 59 KB (gzip), or 74 KB with the map. All chart types together are 143 KB. `npm run size` lists them, and a test fails if one grows past its limit.
+
 A CSV file with a million rows (48 MB) took 2.9 seconds to load and draw from a local server.
 
 `library/data/store.js` explains how the counting works. The tests in `test/store.test.js` compare its results with [Crossfilter](https://github.com/crossfilter/crossfilter) and with a simple row-by-row count.
@@ -49,18 +52,19 @@ npm install
 npm run dev      # http://localhost:3002
 npm test
 npm run docs     # run this after changing a chart type, a setting, a theme or the guide
+npm run size     # lists how much code each chart type downloads
 npm run build    # builds static/crossfilter-charts.js and the site
 ```
 
 `npm test` fails if the generated docs are out of date.
 
-| Path               | Contents                                                                                                                                           |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `library/`         | The library. It depends on D3, d3-sankey, topojson-client and lucide.                                                                              |
-| `library/types.js` | The list of chart types. The config checks, docs, JSON schema and TypeScript types are generated from it.                                          |
-| `src/`             | The website, built with SvelteKit. `src/lib/gallery.js` lists the charts on the front page, and `src/lib/own/` contains the custom chart examples. |
-| `docs/guide.md`    | The source of the docs. `scripts/make-docs.js` fills in the tables.                                                                                |
-| `scripts/`         | `make-docs.js` generates the docs, `pack-foods.js` prepares the demo data, and `make-world.js` prepares the map.                                   |
+| Path               | Contents                                                                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library/`         | The library. It depends on D3, d3-sankey and lucide.                                                                                                                         |
+| `library/types.js` | The list of chart types, and how to add one. Each chart file describes its own fields and settings.                                                                          |
+| `src/`             | The website, built with SvelteKit. `src/lib/gallery.js` lists the charts on the front page, and `src/lib/own/` contains the custom chart examples.                           |
+| `docs/`            | The source of the docs: `guide.md`, and `texts.js` with a text for every chart type and setting. `scripts/make-docs.js` fills in the tables.                                 |
+| `scripts/`         | `make-docs.js` generates the docs, the JSON schema and the TypeScript types, `pack-foods.js` prepares the demo data, `make-world.js` the map, and `make-icons.js` the icons. |
 
 ## Design decisions
 

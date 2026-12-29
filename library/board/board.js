@@ -1,13 +1,13 @@
-import { checkConfig } from '../check.js';
+import { X } from 'lucide';
+import { checkConfig, typesIn } from '../check.js';
 import { formatCount, formatShare } from '../charts/chart.js';
 import { linkTo } from '../custom.js';
 import { loadStore } from '../data/load.js';
 import { selectionOf, valuesOf } from '../data/selection.js';
 import { injectStyle } from '../style.js';
 import { THEMES, applyTheme, colorsOf, themeOf } from '../themes.js';
-import { CHART_TYPES } from '../types.js';
+import { CHART_TYPES, loadTypes } from '../types.js';
 import { Card } from './card.js';
-import { chooseCharts, chooseColor } from './choose.js';
 import { icon, make } from './elements.js';
 import { layOut } from './layout.js';
 import { legendOf } from './legend.js';
@@ -39,12 +39,22 @@ export class Board {
 					make('div.cfc-progress', {}, progress)
 				)
 			);
-			this.store = await loadStore(config.data, {
-				fields: config.fields,
-				onProgress: (share) => (progress.style.width = `${share * 100}%`)
-			});
-			const problems = checkConfig(config, this.store);
+			// The code of the charts loads while the data is on its way.
+			[this.store] = await Promise.all([
+				loadStore(config.data, {
+					fields: config.fields,
+					onProgress: (share) => (progress.style.width = `${share * 100}%`)
+				}),
+				loadTypes(typesIn(config))
+			]);
+			const problems = await checkConfig(config, this.store);
 			if (problems.length) throw new Error(`crossfilter-charts: ${problems.join('\n')}`);
+			this.choice = { charts: config.charts, color: config.color ?? null };
+			if (!config.charts) {
+				const { choose } = await import('./choose.js');
+				this.choice = choose(config, this.store);
+				await loadTypes(typesIn(this.choice));
+			}
 		} catch (error) {
 			this.showError(error);
 			throw error;
@@ -69,9 +79,8 @@ export class Board {
 	build() {
 		const { store, config } = this;
 		const { title, subtitle, themes, filters = {}, rows = 'rows', hasBar = true } = config;
-		this.color =
-			config.color === undefined ? (config.charts ? null : chooseColor(store)) : config.color;
-		const charts = config.charts ?? chooseCharts(store);
+		const { charts, color } = this.choice;
+		this.color = color;
 		const started = Object.entries(filters);
 		if (started.length)
 			store.batch(started.map(([name, value]) => [name, selectionOf(store.field(name), value)]));
@@ -187,7 +196,7 @@ export class Board {
 					onclick: () => store.clear([name])
 				},
 				make('span', {}, text),
-				icon('x')
+				icon(X)
 			);
 		});
 		const clearAll =

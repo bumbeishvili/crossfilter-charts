@@ -1,6 +1,8 @@
+import { Table2 } from 'lucide';
 import { colorsOf, applyTheme, themeOf } from '../themes.js';
 import { isStill } from '../charts/chart.js';
 import { textWidth } from '../charts/text.js';
+import { checkField } from '../check.js';
 import { injectStyle } from '../style.js';
 import { make } from './elements.js';
 
@@ -19,6 +21,33 @@ const NARROW_TEXT_WIDTH = 170;
 // The last days of the months are the widest dates.
 const WIDE_DATES = Array.from({ length: 12 }, (_, month) => new Date(Date.UTC(2020, month, 28)));
 const ARROWS = { ascending: ' ↑', descending: ' ↓', none: '' };
+
+const CSS = `
+.cfc-table { position: relative; margin: 0 -18px -18px; overflow: auto; border-top: 1px solid var(--cfc-line); border-radius: 0 0 var(--cfc-radius) var(--cfc-radius); font-size: 13.5px; }
+.cfc-view { position: sticky; top: 0; overflow: hidden; }
+.cfc-rows { will-change: transform; }
+.cfc-table-head, .cfc-row { display: grid; align-items: center; }
+.cfc-table-head { position: relative; z-index: 2; height: 38px; background: var(--cfc-panel); border-bottom: 1px solid var(--cfc-line); }
+.cfc-row { height: 36px; border-bottom: 1px solid var(--cfc-line); }
+.cfc-row:hover { background: var(--cfc-raised); }
+.cfc-gone { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cfc-gone .cfc-row { position: absolute; left: 0; right: 0; }
+.cfc-cell { min-width: 0; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cfc-cell:first-child { padding-left: 18px; }
+.cfc-cell.is-number { text-align: right; }
+.cfc-board .cfc-sort { display: inline-flex; gap: 5px; align-items: center; max-width: 100%; font-weight: 650; }
+.cfc-sort span { overflow: hidden; text-overflow: ellipsis; }
+.cfc-sort:hover { color: var(--cfc-accent); }
+.cfc-board .cfc-pick { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.cfc-board .cfc-pick:hover, .cfc-cell a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cfc-pick i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 3px; }
+.cfc-cell a { color: inherit; text-decoration: none; }
+.cfc-more { color: var(--cfc-muted); }
+.cfc-nothing { padding: 18px; color: var(--cfc-muted); }
+@container (max-width: 640px) {
+	.cfc-table { margin: 0 -15px -15px; }
+}
+`;
 
 /**
  * The rows that pass the filters. Only the visible rows are in the DOM, so it can handle millions. It has the
@@ -110,6 +139,7 @@ export class Table {
 	mount() {
 		const { container, store, theme, height, sort, title } = this.getState();
 		injectStyle();
+		injectStyle('table', CSS);
 		const box = typeof container === 'string' ? document.querySelector(container) : container;
 		if (!box.closest('[data-cfc-theme]')) applyTheme(box, theme);
 		const head = make('div.cfc-table-head', { role: 'row' });
@@ -431,4 +461,23 @@ const linkOf = (link, value, row, store) => {
 		return encodeURIComponent(name === 'value' ? value : (field?.get(row) ?? ''));
 	});
 	return /^(https?:|\/|#)/.test(address) ? address : `https://${address}`;
+};
+
+export const types = {
+	table: {
+		Chart: Table,
+		icon: Table2,
+		width: 12,
+		shared: [],
+		fields: {},
+		options: {
+			columns: { type: 'fields', default: null },
+			sort: { type: 'string', default: null }
+		},
+		heading: '{Rows}',
+		about:
+			'All {rows} that match the filters. Click a column title to sort. Click a value to filter by it.',
+		check: ({ sort }, path, store) =>
+			sort ? checkField(store, `${path}.sort`, sort.replace(/^-/, '')) : []
+	}
 };

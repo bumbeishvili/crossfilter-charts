@@ -1,6 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
-	import { CHART_TYPES, loadStore } from 'crossfilter-charts';
+	import { loadStore } from 'crossfilter-charts';
 	import Board from '$lib/Board.svelte';
 	import Code from '$lib/Code.svelte';
 	import { FOODS, addOwnTypes, asCode, foodFields, gallery, own, shared } from '$lib/gallery.js';
@@ -22,6 +22,8 @@ crossfilterCharts('#app', {
 		12: 'lg:col-span-12'
 	};
 
+	let { data } = $props();
+
 	let store = $state.raw(null);
 	let loaded = $state(0);
 	let problem = $state('');
@@ -30,7 +32,9 @@ crossfilterCharts('#app', {
 		try {
 			[store] = await Promise.all([
 				loadStore(FOODS, { fields: foodFields, onProgress: (share) => (loaded = share) }),
-				addOwnTypes()
+				addOwnTypes(),
+				// Each section has a board of its own, which would load its chart after the page is drawn.
+				import('crossfilter-charts/charts')
 			]);
 		} catch (error) {
 			problem = error.message;
@@ -80,7 +84,7 @@ crossfilterCharts('#app', {
 	<div class="sticky top-0 z-40"><Board config={barConfig} onready={expose} /></div>
 	<div class="grid gap-x-5 gap-y-10 px-4 pt-8 sm:px-6 lg:grid-cols-12">
 		{#each gallery as { chart, span } (chart.type)}
-			{@const { title, use } = CHART_TYPES[chart.type]}
+			{@const { title, use } = data.texts[chart.type]}
 			<section
 				id={chart.type}
 				class="grid min-w-0 scroll-mt-20 grid-cols-1 grid-rows-[auto_1fr] gap-4 {SPANS[span]}"
@@ -100,8 +104,7 @@ crossfilterCharts('#app', {
 				not part of the library. Their full code is next to them.
 			</p>
 		</div>
-		{#each own as { chart, code } (chart.type)}
-			{@const { title, use } = CHART_TYPES[chart.type]}
+		{#each own as { title, use, chart, code } (chart.type)}
 			<section id={chart.type} class="grid min-w-0 scroll-mt-20 grid-cols-1 gap-4 lg:col-span-12">
 				{@render heading(title, use)}
 				<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">

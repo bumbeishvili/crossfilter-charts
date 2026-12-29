@@ -1,6 +1,7 @@
 import * as d3 from 'd3';
+import { Palette } from 'lucide';
+import { readableOn } from '../themes.js';
 import { Chart, formatCount, formatShare } from './chart.js';
-import { readableOn } from './sunburst.js';
 import { fitText } from './text.js';
 
 const GAP = 2;
@@ -173,3 +174,17 @@ export class Mosaic extends Chart {
 		};
 	}
 }
+
+export const types = {
+	mosaic: {
+		Chart: Mosaic,
+		icon: Palette,
+		width: 6,
+		shared: ['sum'],
+		fields: { x: { accepts: ['category'] }, y: { accepts: ['category'] } },
+		options: { limit: { type: 'number', default: 10 } },
+		heading: '{y} by {x}',
+		about:
+			'Wider columns have more {rows}, and the cells show how each column splits by {y}. Click a cell to filter by both values, or click a column name to filter by one.'
+	}
+};

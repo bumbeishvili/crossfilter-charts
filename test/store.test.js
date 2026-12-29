@@ -89,8 +89,8 @@ function countSlowly(store, filters, names, split, sum) {
 	return { counts, sums };
 }
 
-test('types are worked out from the data', () => {
-	const store = storeOfColumns(columns);
+test('types are worked out from the data', async () => {
+	const store = await storeOfColumns(columns);
 	const types = Object.fromEntries([...store.fields].map(([name, { type }]) => [name, type]));
 	assert.deepEqual(types, {
 		id: 'number',
@@ -105,8 +105,8 @@ test('types are worked out from the data', () => {
 	});
 });
 
-test('counts stay right through 300 random changes of filters', () => {
-	const store = newStore();
+test('counts stay right through 300 random changes of filters', async () => {
+	const store = await newStore();
 	const shapes = [
 		{ fields: ['grade'] },
 		{ fields: ['price'], split: 'grade' },
@@ -163,8 +163,8 @@ test('counts stay right through 300 random changes of filters', () => {
 	assert.deepEqual(store.filtered(), []);
 });
 
-test('agrees with Crossfilter', () => {
-	const store = newStore();
+test('agrees with Crossfilter', async () => {
+	const store = await newStore();
 	const grade = store.view({ fields: ['grade'] });
 	const price = store.view({ fields: ['price'] });
 	const facts = crossfilter(d3.range(COUNT));
@@ -200,8 +200,8 @@ test('agrees with Crossfilter', () => {
 	assert.equal(store.passing, facts.groupAll().value());
 });
 
-test('sorts by every kind of field, missing values last', () => {
-	const store = newStore();
+test('sorts by every kind of field, missing values last', async () => {
+	const store = await newStore();
 	const plain = (value) =>
 		value === null || value.length === 0
 			? null
@@ -226,8 +226,8 @@ test('sorts by every kind of field, missing values last', () => {
 	assert.equal(grades.at(-1), null);
 });
 
-test('measures agree with d3', () => {
-	const store = newStore();
+test('measures agree with d3', async () => {
+	const store = await newStore();
 	store.filter('grade', { picks: [0, 1] });
 	const prices = Array.from(store.rows(), (i) => store.field('price').get(i)).filter(
 		(price) => price !== null
@@ -243,7 +243,7 @@ test('measures agree with d3', () => {
 });
 
 test('a packed store opens as the same store', async () => {
-	const store = newStore();
+	const store = await newStore();
 	const [main, titles] = await packStore(store, { name: 'x', later: ['title'] });
 	assert.equal(titles.name, 'x-title.cfc');
 	const { count, packed } = await unpack(main.bytes, 'http://localhost/x.cfc');
@@ -261,18 +261,18 @@ test('a packed store opens as the same store', async () => {
 	assert.equal(later[0].make({}).get(17), rows[17].title);
 });
 
-test('wrong fields are named, with the one that was probably meant', () => {
-	assert.throws(
-		() => storeOfColumns(columns, { prise: 'number' }),
+test('wrong fields are named, with the one that was probably meant', async () => {
+	await assert.rejects(
+		storeOfColumns(columns, { prise: 'number' }),
 		/needs the column "prise".*Did you mean "price"/s
 	);
-	assert.throws(() => storeOfColumns(columns, { price: 'nummer' }), /Did you mean "number"/);
-	assert.throws(() => storeOfColumns({}), /no rows/);
+	await assert.rejects(storeOfColumns(columns, { price: 'nummer' }), /Did you mean "number"/);
+	await assert.rejects(storeOfColumns({}), /no rows/);
 });
 
-test('bins of whole numbers are named by the number, others by their range', () => {
+test('bins of whole numbers are named by the number, others by their range', async () => {
 	const count = 40;
-	const store = storeOfColumns({
+	const store = await storeOfColumns({
 		pieces: Array.from({ length: count }, (_, i) => i % 5),
 		weight: Array.from({ length: count }, (_, i) => (i % 5) + 0.5)
 	});
@@ -283,8 +283,8 @@ test('bins of whole numbers are named by the number, others by their range', () 
 	assert.ok(store.field('weight').names.every((name) => !/^(.+)–\1$/.test(name)));
 });
 
-test('a time without a zone stays as it is written', () => {
-	const store = storeOfColumns({
+test('a time without a zone stays as it is written', async () => {
+	const store = await storeOfColumns({
 		at: ['2024-05-31T18:20', '2024-05-31 07:00', '2024-06-01T00:30Z']
 	});
 	assert.deepEqual(

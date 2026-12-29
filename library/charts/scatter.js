@@ -1,4 +1,5 @@
 import * as d3 from 'd3';
+import { ChartScatter } from 'lucide';
 import { placeAmongBins } from '../data/fields.js';
 import { formatCount } from './chart.js';
 import { GridChart } from './grid-chart.js';
@@ -228,3 +229,17 @@ function copyOf(canvas) {
 	copy.getContext('2d').drawImage(canvas, 0, 0);
 	return copy;
 }
+
+export const types = {
+	scatter: {
+		Chart: Scatter,
+		icon: ChartScatter,
+		width: 6,
+		shared: ['color'],
+		fields: { x: { accepts: ['number'] }, y: { accepts: ['number'] } },
+		options: { limit: { type: 'number', default: 20000 }, name: { type: 'field', default: null } },
+		heading: '{x} and {y}',
+		about:
+			'Each dot is one of the {rows}. Large datasets are shown as an even sample. Drag to select an area, and click the selection to clear it.'
+	}
+};

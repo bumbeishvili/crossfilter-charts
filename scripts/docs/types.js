@@ -1,8 +1,14 @@
-import { BOARD_OPTIONS } from '../../library/check.js';
-import { FIELD_OPTIONS } from '../../library/data/options.js';
-import { ICONS } from '../../library/icons.js';
-import { THEME_NAMES, THEME_OPTIONS } from '../../library/themes.js';
-import { CARD_OPTIONS, CHART_TYPES, KINDS, SHARED_OPTIONS, wordsFor } from '../../library/types.js';
+import { ICONS } from '../../library/icon-names.js';
+import { THEME_NAMES } from '../../library/themes.js';
+import { KINDS, wordsFor } from '../../library/types.js';
+import {
+	BOARD_OPTIONS,
+	CARD_OPTIONS,
+	CHART_TYPES,
+	FIELD_OPTIONS,
+	SHARED_OPTIONS,
+	THEME_OPTIONS
+} from './described.js';
 
 const TYPES = {
 	field: 'string',
@@ -258,15 +264,9 @@ export function packStore(
 	options?: { name?: string; later?: string[] }
 ): Promise<Array<{ name: string; bytes: Uint8Array }>>;
 /** Checks a config and returns a list of error messages. */
-export function checkConfig(config: BoardConfig, store: Store): string[];
+export function checkConfig(config: BoardConfig, store: Store): Promise<string[]>;
 /** Adds a custom chart type. */
 export function addChartType(name: string, definition: ChartTypeDefinition): void;
-/** Returns the country shapes as GeoJSON features. */
-export function allCountries(): Array<{ type: 'Feature'; geometry: unknown; properties: { name: string } }>;
-/** Finds a country by its English name or two-letter code. Returns its center as [longitude, latitude], and its shape. */
-export function placeOf(
-	name: string
-): { point: [number, number]; shape?: ReturnType<typeof allCountries>[number] } | undefined;
 /** Connects a chart to a store directly, like board.link does for a board. */
 export function linkTo(
 	store: Store,
@@ -278,28 +278,32 @@ export const THEMES: Record<ThemeName, ThemeOptions>;
 /** Sets the theme's colors and fonts as CSS variables on an element, so that your page can match the charts. */
 export function applyTheme(element: HTMLElement, theme: ThemeOptions): void;
 export function themeOf(theme?: Theme): ThemeOptions;
-export const CHART_TYPES: Record<string, any>;
-export const ICONS: Record<IconName, unknown>;
 
-/** The base class of all charts. To use a chart without a board: new Donut().container('#box').store(store).field('region').render() */
+/** The base class of all charts. \`crossfilter-charts/charts\` has the classes of the built-in types. */
 export class Chart {
 	constructor(attributes?: Record<string, unknown>);
 	render(): this;
 	destroy(): void;
 	[setting: string]: any;
 }
-${[
+`;
+
+const CLASSES = [
 	'RangeChart',
 	'Area',
 	'Bars',
 	'Box',
+	'Calendar',
+	'Columns',
 	'Donut',
 	'Figure',
 	'Heatmap',
 	'Histogram',
 	'Lines',
 	'Mosaic',
+	'Network',
 	'Pack',
+	'Parliament',
 	'Radial',
 	'Ridgeline',
 	'Sankey',
@@ -309,7 +313,23 @@ ${[
 	'Table',
 	'Treemap',
 	'WorldMap'
-]
-	.map((name) => `export class ${name} extends Chart {}`)
-	.join('\n')}
+];
+
+/** The types of `crossfilter-charts/charts`. */
+export const chartClassesOf = () => `// Made by scripts/make-docs.js.
+import { Chart } from './index.js';
+
+export { Chart };
+/** To use a chart without a board: new Donut().container('#box').store(store).field('region').render() */
+${CLASSES.map((name) => `export class ${name} extends Chart {}`).join('\n')}
+`;
+
+/** The types of `crossfilter-charts/map`. */
+export const mapOf = () => `// Made by scripts/make-docs.js.
+/** Returns the country shapes as GeoJSON features. */
+export function allCountries(): Array<{ type: 'Feature'; geometry: unknown; properties: { name: string } }>;
+/** Finds a country by its English name or two-letter code. Returns its center as [longitude, latitude], and its shape. */
+export function placeOf(
+	name: string
+): { point: [number, number]; shape?: ReturnType<typeof allCountries>[number] } | undefined;
 `;

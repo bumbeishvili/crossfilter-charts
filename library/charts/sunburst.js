@@ -1,4 +1,6 @@
 import * as d3 from 'd3';
+import { Sun } from 'lucide';
+import { readableOn } from '../themes.js';
 import { formatShare } from './chart.js';
 import { fitText, linesFor } from './text.js';
 import { ROOT, TreeChart } from './tree-chart.js';
@@ -162,9 +164,16 @@ export class Sunburst extends TreeChart {
 	}
 }
 
-/** Returns black or white, whichever has more contrast with a color. */
-export function readableOn(color) {
-	const { r, g, b } = d3.rgb(color);
-	const bright = d3.sum([0.2126 * r, 0.7152 * g, 0.0722 * b]);
-	return bright > 140 ? '#1a1a1a' : '#ffffff';
-}
+export const types = {
+	sunburst: {
+		Chart: Sunburst,
+		icon: Sun,
+		width: 6,
+		shared: ['sum'],
+		fields: { field: { accepts: ['tree', 'category'] } },
+		options: { levels: { type: 'number', default: 2 }, limit: { type: 'number', default: 10 } },
+		heading: '{field}',
+		about:
+			'The inner ring shows the main groups, and the outer ring shows what each group contains. Click an arc to filter by it.'
+	}
+};

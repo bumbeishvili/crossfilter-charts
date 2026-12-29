@@ -96,7 +96,6 @@ function labelFor(cell, name, value) {
 addChartType('voronoi', {
 	title: 'Voronoi treemap',
 	icon: Hexagon,
-	use: 'A D3 treemap that shows a hierarchy as cells inside larger cells.',
 	about:
 		'Larger cells have more {rows}. The colors show the main groups. Click a cell or a group to filter by it.',
 	fields: { field: { accepts: ['tree'] } },

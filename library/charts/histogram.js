@@ -1,4 +1,6 @@
+import { ChartColumn } from 'lucide';
 import { RangeChart } from './range-chart.js';
+import { RANGE } from '../types.js';
 
 const BAR_GAP = 0.16; // as a share of the bar width
 const PART_GAP = 1;
@@ -25,3 +27,17 @@ export class Histogram extends RangeChart {
 			.attr('height', heightOf);
 	}
 }
+
+export const types = {
+	histogram: {
+		Chart: Histogram,
+		icon: ChartColumn,
+		width: 4,
+		shared: ['color', 'sum', 'average'],
+		fields: { field: { accepts: RANGE } },
+		options: {},
+		heading: '{field}',
+		about:
+			'Taller bars have more {rows}. Drag to select a range, or click a single bar. Click the selection to clear it.'
+	}
+};

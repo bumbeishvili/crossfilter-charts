@@ -5,4 +5,6 @@ static/llms.txt
 static/schema.json
 static/crossfilter-charts.js
 skills
-library/geo/world.js
+library/geo/world-*.js
+library/icon-names.js
+static/crossfilter-charts/

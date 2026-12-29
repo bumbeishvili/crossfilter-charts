@@ -34,13 +34,18 @@ export const gallery = [
 	{ span: 8, chart: { type: 'area', field: 'added' } },
 	{ span: 4, chart: { type: 'donut', field: 'processing' } },
 	{ span: 12, chart: { type: 'treemap', field: 'kind', levels: 2 } },
+	{ span: 6, chart: { type: 'columns', field: 'allergens' } },
+	{ span: 6, chart: { type: 'parliament', field: 'grade' } },
 	{ span: 4, chart: { type: 'number', field: 'kcal', show: 'median' } },
 	{ span: 4, chart: { type: 'histogram', field: 'sugar' } },
 	{ span: 4, chart: { type: 'radial', field: 'added.hour' } },
 	{ span: 8, chart: { type: 'map', field: 'countries' } },
 	{ span: 4, chart: { type: 'bars', field: 'brand' } },
 	{ span: 6, chart: { type: 'scatter', x: 'fat', y: 'sugar' } },
-	{ span: 6, chart: { type: 'heatmap', x: 'fat', y: 'kcal' } },
+	{
+		span: 6,
+		chart: { type: 'heatmap', title: 'When foods were added', x: 'added.hour', y: 'added.weekday' }
+	},
 	{ span: 12, chart: { type: 'stream', field: 'kcal', color: 'kind' } },
 	{ span: 6, chart: { type: 'box', x: 'protein', y: 'kind.1' } },
 	{ span: 6, chart: { type: 'ridgeline', x: 'kcal', y: 'grade' } },
@@ -48,6 +53,8 @@ export const gallery = [
 	{ span: 6, chart: { type: 'mosaic', x: 'processing', y: 'grade' } },
 	{ span: 6, chart: { type: 'sunburst', field: 'kind' } },
 	{ span: 6, chart: { type: 'pack', field: 'labels' } },
+	{ span: 6, chart: { type: 'network', field: 'labels' } },
+	{ span: 6, chart: { type: 'calendar', field: 'added' } },
 	{ span: 12, chart: { type: 'lines', field: 'sugar', share: true } },
 	{
 		span: 12,
@@ -61,11 +68,36 @@ export const gallery = [
 
 /** Custom chart types: one without a library, three with D3 and one with Chart.js. */
 export const own = [
-	{ code: waffleCode, chart: { type: 'waffle', field: 'grade' } },
-	{ code: globeCode, chart: { type: 'globe', field: 'countries' } },
-	{ code: chordCode, chart: { type: 'chord', field: 'allergens' } },
-	{ code: voronoiCode, chart: { type: 'voronoi', field: 'kind' } },
-	{ code: radarCode, chart: { type: 'radar', field: 'added.weekday' } }
+	{
+		title: 'Waffle',
+		use: 'A 10 × 10 grid of HTML buttons, drawn without a chart library.',
+		code: waffleCode,
+		chart: { type: 'waffle', field: 'grade' }
+	},
+	{
+		title: 'Globe',
+		use: 'A globe drawn on canvas with D3. It rotates to the country with the most rows.',
+		code: globeCode,
+		chart: { type: 'globe', field: 'countries' }
+	},
+	{
+		title: 'Chord',
+		use: 'A D3 chord diagram that shows which values of a list appear together.',
+		code: chordCode,
+		chart: { type: 'chord', field: 'allergens' }
+	},
+	{
+		title: 'Voronoi treemap',
+		use: 'A D3 treemap that shows a hierarchy as cells inside larger cells.',
+		code: voronoiCode,
+		chart: { type: 'voronoi', field: 'kind' }
+	},
+	{
+		title: 'Radar',
+		use: 'A Chart.js radar chart, connected to the same filters.',
+		code: radarCode,
+		chart: { type: 'radar', field: 'added.weekday' }
+	}
 ];
 
 /** Registers the custom types. Chart.js is only loaded here. */

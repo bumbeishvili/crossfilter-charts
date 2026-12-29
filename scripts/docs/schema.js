@@ -1,8 +1,14 @@
-import { BOARD_OPTIONS } from '../../library/check.js';
-import { FIELD_OPTIONS } from '../../library/data/options.js';
-import { ICONS } from '../../library/icons.js';
-import { THEME_NAMES, THEME_OPTIONS } from '../../library/themes.js';
-import { CARD_OPTIONS, CHART_TYPES, SHARED_OPTIONS, wordsFor } from '../../library/types.js';
+import { ICONS } from '../../library/icon-names.js';
+import { THEME_NAMES } from '../../library/themes.js';
+import { wordsFor } from '../../library/types.js';
+import {
+	BOARD_OPTIONS,
+	CARD_OPTIONS,
+	CHART_TYPES,
+	FIELD_OPTIONS,
+	SHARED_OPTIONS,
+	THEME_OPTIONS
+} from './described.js';
 
 const FIELD = { type: 'string' };
 /** The JSON schema of each type that an option can have. */

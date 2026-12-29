@@ -185,7 +185,7 @@ const columns = {
 		])
 	)
 };
-const store = storeOfColumns(columns, fields);
+const store = await storeOfColumns(columns, fields);
 const files = await packStore(store, { name: 'foods', later: ['name', 'code'] });
 files.map(({ name, bytes }) => writeFileSync(`static/data/${name}`, bytes));
 

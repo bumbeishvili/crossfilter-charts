@@ -1,4 +1,5 @@
 import * as d3 from 'd3';
+import { ChartNoAxesGantt } from 'lucide';
 import { inParts } from '../data/fields.js';
 import { formatCount } from './chart.js';
 import { RowsChart } from './rows-chart.js';
@@ -114,3 +115,17 @@ function marksOf(counts, total) {
 		})
 	);
 }
+
+export const types = {
+	box: {
+		Chart: Box,
+		icon: ChartNoAxesGantt,
+		width: 6,
+		shared: [],
+		fields: { x: { accepts: ['number'] }, y: { accepts: ['category', 'list'] } },
+		options: { limit: { type: 'number', default: 10 } },
+		heading: '{x} by {y}',
+		about:
+			'Each box covers the middle 50% of the {rows}, with a line at the median. The whiskers run from the 5th to the 95th percentile. Drag to select a range of {x}, or click a name to filter by it.'
+	}
+};

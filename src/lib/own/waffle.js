@@ -4,7 +4,6 @@ const SIDE = 10; // squares per side
 
 addChartType('waffle', {
 	icon: 'grid',
-	use: 'A 10 × 10 grid of HTML buttons, drawn without a chart library.',
 	about: 'Each square is 1% of the {rows}. Click a square to filter by its value.',
 	fields: { field: { accepts: ['category'] } },
 	draw({ element, items, total, width, height, pick, tip, state, isMoving }) {

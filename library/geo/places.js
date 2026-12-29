@@ -1,124 +1,64 @@
 import * as d3 from 'd3';
-import { feature } from 'topojson-client';
-import { SMALL_PLACES, WORLD } from './world.js';
+import { LETTERS, ONE_LETTER } from './letters.js';
+import { countryNameOf } from './names.js';
+import { CENTERS, SHAPE_NAMES, SMALL_PLACES } from './world-names.js';
+import { ARCS, SCALE, SHAPES, START } from './world-shapes.js';
 
-// Alternative names for countries whose name on the map is different.
-const OTHER_NAMES = {
-	'United States of America': ['United States', 'USA', 'U.S.', 'America'],
-	'United Kingdom': ['UK', 'Great Britain', 'England'],
-	'United Arab Emirates': ['UAE'],
-	Russia: ['Russian Federation'],
-	Czechia: ['Czech Republic'],
-	Turkey: ['Türkiye', 'Turkiye'],
-	Macedonia: ['North Macedonia'],
-	eSwatini: ['Eswatini', 'Swaziland'],
-	Myanmar: ['Burma', 'Myanmar (Burma)'],
-	Congo: ['Republic of the Congo', 'Congo, Rep.', 'Congo - Brazzaville'],
-	'Dem. Rep. Congo': [
-		'Democratic Republic of the Congo',
-		'DR Congo',
-		'Congo, Dem. Rep.',
-		'Congo - Kinshasa'
-	],
-	'Dominican Rep.': ['Dominican Republic'],
-	'Central African Rep.': ['Central African Republic'],
-	'Eq. Guinea': ['Equatorial Guinea'],
-	'Bosnia and Herz.': ['Bosnia and Herzegovina'],
-	'S. Sudan': ['South Sudan'],
-	'W. Sahara': ['Western Sahara'],
-	'N. Cyprus': ['Northern Cyprus'],
-	'Solomon Is.': ['Solomon Islands'],
-	'Falkland Is.': ['Falkland Islands'],
-	"Côte d'Ivoire": ['Ivory Coast'],
-	'Timor-Leste': ['East Timor'],
-	'South Korea': ['Korea', 'Korea, Rep.', 'Republic of Korea'],
-	'North Korea': ['Korea, Dem. People’s Rep.'],
-	Iran: ['Iran, Islamic Rep.'],
-	Egypt: ['Egypt, Arab Rep.'],
-	Venezuela: ['Venezuela, RB'],
-	Vietnam: ['Viet Nam'],
-	Laos: ['Lao PDR'],
-	Syria: ['Syrian Arab Republic'],
-	Slovakia: ['Slovak Republic'],
-	Kyrgyzstan: ['Kyrgyz Republic'],
-	Brunei: ['Brunei Darussalam'],
-	Palestine: ['State of Palestine', 'Palestinian territories', 'West Bank and Gaza'],
-	Bahamas: ['The Bahamas', 'Bahamas, The'],
-	Gambia: ['The Gambia', 'Gambia, The'],
-	'Fr. S. Antarctic Lands': ['French Southern and Antarctic Lands'],
-	'Fr. Polynesia': ['French Polynesia'],
-	'Faeroe Is.': ['Faroe Islands'],
-	Åland: ['Åland Islands'],
-	Macao: ['Macau', 'Macao SAR China'],
-	'Hong Kong': ['Hong Kong SAR China', 'Hong Kong SAR, China'],
-	'Cabo Verde': ['Cape Verde'],
-	Vatican: ['Vatican City'],
-	'N. Mariana Is.': ['Northern Mariana Islands'],
-	'U.S. Virgin Is.': ['Virgin Islands of the United States', 'U.S. Virgin Islands'],
-	'British Virgin Is.': ['British Virgin Islands'],
-	'Turks and Caicos Is.': ['Turks and Caicos Islands'],
-	'Cayman Is.': ['Cayman Islands'],
-	'Cook Is.': ['Cook Islands'],
-	'Marshall Is.': ['Marshall Islands'],
-	'Antigua and Barb.': ['Antigua and Barbuda'],
-	'St. Vin. and Gren.': ['Saint Vincent and the Grenadines'],
-	'St. Kitts and Nevis': ['Saint Kitts and Nevis'],
-	'St. Pierre and Miquelon': ['Saint Pierre and Miquelon'],
-	'Wallis and Futuna Is.': ['Wallis and Futuna'],
-	'St-Martin': ['Saint Martin'],
-	'St-Barthélemy': ['Saint-Barthélemy', 'Saint Barthélemy'],
-	'Br. Indian Ocean Ter.': ['British Indian Ocean Territory']
-};
+/** Reads the numbers that `scripts/make-world.js` wrote as letters. */
+function numbersOf(text) {
+	const base = LETTERS.length - ONE_LETTER;
+	const numbers = [];
+	let number = 0;
+	let factor = 1;
+	for (const letter of text) {
+		const digit = LETTERS.indexOf(letter);
+		number += digit * factor;
+		factor *= base;
+		if (digit >= ONE_LETTER) continue; // more letters follow
+		numbers.push(number % 2 ? -(number + 1) / 2 : number / 2);
+		number = 0;
+		factor = 1;
+	}
+	return numbers;
+}
 
-// Places that have no shape on this map, and countries whose distant territories would move the center.
-const POINTS = {
-	'United States of America': [-98, 39],
-	France: [2.5, 46.6],
-	Norway: [9, 61],
-	Réunion: [55.5, -21.1],
-	Guadeloupe: [-61.5, 16.2],
-	Martinique: [-61, 14.6],
-	'French Guiana': [-53.1, 4],
-	Mayotte: [45.2, -12.8],
-	Gibraltar: [-5.35, 36.1],
-	'Caribbean Netherlands': [-68.3, 12.2]
-};
-
-const plain = (name) =>
-	name
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.toLowerCase()
-		.replace(/[’']/g, '')
-		.replace(/[^a-z]+/g, ' ')
-		.trim();
+/** The points of a line, which is stored as the steps from point to point on a grid. */
+function pointsOf(text) {
+	const steps = numbersOf(text);
+	const [xs, ys] = [0, 1].map((side) => {
+		const places = d3.cumsum(steps.filter((step, i) => i % 2 === side));
+		return Array.from(places, (place) => place * SCALE[side] + START[side]);
+	});
+	return d3.zip(xs, ys);
+}
 
 let world; // created when the first map needs it
 
 function prepare() {
-	const countries = feature(WORLD, WORLD.objects.countries).features.filter(
-		({ properties }) => properties.name !== 'Antarctica'
-	);
+	const lines = ARCS.split(' ').map(pointsOf);
+	// Neighbors share the line between them, and "~i" is line i in the other direction.
+	const lineOf = (i) => (i < 0 ? lines[~i].toReversed() : lines[i]);
+	const ringOf = (arcs) => arcs.flatMap((arc, i) => lineOf(arc).slice(i ? 1 : 0));
+	const countries = SHAPES.map((arcs, i) => {
+		const hasParts = Array.isArray(arcs[0][0]);
+		return {
+			type: 'Feature',
+			properties: { name: SHAPE_NAMES[i] },
+			geometry: {
+				type: hasParts ? 'MultiPolygon' : 'Polygon',
+				coordinates: hasParts ? arcs.map((part) => part.map(ringOf)) : arcs.map(ringOf)
+			}
+		};
+	});
 	const places = new Map([
-		...countries.map((shape) => [shape.properties.name, { shape, point: d3.geoCentroid(shape) }]),
+		...countries.map((shape, i) => [shape.properties.name, { shape, point: CENTERS[i] }]),
 		...Object.entries(SMALL_PLACES).map(([name, point]) => [name, { point }])
 	]);
-	Object.entries(POINTS).map(([name, point]) => places.set(name, { ...places.get(name), point }));
-	const names = new Map([...places.keys()].map((name) => [plain(name), name]));
-	Object.entries(OTHER_NAMES).map(([name, others]) =>
-		others.map((other) => names.set(plain(other), name))
-	);
-	return { countries, places, names, regions: new Intl.DisplayNames('en', { type: 'region' }) };
+	return { countries, places };
 }
 
 /** The shapes of all countries. */
 export const allCountries = () => (world ??= prepare()).countries;
 
 /** Finds a country by its English name or two-letter code. Returns { shape, point }. */
-export function placeOf(name) {
-	const { places, names, regions } = (world ??= prepare());
-	const found = names.get(plain(name));
-	if (found) return places.get(found);
-	if (!/^[A-Z]{2}$/.test(name)) return undefined;
-	return places.get(names.get(plain(regions.of(name))));
-}
+export const placeOf = (name) => (world ??= prepare()).places.get(countryNameOf(name));

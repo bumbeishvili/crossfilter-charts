@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { binCodes, dateBins, finer, numberBins } from './bins.js';
+import { binCodes, finer, numberBins } from './bins.js';
 import { isEmpty } from './infer.js';
 
 /**
@@ -13,13 +13,16 @@ import { isEmpty } from './infer.js';
  *   isOrdered the values have an order, so that a range can be selected
  *   get(i)    the value of row i, as it was in the data
  *   format    formats a value
+ *   partOf    only in dates: returns the hour, weekday, month or year as a category
+ *   ticksOf   only in dates: returns the dates to write on an axis
  */
 
 export const MISSING = 'No value';
 export const OTHER = 'Other';
 const PATH = '\u0001';
 
-const arrayFor = (size, length) =>
+/** The smallest array that can store the codes from 0 to `size`. */
+export const arrayFor = (size, length) =>
 	size < 256
 		? new Uint8Array(length)
 		: size < 65_536
@@ -171,82 +174,7 @@ export function numberOf(values, spec = {}) {
 	};
 }
 
-export function dateOf(values, spec = {}) {
-	const { edges, format } = dateBins(values, spec);
-	const size = edges.length - 1;
-	return {
-		values,
-		codes: binCodes(values, edges),
-		edges,
-		size,
-		isOrdered: true,
-		isDate: true,
-		names: edges.slice(0, -1).map((edge) => format(new Date(edge))),
-		nameOfRange: (from, after) =>
-			after - from === 1
-				? format(new Date(edges[from]))
-				: `${format(new Date(edges[from]))} – ${format(new Date(edges[after - 1]))}`,
-		get: (i) => (Number.isNaN(values[i]) ? null : new Date(values[i])),
-		format: d3.utcFormat('%-d %b %Y')
-	};
-}
-
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const MONTHS = [
-	'January',
-	'February',
-	'March',
-	'April',
-	'May',
-	'June',
-	'July',
-	'August',
-	'September',
-	'October',
-	'November',
-	'December'
-];
-const HOUR = 3_600_000;
-
-/** The fields that are derived from a date: `added.weekday` is the weekday of the field `added`. */
-export const DATE_PARTS = {
-	hour: {
-		names: d3.range(24).map((hour) => `${d3.format('02')(hour)}:00`),
-		codeOf: (ms) => Math.floor(ms / HOUR) % 24
-	},
-	weekday: { names: WEEKDAYS, codeOf: (ms) => (Math.floor(ms / (24 * HOUR)) + 3) % 7 },
-	month: { names: MONTHS, codeOf: (ms) => new Date(ms).getUTCMonth() },
-	year: null // its names depend on the data
-};
-
-export function datePart({ values }, part) {
-	const [first, last] =
-		part === 'year'
-			? d3.extent(values, (ms) => (Number.isNaN(ms) ? undefined : new Date(ms).getUTCFullYear()))
-			: [];
-	const { names, codeOf } = DATE_PARTS[part] ?? {
-		names: d3.range(first, last + 1).map(String),
-		codeOf: (ms) => new Date(ms).getUTCFullYear() - first
-	};
-	const codes = arrayFor(names.length + 1, values.length);
-	for (let i = 0; i < values.length; i++)
-		codes[i] = Number.isNaN(values[i])
-			? names.length
-			: (codeOf(values[i]) + names.length) % names.length;
-	return categoryOf({ codes, names, isOrdered: true });
-}
-
 const toNumber = (value) => (isEmpty(value) ? NaN : +value);
-const CLOCK_WITHOUT_ZONE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
-
-/** Milliseconds. A time without a time zone is read and shown as UTC, so it appears as written. */
-function toTime(value) {
-	if (isEmpty(value)) return NaN;
-	if (typeof value === 'string' && CLOCK_WITHOUT_ZONE.test(value))
-		return +new Date(`${value.replace(' ', 'T')}Z`);
-	return +new Date(value);
-}
-
 export function formatNumber(value) {
 	const size = Math.abs(value);
 	if (size >= 1e6) return `${d3.format('.3~s')(value).replace('G', 'B')}`;
@@ -261,14 +189,14 @@ export function formatNumber(value) {
 	)(value);
 }
 
+/** Turns a column into the body of a field. `dates.js` has the one for dates. */
 const ENCODERS = {
 	number: (column, spec) => numberOf(Float64Array.from(column, toNumber), spec),
-	date: (column, spec) => dateOf(Float64Array.from(column, toTime), spec),
 	category: categoryField,
 	list: listField,
 	text: (column) => ({ get: (i) => (isEmpty(column[i]) ? null : String(column[i])) })
 };
-export const FIELD_TYPES = [...Object.keys(ENCODERS), 'tree'];
+export const FIELD_TYPES = [...Object.keys(ENCODERS), 'date', 'tree'];
 
 export const titleOf = (name) => {
 	const words = name
@@ -281,14 +209,13 @@ export const titleOf = (name) => {
 
 /**
  * Turns a column into a field. `spec` contains the type and optional settings such as a label, colors or a
- * format.
+ * format. The code for dates is large, so it is only loaded when the data has a date.
  */
-export function makeField(name, spec, columnOf) {
-	const body =
-		spec.type === 'tree'
-			? treeField(spec.levels.map(columnOf))
-			: ENCODERS[spec.type](columnOf(spec.from ?? name), spec);
-	return finishField(name, spec, body);
+export async function makeField(name, spec, columnOf) {
+	if (spec.type === 'tree') return finishField(name, spec, treeField(spec.levels.map(columnOf)));
+	const encode =
+		spec.type === 'date' ? (await import('./dates.js')).dateField : ENCODERS[spec.type];
+	return finishField(name, spec, encode(columnOf(spec.from ?? name), spec));
 }
 
 export const finishField = (name, spec, body) => ({

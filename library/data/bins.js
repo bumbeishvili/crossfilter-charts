@@ -1,22 +1,9 @@
 import * as d3 from 'd3';
 
 const TARGET_BINS = 36;
-const MOST_DATE_BINS = 160;
 const TAIL = 0.995; // values above this quantile go into the last, open bin
 const SKEWED = 40; // use a log scale if the maximum is this many times larger than the median
 const LOG_STEPS = [1, 2, 5];
-const DAY = 86_400_000;
-
-const DATE_STEPS = [
-	{ interval: d3.utcHour, ms: DAY / 24, format: '%-d %b, %H:%M' },
-	{ interval: d3.utcHour.every(6), ms: DAY / 4, format: '%-d %b, %H:%M' },
-	{ interval: d3.utcDay, ms: DAY, format: '%-d %b %Y' },
-	{ interval: d3.utcMonday, ms: 7 * DAY, format: '%-d %b %Y' },
-	{ interval: d3.utcMonth, ms: 30.4 * DAY, format: '%b %Y' },
-	{ interval: d3.utcMonth.every(3), ms: 91.3 * DAY, format: '%b %Y' },
-	{ interval: d3.utcYear, ms: 365.25 * DAY, format: '%Y' }
-];
-export const DATE_STEP_NAMES = ['hour', '6 hours', 'day', 'week', 'month', 'quarter', 'year'];
 
 /** A sorted, evenly spaced sample of the numbers. */
 function sampleOf(values, size = 20_000) {
@@ -62,19 +49,6 @@ export function numberBins(values, { bins, scale, domain } = {}) {
 		isLog: false,
 		isInteger
 	};
-}
-
-/** Splits dates into calendar steps, choosing a step that gives a useful number of bins. */
-export function dateBins(values, { step } = {}) {
-	const [first, last] = d3.extent(values);
-	if (first === undefined) return { edges: [0, DAY], format: d3.utcFormat('%Y') };
-	const chosen = step
-		? DATE_STEPS[DATE_STEP_NAMES.indexOf(step)]
-		: (DATE_STEPS.find(({ ms }) => (last - first) / ms <= MOST_DATE_BINS) ?? DATE_STEPS.at(-1));
-	const start = chosen.interval.floor(new Date(first));
-	const starts = [start, ...chosen.interval.range(new Date(+start + 1), new Date(last + 1))];
-	const end = chosen.interval.ceil(new Date(+starts.at(-1) + 1));
-	return { edges: [...starts, end].map(Number), format: d3.utcFormat(chosen.format) };
 }
 
 /** The bin of each value. Missing values get the number after the last bin. */

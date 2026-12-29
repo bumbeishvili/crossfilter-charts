@@ -207,3 +207,58 @@ const rangeOf = ({ edges, isDate }, code) => {
 	const write = (edge) => (isDate ? new Date(edge) : edge);
 	return { from: write(edges[code]), to: write(edges[code + 1]) };
 };
+
+/** Creates the class for a type that is defined by a `draw` function. */
+export function chartClassOf({
+	draw,
+	destroy = () => {},
+	fields,
+	options,
+	height,
+	hasPairs = false
+}) {
+	const roles = Object.keys(fields);
+	const defaults = Object.fromEntries(
+		Object.entries(options).map(([name, option]) => [name, option.default ?? null])
+	);
+	return class extends CustomChart {
+		constructor() {
+			super({
+				...Object.fromEntries(roles.map((role) => [role, null])),
+				...(height ? { height } : {}),
+				...defaults,
+				roles,
+				options: Object.keys(options),
+				hasPairs,
+				drawWith: draw,
+				stopWith: destroy
+			});
+		}
+	};
+}
+
+/** Connects a listener to the filters of a store. `linkTo` loads this file and calls it. */
+export function openLink(store, by, listener, settings) {
+	const reader = new CustomChart({ by, hasEntered: true, ...settings, store });
+	reader.setState({ views: reader.openViews() });
+	const tell = () => {
+		reader.setState({ data: reader.read() });
+		listener(reader.context());
+		reader.setState({ firstRender: false });
+	};
+	tell();
+	const stop = store.onChange(tell);
+	const { pick, filter } = reader.context();
+	return {
+		pick,
+		filter,
+		restyle: (theme) => {
+			reader.setState({ theme });
+			tell();
+		},
+		stop: () => {
+			stop();
+			reader.destroy();
+		}
+	};
+}

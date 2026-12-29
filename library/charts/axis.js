@@ -4,6 +4,9 @@ import { placeAmongBins } from '../data/fields.js';
 const DATE_LABEL_WIDTH = 64;
 const NUMBER_LABEL_WIDTH = 52;
 const GAP = 8; // between two labels
+const LEVELS = 3; // number of horizontal grid lines
+const BEYOND = 12; // pixels that a grid line moves past the edge when it enters or leaves
+export const LABEL_SIZE = 11.5;
 
 /**
  * The ticks of an axis along the bins of a field: [{ id, at, label }], where `at` counts bins from the
@@ -14,10 +17,8 @@ export function ticksOf(field, length, { isExact = false } = {}) {
 	const { edges, size, names } = field;
 	const place = (value) => placeAmongBins(field, value);
 	if (field.isDate) {
-		const scale = d3.scaleUtc().domain([edges[0], edges.at(-1)]);
 		const count = Math.max(2, Math.floor(length / DATE_LABEL_WIDTH));
-		const format = scale.tickFormat(count);
-		return scale.ticks(count).map((date) => ({ id: +date, at: place(+date), label: format(date) }));
+		return field.ticksOf(count).map(({ value, label }) => ({ id: value, at: place(value), label }));
 	}
 	if (!edges) return names.map((name, code) => ({ id: code, at: code + 0.5, label: name }));
 	if (field.isLog)
@@ -44,4 +45,58 @@ export function withRoom(ticks, positionOf, widthOf, length = Infinity) {
 		const start = (d) => Math.min(positionOf(d) - widthOf(d.label) / 2, length - widthOf(d.label));
 		return last && start(tick) < start(last) + widthOf(last.label) + GAP ? kept : [...kept, tick];
 	}, []);
+}
+
+/** The round values between two values that get a horizontal grid line. */
+export const levelsOf = (low, high) =>
+	d3.ticks(low, high, LEVELS).filter((level) => level > 0 && Number.isFinite(level));
+
+/** The label of a grid line: a short number of rows, or a formatted sum or average. */
+export function levelLabel(chart, level) {
+	const { sum, average } = chart.getState();
+	if (sum || average) return chart.formatValue(level);
+	return d3.format(level >= 1000 ? '~s' : '~r')(level);
+}
+
+/** Sets the left margin of a chart to the width of the labels. */
+export function makeRoomForLevels(chart, levels, label) {
+	const labelWidth = d3.max(levels, (level) => chart.widthOf(label(level), LABEL_SIZE)) ?? -8;
+	// Keep the space for the labels when they get shorter. Otherwise every filter would move the marks.
+	const { isInstant, marginLeft } = chart.getState();
+	const needed = Math.ceil(labelWidth + 8);
+	chart.setState({ marginLeft: isInstant ? needed : Math.max(needed, marginLeft) });
+}
+
+/** Draws the grid lines. `across` is the scale of the chart, and `lastAcross` the one before this change. */
+export function drawLevels(chart, levels, label) {
+	const { chart: plot, across, lastAcross = across, chartWidth, chartHeight } = chart.getState();
+	const placeOn = (scale) => (d) => {
+		const y = Math.max(-BEYOND, Math.min(chartHeight + BEYOND, scale(d.level)));
+		return `translate(0,${y})`;
+	};
+	// Every line keeps its value and moves with the scale, including lines that enter or leave.
+	const groups = chart.marks(
+		plot._add('g.level-layer'),
+		'g.level',
+		levels.map((level) => ({ id: level, level })),
+		{ leaveTo: (gone) => chart.animate(gone).attr('transform', placeOn(across)) }
+	);
+	groups
+		.filter(function () {
+			return !this.hasAttribute('transform');
+		})
+		.attr('transform', placeOn(lastAcross));
+	chart.animate(groups).attr('transform', placeOn(across));
+	groups
+		._add('line.level-line', (d) => [d])
+		.attr('x2', chartWidth)
+		.attr('stroke', 'var(--cfc-line)');
+	groups
+		._add('text.level-label', (d) => [d])
+		.attr('x', -8)
+		.attr('dy', '0.34em')
+		.attr('text-anchor', 'end')
+		.attr('font-size', LABEL_SIZE)
+		.attr('fill', 'var(--cfc-muted)')
+		.text((d) => label(d.level));
 }

@@ -1,34 +1,33 @@
 import * as d3 from 'd3';
 
-/** The keys of a theme. A theme is a plain object, so changing the look requires no CSS. */
-export const THEME_OPTIONS = {
-	base: 'The theme to start from. The other keys override it.',
-	page: 'The page background.',
-	panel: 'The card background.',
-	raised: 'The background of buttons and empty bars.',
-	line: 'The color of thin lines.',
-	ink: 'The text color.',
-	muted: 'The color of secondary text.',
-	accent:
-		'The color of buttons, of marks without a color field, and of the border around a card with an active filter.',
-	onAccent: 'The color of text on top of the accent color.',
-	accentSoft: 'The background of icons and filter labels. Defaults to a light tint of the accent.',
-	palette: 'The colors for unordered values, as a list.',
-	scale: 'The colors for ordered values, as a list from first to last.',
-	other: 'The color of the "Other" group.',
-	missing: 'The color of rows without a value. Defaults to the color of "Other".',
-	land: 'The color of countries on the map.',
-	font: 'A CSS font family. Your page has to load the font.',
-	headingFont: 'The font for titles.',
-	headingWeight: 'The font weight of titles, from 400 to 900.',
-	radius: 'The corner radius in pixels.',
-	border: 'The width of the card border in pixels.',
-	topRule: 'The width of the line at the top of a card in pixels.',
-	frame: 'The color of the card border.',
-	shadow: 'A CSS box shadow for cards.',
-	isDark: 'Set to true for dark themes.',
-	label: 'The name shown in the theme switcher.'
-};
+/** The keys of a theme, which `docs/texts.js` explains. A theme is a plain object, so changing the look requires no CSS. */
+export const THEME_KEYS = [
+	'base',
+	'page',
+	'panel',
+	'raised',
+	'line',
+	'ink',
+	'muted',
+	'accent',
+	'onAccent',
+	'accentSoft',
+	'palette',
+	'scale',
+	'other',
+	'missing',
+	'land',
+	'font',
+	'headingFont',
+	'headingWeight',
+	'radius',
+	'border',
+	'topRule',
+	'frame',
+	'shadow',
+	'isDark',
+	'label'
+];
 
 const SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 
@@ -260,4 +259,11 @@ export function colorsOf(field, theme, { isSecond = false } = {}) {
 		return theme.palette[code] ?? theme.other;
 	});
 	return [...colors, theme.missing ?? theme.other];
+}
+
+/** Returns black or white, whichever has more contrast with a color. */
+export function readableOn(color) {
+	const { r, g, b } = d3.rgb(color);
+	const bright = d3.sum([0.2126 * r, 0.7152 * g, 0.0722 * b]);
+	return bright > 140 ? '#1a1a1a' : '#ffffff';
 }

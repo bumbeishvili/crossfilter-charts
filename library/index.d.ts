@@ -224,6 +224,21 @@ export interface DonutChart extends CardOptions {
 	sum?: string;
 }
 
+/** Shows the shares of a category as seats in a half circle, the way election results are often shown. */
+export interface ParliamentChart extends CardOptions {
+	type: 'parliament';
+	/** The name of a category field. Each value becomes a group of seats. */
+	field: string;
+	/** The number of seats. Every seat stands for the same share of the rows. */
+	seats?: number;
+	/** The maximum number of groups. The rest are grouped into "Other". */
+	limit?: number;
+	/** Shows the values in a legend. */
+	hasLegend?: boolean;
+	/** Sums this number field instead of counting rows. */
+	sum?: string;
+}
+
 /** Ranks the values of a category or list. It handles thousands of values and adds a search box when there are more than 30. */
 export interface BarsChart extends CardOptions {
 	type: 'bars';
@@ -233,6 +248,25 @@ export interface BarsChart extends CardOptions {
 	limit?: number;
 	/** Shows a search box. By default, it appears when the field has more than 30 values. */
 	search?: boolean;
+	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	color?: string | null;
+	/** Sums this number field instead of counting rows. */
+	sum?: string;
+	/** Averages this number field instead of counting rows. */
+	average?: string;
+}
+
+/** Compares the values of a category or list as columns, stacked by color. Use bars if there are many values or the names are long. */
+export interface ColumnsChart extends CardOptions {
+	type: 'columns';
+	/** The name of a category or a list field. Each value becomes a column. */
+	field: string;
+	/** Stretches every column to 100% to compare shares. */
+	share?: boolean;
+	/** Places the colors side by side instead of on top of each other. */
+	isGrouped?: boolean;
+	/** The maximum number of columns. A narrow chart shows fewer. */
+	limit?: number;
 	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
 	color?: string | null;
 	/** Sums this number field instead of counting rows. */
@@ -330,6 +364,19 @@ export interface HeatmapChart extends CardOptions {
 	average?: string;
 }
 
+/** Shows one square for each day, so that unusual days and weekly patterns stand out. */
+export interface CalendarChart extends CardOptions {
+	type: 'calendar';
+	/** The name of a date field. The date. */
+	field: string;
+	/** The number of years to show, counted back from the last one in the data. */
+	years?: number;
+	/** Sums this number field instead of counting rows. */
+	sum?: string;
+	/** Averages this number field instead of counting rows. */
+	average?: string;
+}
+
 /** Shows values that repeat in a cycle, such as hours, weekdays or months. */
 export interface RadialChart extends CardOptions {
 	type: 'radial';
@@ -380,6 +427,19 @@ export interface PackChart extends CardOptions {
 	color?: string | null;
 	/** Sums this number field instead of counting rows. */
 	sum?: string;
+}
+
+/** Shows which values of a list appear together, as circles that are linked by lines. */
+export interface NetworkChart extends CardOptions {
+	type: 'network';
+	/** The name of a list field. Each value of the list becomes a circle. */
+	field: string;
+	/** How many links each value gets, starting with the values it appears with most often. */
+	links?: number;
+	/** The maximum number of circles. */
+	limit?: number;
+	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	color?: string | null;
 }
 
 /** Shows countries on a zoomable map. It recognizes English names and two-letter codes. */
@@ -459,7 +519,9 @@ export type ChartConfig =
 	| OwnCharts[keyof OwnCharts]
 	| NumberChart
 	| DonutChart
+	| ParliamentChart
 	| BarsChart
+	| ColumnsChart
 	| HistogramChart
 	| AreaChart
 	| StreamChart
@@ -467,10 +529,12 @@ export type ChartConfig =
 	| RidgelineChart
 	| BoxChart
 	| HeatmapChart
+	| CalendarChart
 	| RadialChart
 	| TreemapChart
 	| SunburstChart
 	| PackChart
+	| NetworkChart
 	| MapChart
 	| SankeyChart
 	| MosaicChart
@@ -656,19 +720,9 @@ export function packStore(
 	options?: { name?: string; later?: string[] }
 ): Promise<Array<{ name: string; bytes: Uint8Array }>>;
 /** Checks a config and returns a list of error messages. */
-export function checkConfig(config: BoardConfig, store: Store): string[];
+export function checkConfig(config: BoardConfig, store: Store): Promise<string[]>;
 /** Adds a custom chart type. */
 export function addChartType(name: string, definition: ChartTypeDefinition): void;
-/** Returns the country shapes as GeoJSON features. */
-export function allCountries(): Array<{
-	type: 'Feature';
-	geometry: unknown;
-	properties: { name: string };
-}>;
-/** Finds a country by its English name or two-letter code. Returns its center as [longitude, latitude], and its shape. */
-export function placeOf(
-	name: string
-): { point: [number, number]; shape?: ReturnType<typeof allCountries>[number] } | undefined;
 /** Connects a chart to a store directly, like board.link does for a board. */
 export function linkTo(
 	store: Store,
@@ -680,33 +734,11 @@ export const THEMES: Record<ThemeName, ThemeOptions>;
 /** Sets the theme's colors and fonts as CSS variables on an element, so that your page can match the charts. */
 export function applyTheme(element: HTMLElement, theme: ThemeOptions): void;
 export function themeOf(theme?: Theme): ThemeOptions;
-export const CHART_TYPES: Record<string, any>;
-export const ICONS: Record<IconName, unknown>;
 
-/** The base class of all charts. To use a chart without a board: new Donut().container('#box').store(store).field('region').render() */
+/** The base class of all charts. `crossfilter-charts/charts` has the classes of the built-in types. */
 export class Chart {
 	constructor(attributes?: Record<string, unknown>);
 	render(): this;
 	destroy(): void;
 	[setting: string]: any;
 }
-export class RangeChart extends Chart {}
-export class Area extends Chart {}
-export class Bars extends Chart {}
-export class Box extends Chart {}
-export class Donut extends Chart {}
-export class Figure extends Chart {}
-export class Heatmap extends Chart {}
-export class Histogram extends Chart {}
-export class Lines extends Chart {}
-export class Mosaic extends Chart {}
-export class Pack extends Chart {}
-export class Radial extends Chart {}
-export class Ridgeline extends Chart {}
-export class Sankey extends Chart {}
-export class Scatter extends Chart {}
-export class Stream extends Chart {}
-export class Sunburst extends Chart {}
-export class Table extends Chart {}
-export class Treemap extends Chart {}
-export class WorldMap extends Chart {}

@@ -1,24 +1,41 @@
-import * as d3 from 'd3';
 import { FIELD_TYPES, makeField } from './fields.js';
+import { loadIcons } from '../icons.js';
 import { inferType } from './infer.js';
-import { isPacked, unpack } from './pack.js';
 import { Store } from './store.js';
 import { nearest } from './nearest.js';
-import { FIELD_OPTIONS } from './options.js';
 
 const HEAD = 200; // the number of rows to check for column names
+const GZIP = [0x1f, 0x8b]; // the first bytes of a packed file
 
-/** Parses CSV or TSV into columns, without creating an object for every row. */
-function columnsOfText(text, separator) {
-	let names = [];
-	let columns = [];
-	d3.dsvFormat(separator).parseRows(text, (row, i) => {
-		if (i === 0) {
-			names = row;
-			columns = names.map(() => []);
-		} else columns.map((column, place) => column.push(row[place] ?? ''));
-	});
-	return Object.fromEntries(names.map((name, place) => [name, columns[place]]));
+/** The settings that `fields` accepts. `docs/texts.js` explains them. */
+export const FIELD_OPTIONS = [
+	'type',
+	'label',
+	'from',
+	'order',
+	'labels',
+	'colors',
+	'icons',
+	'separator',
+	'levels',
+	'bins',
+	'scale',
+	'domain',
+	'prefix',
+	'suffix',
+	'format',
+	'step',
+	'link'
+];
+
+/** The code for each kind of file. A page only loads the one that its data needs. */
+const readerOfText = () => import('./text.js');
+const readerOfPacked = () => import('./pack.js');
+
+/** Starts to load the code for a file while the file itself is on its way, if the address shows its kind. */
+function prepareFor(url) {
+	if (/\.[ct]sv\b/.test(url)) readerOfText();
+	if (/\.cfc\b/.test(url)) readerOfPacked();
 }
 
 const columnsOfRows = (rows) => {
@@ -56,14 +73,14 @@ async function read(data, onProgress) {
 	if (Array.isArray(data)) return { columns: columnsOfRows(data) };
 	if (typeof data === 'object' && !(data instanceof Uint8Array || data instanceof ArrayBuffer))
 		return { columns: data };
+	if (typeof data === 'string') prepareFor(data);
 	const bytes = typeof data === 'string' ? await download(data, onProgress) : new Uint8Array(data);
 	const url = typeof data === 'string' ? new URL(data, document.baseURI).href : undefined;
-	if (isPacked(bytes)) return unpack(bytes, url);
+	if (GZIP.every((byte, i) => bytes[i] === byte))
+		return (await readerOfPacked()).unpack(bytes, url);
 	const text = new TextDecoder().decode(bytes);
 	if (/^\s*[[{]/.test(text)) return read(JSON.parse(text));
-	const firstLine = text.slice(0, text.indexOf('\n'));
-	const separator = d3.greatest([',', '\t', ';'], (sign) => firstLine.split(sign).length);
-	return { columns: columnsOfText(text, separator) };
+	return { columns: (await readerOfText()).columnsOfText(text) };
 }
 
 /** `fields: { price: 'number' }` is short for `{ price: { type: 'number' } }`. */
@@ -74,10 +91,9 @@ function checkFields(fields, names) {
 		if (given === false) return [];
 		const spec = specOf(given);
 		const unknown = Object.keys(spec)
-			.filter((option) => !(option in FIELD_OPTIONS))
+			.filter((option) => !FIELD_OPTIONS.includes(option))
 			.map(
-				(option) =>
-					`fields.${name} has no setting "${option}". ${nearest(option, Object.keys(FIELD_OPTIONS))}`
+				(option) => `fields.${name} has no setting "${option}". ${nearest(option, FIELD_OPTIONS)}`
 			);
 		const sources = spec.type === 'tree' ? (spec.levels ?? []) : [spec.from ?? name];
 		const typeProblem = spec.type &&
@@ -115,12 +131,18 @@ export async function loadStore(data, { fields = {}, onProgress } = {}) {
 		const made = packed
 			.filter(({ name }) => fields[name] !== false)
 			.map(({ name, make }) => make(specOf(fields[name])));
-		return new Store({ count, fields: made });
+		return storeOf(count, made);
 	}
 	return storeOfColumns(columns, fields);
 }
 
-export function storeOfColumns(columns, fields = {}) {
+/** Creates the store. The icons of its values are loaded first, so that charts can draw them right away. */
+async function storeOf(count, fields) {
+	await loadIcons(fields.flatMap(({ icons }) => Object.values(icons ?? {})));
+	return new Store({ count, fields });
+}
+
+export async function storeOfColumns(columns, fields = {}) {
 	const names = Object.keys(columns);
 	if (!names.length || !columns[names[0]].length)
 		throw new Error('crossfilter-charts: the data has no rows.');
@@ -129,13 +151,15 @@ export function storeOfColumns(columns, fields = {}) {
 	const own = names.filter((name) => !(name in fields) && !used.has(name));
 	const wanted = [...Object.keys(fields).filter((name) => fields[name] !== false), ...own];
 	const columnOf = (name) => columns[name];
-	const made = wanted.map((name) => {
-		const spec = specOf(fields[name]);
-		return makeField(
-			name,
-			spec.type ? spec : { ...inferType(columnOf(spec.from ?? name)), ...spec },
-			columnOf
-		);
-	});
-	return new Store({ count: columns[names[0]].length, fields: made });
+	const made = await Promise.all(
+		wanted.map((name) => {
+			const spec = specOf(fields[name]);
+			return makeField(
+				name,
+				spec.type ? spec : { ...inferType(columnOf(spec.from ?? name)), ...spec },
+				columnOf
+			);
+		})
+	);
+	return storeOf(columns[names[0]].length, made);
 }

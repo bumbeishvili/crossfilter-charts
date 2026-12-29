@@ -1,4 +1,5 @@
 import * as d3 from 'd3';
+import { Grid3x3 } from 'lucide';
 import { GridChart } from './grid-chart.js';
 
 const GAP = 1.5;
@@ -77,3 +78,20 @@ export class Heatmap extends GridChart {
 		return data;
 	}
 }
+
+export const types = {
+	heatmap: {
+		Chart: Heatmap,
+		icon: Grid3x3,
+		width: 6,
+		shared: ['sum', 'average'],
+		fields: {
+			x: { accepts: ['number', 'date', 'category', 'list'] },
+			y: { accepts: ['number', 'date', 'category', 'list'] }
+		},
+		options: { limit: { type: 'number', default: 14 } },
+		heading: '{y} and {x}',
+		about:
+			'Darker cells have more {rows}. Click a cell to filter by its row and column. If both axes are ordered, you can also drag to select an area.'
+	}
+};

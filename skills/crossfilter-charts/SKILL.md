@@ -47,6 +47,8 @@ npm install github:bumbeishvili/crossfilter-charts
 import { crossfilterCharts } from 'crossfilter-charts';
 ```
 
+The page only downloads the code that your config needs. The first file holds what every board uses, and each chart type loads its own part. If you import the library in a bundler, it splits the code the same way.
+
 `crossfilterCharts(element, config)` accepts an element or a CSS selector and returns a promise that resolves to the board. In React, Vue or Svelte, call it when the component mounts, and call `board.destroy()` when it unmounts.
 
 ## Config
@@ -122,7 +124,7 @@ fields: {
 
 Dates and trees also give you extra fields:
 
-- Every date has `date.hour`, `date.weekday`, `date.month` and `date.year`. They are ordered categories.
+- Every date has `date.hour`, `date.weekday`, `date.month` and `date.year`. They are ordered categories. `date.day` is the same date in steps of one day.
 - Every tree has one field per level. `place.1` is the top level.
 
 Times without a time zone are shown as written. Times with a time zone are converted to UTC.
@@ -160,6 +162,20 @@ Shows how a category splits into parts. It works best with eight values or fewer
 - `hasLegend`: Shows the values in a legend. Default: `true`.
 - Shared settings: `sum`.
 
+### Parliament: `parliament`
+
+Shows the shares of a category as seats in a half circle, the way election results are often shown.
+
+```js
+{ type: 'parliament', field: 'grade' }
+```
+
+- `field` (a category): Each value becomes a group of seats.
+- `seats`: The number of seats. Every seat stands for the same share of the rows. Default: `200`.
+- `limit`: The maximum number of groups. The rest are grouped into "Other". Default: `8`.
+- `hasLegend`: Shows the values in a legend. Default: `true`.
+- Shared settings: `sum`.
+
 ### Bars: `bars`
 
 Ranks the values of a category or list. It handles thousands of values and adds a search box when there are more than 30.
@@ -171,6 +187,20 @@ Ranks the values of a category or list. It handles thousands of values and adds 
 - `field` (a category or a list): Each value becomes a row.
 - `limit`: The maximum number of rows. By default, as many as fit.
 - `search`: Shows a search box. By default, it appears when the field has more than 30 values.
+- Shared settings: `color`, `sum`, `average`.
+
+### Stacked columns: `columns`
+
+Compares the values of a category or list as columns, stacked by color. Use bars if there are many values or the names are long.
+
+```js
+{ type: 'columns', field: 'allergens', color: 'grade' }
+```
+
+- `field` (a category or a list): Each value becomes a column.
+- `share`: Stretches every column to 100% to compare shares. Default: `false`.
+- `isGrouped`: Places the colors side by side instead of on top of each other. Default: `false`.
+- `limit`: The maximum number of columns. A narrow chart shows fewer. Default: `12`.
 - Shared settings: `color`, `sum`, `average`.
 
 ### Histogram: `histogram`
@@ -256,6 +286,18 @@ Shows which combinations of two fields are most common, or where the average of 
 - `limit`: The maximum number of columns and rows for a field without an order. Default: `14`.
 - Shared settings: `sum`, `average`.
 
+### Calendar: `calendar`
+
+Shows one square for each day, so that unusual days and weekly patterns stand out.
+
+```js
+{ type: 'calendar', field: 'added' }
+```
+
+- `field` (a date): The date.
+- `years`: The number of years to show, counted back from the last one in the data. Default: `3`.
+- Shared settings: `sum`, `average`.
+
 ### Radial: `radial`
 
 Shows values that repeat in a cycle, such as hours, weekdays or months.
@@ -304,6 +346,19 @@ Shows the most common values of a category or list as bubbles. Use bars if reade
 - `field` (a category or a list): Each value becomes a bubble.
 - `limit`: The maximum number of bubbles. Default: `40`.
 - Shared settings: `color`, `sum`.
+
+### Network: `network`
+
+Shows which values of a list appear together, as circles that are linked by lines.
+
+```js
+{ type: 'network', field: 'labels' }
+```
+
+- `field` (a list): Each value of the list becomes a circle.
+- `links`: How many links each value gets, starting with the values it appears with most often. Default: `3`.
+- `limit`: The maximum number of circles. Default: `30`.
+- Shared settings: `color`.
 
 ### World map: `map`
 
@@ -505,7 +560,7 @@ The second argument accepts these keys:
 | `width`, `height`    | The default width in columns, out of 12, and the default height in pixels.                                                                                              |
 | `use`, `about`       | A description for developers, and the text that readers see behind the info button.                                                                                     |
 | `heading`            | The default card title, such as `'{field}'`.                                                                                                                            |
-| `Chart`              | A class that extends `Chart` or `RangeChart`, as an alternative to `draw`. This library exports both.                                                                   |
+| `Chart`              | A class that extends `Chart` or `RangeChart`, as an alternative to `draw`. Import both from `crossfilter-charts/charts`.                                                |
 
 `draw` receives an object with these properties:
 
@@ -534,7 +589,7 @@ Each item has these properties:
 - `names`, for pairs of values.
 - `level` and `parent`, for trees.
 
-If you want to draw your own map, `allCountries()` returns the country shapes, and `placeOf('France')` returns `{ point, shape }`. The library exports both.
+If you want to draw your own map, import two functions from `crossfilter-charts/map`: `allCountries()` returns the country shapes as GeoJSON, and `placeOf('France')` returns `{ point, shape }`.
 
 To use a chart from another library, create it once and keep it in `state`:
 
@@ -584,7 +639,7 @@ If the config has a mistake, `crossfilterCharts` throws an error and shows it on
 charts[0].field is "prise", which is not a field. Did you mean "price"?
 ```
 
-To check a config without drawing anything, call `checkConfig(config, store)`. It returns the same messages as a list.
+To check a config without drawing anything, call `await checkConfig(config, store)`. It returns the same messages as a list.
 
 ## Instructions for AI tools
 

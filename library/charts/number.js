@@ -1,4 +1,5 @@
 import * as d3 from 'd3';
+import { Hash } from 'lucide';
 import { Chart, formatCount, formatShare } from './chart.js';
 
 const LARGEST = 72; // pixels, the figure
@@ -121,3 +122,27 @@ export class Figure extends Chart {
 		return { title: d.name, value: formatCount(d.value) };
 	}
 }
+
+export const types = {
+	number: {
+		Chart: Figure,
+		icon: Hash,
+		width: 3,
+		shared: ['color'],
+		fields: { field: { accepts: ['number'], isOptional: true } },
+		options: {
+			show: {
+				type: 'string',
+				default: 'count',
+				values: ['count', 'sum', 'average', 'median', 'min', 'max']
+			}
+		},
+		heading: ({ field, show }) => (show === 'count' || !field ? 'All {rows}' : '{field}'),
+		about:
+			'This number covers the {rows} that match every filter. Click a segment of the bar to filter by it.',
+		check: ({ show = 'count', field }, path) =>
+			show === 'count' || field
+				? []
+				: [`${path}: show "${show}" needs "field", the number to measure.`]
+	}
+};

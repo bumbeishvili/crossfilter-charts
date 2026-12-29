@@ -1,10 +1,9 @@
 import * as d3 from 'd3';
-import { ticksOf, withRoom } from './axis.js';
+import { LABEL_SIZE, ticksOf, withRoom } from './axis.js';
 import { Chart } from './chart.js';
 import { styleBrush } from './range-chart.js';
 import { fitText } from './text.js';
 
-const LABEL_SIZE = 11.5;
 const MOST_LABEL_WIDTH = 0.3; // of the chart
 
 /**
@@ -242,6 +241,6 @@ export class GridChart extends Chart {
 	}
 }
 
-/** A name, its first three letters, or its first letter: the longest that fits. */
+/** A name, or its first three letters if it doesn't fit. "09:00" becomes "09". */
 const shortest = (name, room, widthOf) =>
-	[name, name.slice(0, 3)].find((text) => widthOf(text) <= room - 4) ?? name.slice(0, 3);
+	widthOf(name) <= room - 4 ? name : name.slice(0, 3).replace(/:$/, '');

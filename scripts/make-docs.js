@@ -5,24 +5,23 @@
  *   static/llms.txt                     the guide, also shown on /docs
  *   skills/crossfilter-charts/SKILL.md  the guide as a skill for Claude Code and others
  *   static/schema.json                  the JSON schema of a config
- *   library/index.d.ts                  the TypeScript types
+ *   library/*.d.ts                      the TypeScript types
  *
  *   npm run docs
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { BOARD_OPTIONS } from '../library/check.js';
-import { FIELD_OPTIONS } from '../library/data/options.js';
-import { ICONS } from '../library/icons.js';
-import { THEME_NAMES, THEME_OPTIONS } from '../library/themes.js';
+import { ICONS } from '../library/icon-names.js';
+import { THEME_NAMES } from '../library/themes.js';
+import { KINDS, KIND_WORDS, wordsFor } from '../library/types.js';
 import {
+	BOARD_OPTIONS,
 	CARD_OPTIONS,
 	CHART_TYPES,
-	KINDS,
-	KIND_WORDS,
+	FIELD_OPTIONS,
 	SHARED_OPTIONS,
-	wordsFor
-} from '../library/types.js';
-import { typesOf } from './docs/types.js';
+	THEME_OPTIONS
+} from './docs/described.js';
+import { chartClassesOf, mapOf, typesOf } from './docs/types.js';
 import { schemaOf } from './docs/schema.js';
 
 const root = new URL('../', import.meta.url);
@@ -121,7 +120,9 @@ description: Build a dashboard of linked charts, where a click or drag on one ch
 		'static/llms.txt': `# crossfilter-charts\n\n${guide}`,
 		'skills/crossfilter-charts/SKILL.md': `${skill}\n# crossfilter-charts\n\n${guide}`,
 		'static/schema.json': `${JSON.stringify(schemaOf(site), null, '\t')}\n`,
-		'library/index.d.ts': typesOf()
+		'library/index.d.ts': typesOf(),
+		'library/charts.d.ts': chartClassesOf(),
+		'library/map.d.ts': mapOf()
 	};
 }
 

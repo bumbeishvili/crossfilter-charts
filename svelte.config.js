@@ -7,8 +7,12 @@ const config = {
 	// for more information about preprocessors
 	kit: {
 		adapter: adapter(),
-		// The site uses the library by its public name, as other projects do.
-		alias: { 'crossfilter-charts': 'library/index.js' }
+		// The site uses the library by its public names, as other projects do.
+		alias: {
+			'crossfilter-charts/charts': 'library/charts.js',
+			'crossfilter-charts/map': 'library/map.js',
+			'crossfilter-charts': 'library/index.js'
+		}
 	},
 	preprocess: vitePreprocess()
 };

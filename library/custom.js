@@ -1,55 +1,38 @@
-import { CustomChart } from './charts/custom.js';
+import { Chart } from './charts/chart.js';
 import { titleOf } from './data/fields.js';
 import { nearest } from './data/nearest.js';
-import { CHART_TYPES, KINDS, SHARED_OPTIONS } from './types.js';
+import { CHART_TYPES, KINDS, SHARED_OPTIONS, isBuiltIn } from './types.js';
 
-const FREE = ['limit', 'levels', 'height', 'field']; // library settings that a custom type may redefine
-const RESERVED = Object.keys(new CustomChart().getState()).filter((name) => !FREE.includes(name));
+/** The class that draws custom types. It is only loaded when a page shows a custom type or links a chart. */
+const loadClass = () => import('./charts/custom.js');
+
+const FREE = ['height']; // a setting of all charts that a custom type may redefine
+/** The settings of `CustomChart` that `Chart` doesn't have. */
+const OWN = ['by', 'roles', 'options', 'hasPairs', 'drawWith', 'stopWith', 'memory'];
+const isReserved = (setting) =>
+	!FREE.includes(setting) && (OWN.includes(setting) || setting in new Chart().getState());
 
 function problemsOf(name, definition) {
 	const { draw, Chart, fields = {}, options = {}, shared = [] } = definition;
-	const isBuiltIn = CHART_TYPES[name] && !CHART_TYPES[name].isCustom;
 	const kinds = Object.entries(fields).flatMap(([role, { accepts = [] }]) =>
 		accepts
 			.filter((kind) => !KINDS.includes(kind))
 			.map((kind) => `fields.${role}.accepts has "${kind}". ${nearest(kind, KINDS)}`)
 	);
 	const taken = [...Object.keys(fields), ...Object.keys(options)]
-		.filter((setting) => RESERVED.includes(setting))
+		.filter(isReserved)
 		.map((setting) => `"${setting}" is a reserved name. Choose another one.`);
 	const unknown = shared
 		.filter((setting) => !(setting in SHARED_OPTIONS))
 		.map((setting) => `shared has "${setting}". ${nearest(setting, Object.keys(SHARED_OPTIONS))}`);
 	return [
 		(typeof name !== 'string' || !name) && 'the first argument must be the name of the type.',
-		isBuiltIn && `a type named "${name}" already exists.`,
+		isBuiltIn(name) && `a type named "${name}" already exists.`,
 		!draw && !Chart && 'it needs a "draw" function or a "Chart" class.',
 		...kinds,
 		...taken,
 		...unknown
 	].filter(Boolean);
-}
-
-/** Creates the class for a type that is defined by a `draw` function. */
-function chartClassOf({ draw, destroy, fields, options, height, hasPairs = false }) {
-	const roles = Object.keys(fields);
-	const defaults = Object.fromEntries(
-		Object.entries(options).map(([name, option]) => [name, option.default ?? null])
-	);
-	return class extends CustomChart {
-		constructor() {
-			super({
-				...Object.fromEntries(roles.map((role) => [role, null])),
-				...(height ? { height } : {}),
-				...defaults,
-				roles,
-				options: Object.keys(options),
-				hasPairs,
-				drawWith: draw,
-				stopWith: destroy
-			});
-		}
-	};
 }
 
 /**
@@ -90,41 +73,38 @@ export function addChartType(name, definition) {
 		fields: Object.fromEntries(
 			roles.map((role) => [role, { accepts: ['category'], about: '', ...fields[role] }])
 		),
-		options,
-		isCustom: true
+		options
 	};
-	CHART_TYPES[name] = {
-		...type,
-		Chart: definition.Chart ?? chartClassOf({ destroy: () => {}, ...type })
-	};
-	return CHART_TYPES[name];
+	if (!type.Chart) type.load = async () => (type.Chart ??= (await loadClass()).chartClassOf(type));
+	CHART_TYPES[name] = type;
 }
 
 /**
  * Connects something outside the board to the filters: a chart from another library, a list, a slider.
- * The listener gets the counts of one or two fields now and after every change. See `board.link`.
+ * The listener gets the counts of one or two fields as soon as it is connected, and after every change. See
+ * `board.link`.
  */
 export function linkTo(store, fields, listener, settings = {}) {
-	const reader = new CustomChart({ by: [fields].flat(), hasEntered: true, ...settings, store });
-	reader.setState({ views: reader.openViews() });
-	const tell = () => {
-		reader.setState({ data: reader.read() });
-		listener(reader.context());
-		reader.setState({ firstRender: false });
-	};
-	tell();
-	const stop = store.onChange(tell);
-	const { pick, filter } = reader.context();
+	const by = [fields].flat();
+	const unknown = by.find((name) => !store.field(name));
+	if (unknown !== undefined)
+		throw new Error(`crossfilter-charts: the data has no field "${unknown}".`);
+	let isStopped = false;
+	const opened = loadClass().then(({ openLink }) =>
+		isStopped ? null : openLink(store, by, listener, settings)
+	);
+	// Calls that arrive before the link is open wait for it.
+	const soon =
+		(method) =>
+		async (...values) =>
+			(await opened)?.[method](...values);
 	return {
-		pick,
-		filter,
-		restyle: (theme) => {
-			reader.setState({ theme });
-			tell();
-		},
+		pick: soon('pick'),
+		filter: soon('filter'),
+		restyle: soon('restyle'),
 		stop: () => {
-			stop();
-			reader.destroy();
+			isStopped = true;
+			return soon('stop')();
 		}
 	};
 }

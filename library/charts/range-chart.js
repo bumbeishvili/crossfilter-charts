@@ -1,10 +1,14 @@
 import * as d3 from 'd3';
-import { ticksOf, withRoom } from './axis.js';
+import {
+	drawLevels,
+	LABEL_SIZE,
+	levelLabel,
+	levelsOf,
+	makeRoomForLevels,
+	ticksOf,
+	withRoom
+} from './axis.js';
 import { Chart } from './chart.js';
-
-const LEVELS = 3; // number of horizontal grid lines
-const LABEL_SIZE = 11.5;
-const BEYOND = 12; // pixels that a grid line moves past the edge when it enters or leaves
 
 /**
  * Ordered bins with a brush. Drag to select a range, click a bin to select it, click the selection
@@ -44,17 +48,9 @@ export class RangeChart extends Chart {
 	draw() {
 		const { hasLevels } = this.getState();
 		const [low, high] = this.extent();
-		const levels = hasLevels
-			? d3.ticks(low, high, LEVELS).filter((level) => level > 0 && Number.isFinite(level))
-			: [];
+		const levels = hasLevels ? levelsOf(low, high) : [];
 		const label = (level) => this.formatLevel(level);
-		const labelWidth = d3.max(levels, (level) => this.widthOf(label(level), LABEL_SIZE)) ?? -8;
-		if (hasLevels) {
-			// Keep the space for the labels when they get shorter. Otherwise every filter would move the marks.
-			const { isInstant, marginLeft } = this.getState();
-			const needed = Math.ceil(labelWidth + 8);
-			this.setState({ marginLeft: isInstant ? needed : Math.max(needed, marginLeft) });
-		}
+		if (hasLevels) makeRoomForLevels(this, levels, label);
 		this.drawSvgAndWrappers();
 
 		const { chartWidth, chartHeight, across: lastAcross } = this.getState();
@@ -68,7 +64,7 @@ export class RangeChart extends Chart {
 				.clamp(true),
 			across: d3.scaleLinear().domain([low, high]).range([chartHeight, 0])
 		});
-		this.drawLevels(levels, label);
+		drawLevels(this, levels, label);
 		this.drawTicks();
 		this.drawMarks();
 		this.drawShade();
@@ -76,42 +72,7 @@ export class RangeChart extends Chart {
 	}
 
 	formatLevel(level) {
-		const { sum, average } = this.getState();
-		if (sum || average) return this.formatValue(level);
-		return level >= 1000 ? d3.format('~s')(level) : d3.format('~r')(level);
-	}
-
-	drawLevels(levels, label) {
-		const { chart, across, lastAcross = across, chartWidth, chartHeight } = this.getState();
-		const placeOn = (scale) => (d) => {
-			const y = Math.max(-BEYOND, Math.min(chartHeight + BEYOND, scale(d.level)));
-			return `translate(0,${y})`;
-		};
-		// Every line keeps its value and moves with the scale, including lines that enter or leave.
-		const groups = this.marks(
-			chart._add('g.level-layer'),
-			'g.level',
-			levels.map((level) => ({ id: level, level })),
-			{ leaveTo: (gone) => this.animate(gone).attr('transform', placeOn(across)) }
-		);
-		groups
-			.filter(function () {
-				return !this.hasAttribute('transform');
-			})
-			.attr('transform', placeOn(lastAcross));
-		this.animate(groups).attr('transform', placeOn(across));
-		groups
-			._add('line.level-line', (d) => [d])
-			.attr('x2', chartWidth)
-			.attr('stroke', 'var(--cfc-line)');
-		groups
-			._add('text.level-label', (d) => [d])
-			.attr('x', -8)
-			.attr('dy', '0.34em')
-			.attr('text-anchor', 'end')
-			.attr('font-size', LABEL_SIZE)
-			.attr('fill', 'var(--cfc-muted)')
-			.text((d) => label(d.level));
+		return levelLabel(this, level);
 	}
 
 	drawTicks() {

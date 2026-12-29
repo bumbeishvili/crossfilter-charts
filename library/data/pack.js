@@ -1,18 +1,15 @@
 import * as d3 from 'd3';
-import { categoryOf, dateOf, finishField, listOf, numberOf, treeOf } from './fields.js';
+import { categoryOf, finishField, listOf, numberOf, treeOf } from './fields.js';
 
 /**
  * A packed file stores the fields of a store as binary numbers, which are smaller than JSON and don't need
  * parsing. It is gzipped, and starts with the length of a JSON header that describes the arrays.
  */
 
-const GZIP = [0x1f, 0x8b];
 const MARK = 'CFC1';
 const ARRAYS = { u8: Uint8Array, u16: Uint16Array, u32: Uint32Array };
 const PRECISIONS = [1, 10, 100, 1000];
 const SECOND = 1000;
-
-export const isPacked = (bytes) => GZIP.every((byte, i) => bytes[i] === byte);
 
 const smallestFor = (largest) => (largest < 0xff ? 'u8' : largest < 0xffff ? 'u16' : 'u32');
 
@@ -199,7 +196,6 @@ function laterText({ name, file, spec }, url, own) {
 
 const BODIES = {
 	number: ({ arrays, facts, spec }) => numberOf(unpackNumbers(arrays.values, facts), spec),
-	date: ({ arrays, facts, spec }) => dateOf(unpackNumbers(arrays.values, facts), spec),
 	text: ({ arrays }) => textBody(arrays),
 	tree: ({ arrays, facts }) => treeOf({ codes: arrays.codes, paths: facts.paths }),
 	category: ({ arrays, facts }) =>
@@ -222,6 +218,11 @@ export async function unpack(bytes, url) {
 	const blocks = file.subarray(4 + length);
 	const arrayAt = ({ type, start, length: size }) =>
 		fromPlanes(blocks.subarray(start, start + size * ARRAYS[type].BYTES_PER_ELEMENT), type, size);
+	const bodies = { ...BODIES };
+	if (head.fields.some(({ spec }) => spec.type === 'date')) {
+		const { dateOf } = await import('./dates.js');
+		bodies.date = ({ arrays, facts, spec }) => dateOf(unpackNumbers(arrays.values, facts), spec);
+	}
 	const packed = head.fields.map((facts) => ({
 		name: facts.name,
 		make: (own) => {
@@ -230,7 +231,7 @@ export async function unpack(bytes, url) {
 			const arrays = Object.fromEntries(
 				Object.entries(facts.arrays).map(([name, place]) => [name, arrayAt(place)])
 			);
-			return finishField(facts.name, spec, BODIES[spec.type]({ arrays, facts, spec }));
+			return finishField(facts.name, spec, bodies[spec.type]({ arrays, facts, spec }));
 		}
 	}));
 	return { count: head.count, packed };

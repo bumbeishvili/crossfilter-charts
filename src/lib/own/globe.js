@@ -1,9 +1,9 @@
 import * as d3 from 'd3';
-import { addChartType, allCountries, placeOf } from 'crossfilter-charts';
+import { addChartType } from 'crossfilter-charts';
+import { allCountries, placeOf } from 'crossfilter-charts/map';
 
 addChartType('globe', {
 	icon: 'globe',
-	use: 'A globe drawn on canvas with D3. It rotates to the country with the most rows.',
 	about:
 		'Darker countries have more {rows}. Drag to rotate the globe, and click a country to filter by it.',
 	fields: { field: { accepts: ['category', 'list'] } },

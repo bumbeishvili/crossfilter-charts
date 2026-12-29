@@ -40,6 +40,8 @@ npm install github:bumbeishvili/crossfilter-charts
 import { crossfilterCharts } from 'crossfilter-charts';
 ```
 
+The page only downloads the code that your config needs. The first file holds what every board uses, and each chart type loads its own part. If you import the library in a bundler, it splits the code the same way.
+
 `crossfilterCharts(element, config)` accepts an element or a CSS selector and returns a promise that resolves to the board. In React, Vue or Svelte, call it when the component mounts, and call `board.destroy()` when it unmounts.
 
 ## Config
@@ -84,7 +86,7 @@ fields: {
 
 Dates and trees also give you extra fields:
 
-- Every date has `date.hour`, `date.weekday`, `date.month` and `date.year`. They are ordered categories.
+- Every date has `date.hour`, `date.weekday`, `date.month` and `date.year`. They are ordered categories. `date.day` is the same date in steps of one day.
 - Every tree has one field per level. `place.1` is the top level.
 
 Times without a time zone are shown as written. Times with a time zone are converted to UTC.
@@ -199,7 +201,7 @@ The second argument accepts these keys:
 | `width`, `height`    | The default width in columns, out of 12, and the default height in pixels.                                                                                              |
 | `use`, `about`       | A description for developers, and the text that readers see behind the info button.                                                                                     |
 | `heading`            | The default card title, such as `'{field}'`.                                                                                                                            |
-| `Chart`              | A class that extends `Chart` or `RangeChart`, as an alternative to `draw`. This library exports both.                                                                   |
+| `Chart`              | A class that extends `Chart` or `RangeChart`, as an alternative to `draw`. Import both from `crossfilter-charts/charts`.                                                |
 
 `draw` receives an object with these properties:
 
@@ -228,7 +230,7 @@ Each item has these properties:
 - `names`, for pairs of values.
 - `level` and `parent`, for trees.
 
-If you want to draw your own map, `allCountries()` returns the country shapes, and `placeOf('France')` returns `{ point, shape }`. The library exports both.
+If you want to draw your own map, import two functions from `crossfilter-charts/map`: `allCountries()` returns the country shapes as GeoJSON, and `placeOf('France')` returns `{ point, shape }`.
 
 To use a chart from another library, create it once and keep it in `state`:
 
@@ -278,7 +280,7 @@ If the config has a mistake, `crossfilterCharts` throws an error and shows it on
 charts[0].field is "prise", which is not a field. Did you mean "price"?
 ```
 
-To check a config without drawing anything, call `checkConfig(config, store)`. It returns the same messages as a list.
+To check a config without drawing anything, call `await checkConfig(config, store)`. It returns the same messages as a list.
 
 ## Instructions for AI tools
 

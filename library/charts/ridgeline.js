@@ -1,6 +1,8 @@
 import * as d3 from 'd3';
+import { Activity } from 'lucide';
 import { formatCount } from './chart.js';
 import { RowsChart } from './rows-chart.js';
+import { RANGE } from '../types.js';
 
 const OVERLAP = 1.35; // a ridge can overlap the row above
 
@@ -62,3 +64,17 @@ export class Ridgeline extends RowsChart {
 		};
 	}
 }
+
+export const types = {
+	ridgeline: {
+		Chart: Ridgeline,
+		icon: Activity,
+		width: 6,
+		shared: [],
+		fields: { x: { accepts: RANGE }, y: { accepts: ['category', 'list'] } },
+		options: { limit: { type: 'number', default: 10 } },
+		heading: '{x} by {y}',
+		about:
+			'The distribution of {x} for each value of {y}. All ridges have the same height, so compare their shapes. Drag to select a range of {x}, or click a name to filter by it.'
+	}
+};

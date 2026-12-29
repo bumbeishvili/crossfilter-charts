@@ -1,4 +1,5 @@
 import * as d3 from 'd3';
+import { Clock } from 'lucide';
 import { Chart } from './chart.js';
 
 const HOLE = 0.26; // as a share of the radius
@@ -82,3 +83,17 @@ export class Radial extends Chart {
 		return this.labelsOf('.clock-label', d.id);
 	}
 }
+
+export const types = {
+	radial: {
+		Chart: Radial,
+		icon: Clock,
+		width: 4,
+		shared: ['color', 'sum'],
+		fields: { field: { accepts: ['ordered'] } },
+		options: {},
+		heading: '{field}',
+		about:
+			'Each segment is one step of the cycle, and longer segments have more {rows}. Click one or more segments to filter by them.'
+	}
+};

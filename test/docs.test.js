@@ -4,16 +4,18 @@ import { test } from 'node:test';
 import * as prettier from 'prettier';
 import { BOARD_OPTIONS, checkConfig } from '../library/check.js';
 import { storeOfColumns } from '../library/data/load.js';
+import * as charts from '../library/charts.js';
 import * as library from '../library/index.js';
-import { THEMES, THEME_OPTIONS } from '../library/themes.js';
-import { CHART_TYPES } from '../library/types.js';
+import * as map from '../library/map.js';
+import { THEMES, THEME_KEYS } from '../library/themes.js';
+import { CHART_TYPES } from '../scripts/docs/described.js';
 import { makeDocs } from '../scripts/make-docs.js';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 
 /** A few foods with all the fields that the examples use. */
-const foods = storeOfColumns(
+const foods = await storeOfColumns(
 	{
 		added: ['2024-01-01T10:00', '2024-02-01T11:00', '2024-03-01T12:00'],
 		grade: ['A', 'B', 'A'],
@@ -24,6 +26,7 @@ const foods = storeOfColumns(
 		subgroup: ['Milk', 'Leeks', 'Bread'],
 		labels: ['Vegan|Organic', 'Organic', 'Vegan'],
 		countries: ['France', 'Spain', 'France'],
+		allergens: ['Milk', 'Celery', 'Gluten|Milk'],
 		kcal: [100, 200, 300],
 		sugar: [1, 2, 3],
 		fat: [4, 5, 6],
@@ -39,7 +42,7 @@ const foods = storeOfColumns(
 test('the docs, the schema and the types are current: run "npm run docs"', async () => {
 	const options = await prettier.resolveConfig(new URL('library/index.d.ts', root));
 	const files = Object.entries(makeDocs());
-	assert.equal(files.length, 4);
+	assert.equal(files.length, 6);
 	for (const [path, text] of files) {
 		const expected = path.endsWith('.d.ts')
 			? await prettier.format(text, { ...options, parser: 'typescript' })
@@ -48,10 +51,10 @@ test('the docs, the schema and the types are current: run "npm run docs"', async
 	}
 });
 
-test('the example of every chart type is right', () => {
-	const charts = Object.values(CHART_TYPES).map(({ example }) => example);
-	assert.equal(charts.length, 19);
-	assert.deepEqual(checkConfig({ charts }, foods), []);
+test('the example of every chart type is right', async () => {
+	const examples = Object.values(CHART_TYPES).map(({ example }) => example);
+	assert.equal(examples.length, 23);
+	assert.deepEqual(await checkConfig({ charts: examples }, foods), []);
 });
 
 test('every type draws all of its settings from the chart', () => {
@@ -65,21 +68,27 @@ test('every type draws all of its settings from the chart', () => {
 
 test('every theme has only known keys', () => {
 	Object.entries(THEMES).map(([name, theme]) =>
-		Object.keys(theme).map((key) => assert.ok(key in THEME_OPTIONS, `${name}.${key}`))
+		Object.keys(theme).map((key) => assert.ok(THEME_KEYS.includes(key), `${name}.${key}`))
 	);
 });
 
 test('the types name everything that the library exports', () => {
-	const types = read('library/index.d.ts');
-	Object.keys(library)
-		.filter((name) => name !== 'default')
-		.map((name) =>
-			assert.match(types, new RegExp(`export (class|function|const) ${name}\\b`), name)
-		);
+	const files = { index: library, charts, map };
+	Object.entries(files).map(([file, exported]) => {
+		const types = read(`library/${file}.d.ts`);
+		Object.keys(exported)
+			.filter((name) => name !== 'default')
+			.map((name) =>
+				assert.match(
+					types,
+					new RegExp(`export (class|function|const) ${name}\\b|export \\{ ${name} \\}`)
+				)
+			);
+	});
 });
 
-test('mistakes in a config are named with what was probably meant', () => {
-	const problemsOf = (config) => checkConfig(config, foods).join('\n');
+test('mistakes in a config are named with what was probably meant', async () => {
+	const problemsOf = async (config) => (await checkConfig(config, foods)).join('\n');
 	const expected = [
 		[{ chart: [] }, /no setting "chart".*"charts"/],
 		[{ theme: 'papier' }, /theme is "papier".*"paper"/],
@@ -100,6 +109,6 @@ test('mistakes in a config are named with what was probably meant', () => {
 		[{ charts: [{ type: 'table', sort: '-prise' }] }, /sort/],
 		[{ filters: { grad: ['A'] } }, /filters\.grad.*"grade"/]
 	];
-	expected.map(([config, pattern]) => assert.match(problemsOf(config), pattern));
-	assert.ok(Object.keys(BOARD_OPTIONS).includes('data'));
+	for (const [config, pattern] of expected) assert.match(await problemsOf(config), pattern);
+	assert.ok(BOARD_OPTIONS.includes('data'));
 });

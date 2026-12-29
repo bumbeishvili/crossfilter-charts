@@ -1,4 +1,5 @@
 import * as d3 from 'd3';
+import 'd3-transition'; // adds `transition` to selections, which a bundler can't see from the import above
 import { injectStyle } from '../style.js';
 import { applyTheme, colorsOf, themeOf } from '../themes.js';
 import { MISSING } from '../data/fields.js';
@@ -704,7 +705,7 @@ export class Chart {
 }
 
 /** Whether two boxes overlap. */
-const isOver = (a, b) =>
+export const isOver = (a, b) =>
 	a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 /** The height of the part of a box that is above or below the window. */

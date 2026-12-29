@@ -1,3 +1,4 @@
+import { Download, Info, X } from 'lucide';
 import { MISSING } from '../data/fields.js';
 import { formatCount } from '../charts/chart.js';
 import { CHART_TYPES } from '../types.js';
@@ -65,7 +66,7 @@ export class Card {
 		this.clearButton = make(
 			'button.cfc-clear',
 			{ 'aria-label': `Clear the filter of ${title}`, onclick: () => this.clear() },
-			icon('x'),
+			icon(X),
 			'Clear'
 		);
 		this.fact = make('p.cfc-fact');
@@ -75,7 +76,7 @@ export class Card {
 		const info = make(
 			'button.cfc-info',
 			{ 'aria-label': `About this chart: ${title}`, hidden: !this.about },
-			icon('info')
+			icon(Info)
 		);
 		// On touch screens, "enter" fires just before "click" and would open the text twice.
 		info.addEventListener(
@@ -88,7 +89,7 @@ export class Card {
 		info.addEventListener('keydown', (event) => event.key === 'Escape' && this.showAbout(false));
 		const save =
 			config.type === 'table' &&
-			make('button.cfc-save', { onclick: () => this.save() }, icon('save'), 'Save as CSV');
+			make('button.cfc-save', { onclick: () => this.save() }, icon(Download), 'Save as CSV');
 		return make(
 			'section.cfc-card',
 			{ 'aria-label': title, 'data-type': config.type },

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addChartType, linkTo } from '../library/custom.js';
+import { openLink } from '../library/charts/custom.js';
 import { checkConfig } from '../library/check.js';
+import { addChartType, linkTo } from '../library/custom.js';
 import { loadStore } from '../library/data/load.js';
 import { selectionOf, valuesOf as valuesInWords } from '../library/data/selection.js';
+import { loadTypes } from '../library/types.js';
 
 const rows = [
 	{ name: 'Apple', kind: 'Fruit', price: 1, color: 'red' },
@@ -18,8 +20,8 @@ const valuesOf = (items) => Object.fromEntries(items.map(({ name, value }) => [n
 test('a link follows the filters of others and sets its own', async () => {
 	const store = await loadStore(rows, { fields });
 	const seen = [];
-	const link = linkTo(store, 'kind', (now) => seen.push(now));
-	const other = linkTo(store, 'color', () => {});
+	const link = openLink(store, ['kind'], (now) => seen.push(now));
+	const other = openLink(store, ['color'], () => {});
 	assert.deepEqual(valuesOf(seen.at(-1).items), { Fruit: 2, Vegetable: 2 });
 	assert.equal(seen.at(-1).items[0].share, 0.5);
 	// The clean theme does not name this colour, and a chart of one's own needs it all the same.
@@ -50,7 +52,7 @@ test('a link follows the filters of others and sets its own', async () => {
 test('a link counts two fields, sums and colours', async () => {
 	const store = await loadStore(rows, { fields });
 	let now;
-	const link = linkTo(store, ['kind', 'color'], (next) => (now = next), { sum: 'price' });
+	const link = openLink(store, ['kind', 'color'], (next) => (now = next), { sum: 'price' });
 	const cell = now.items.find(({ names }) => String(names) === 'Vegetable,red');
 	assert.equal(cell.value, 4);
 	link.pick(cell);
@@ -58,7 +60,7 @@ test('a link counts two fields, sums and colours', async () => {
 	link.pick(cell);
 	assert.equal(store.passing, 5);
 
-	linkTo(store, 'kind', (next) => (now = next), { color: 'color' });
+	openLink(store, ['kind'], (next) => (now = next), { color: 'color' });
 	assert.deepEqual(
 		now.items[0].parts.filter(({ value }) => value).map(({ name, value }) => [name, value]),
 		[
@@ -73,12 +75,13 @@ test('a link counts two fields, sums and colours', async () => {
 test('pairs inside a list are counted, and filter by both values', async () => {
 	const baskets = [['milk', 'eggs'], ['milk', 'eggs', 'nuts'], ['milk'], ['nuts'], []];
 	const store = await loadStore(baskets.map((tags, id) => ({ id, tags })));
-	const type = addChartType('pairs', {
+	addChartType('pairs', {
 		fields: { field: { accepts: ['list'] } },
 		hasPairs: true,
 		draw() {}
 	});
-	const chart = new type.Chart();
+	const { pairs } = await loadTypes(['pairs']);
+	const chart = new pairs.Chart();
 	chart.setState({ store, field: 'tags' });
 	assert.deepEqual(
 		chart.counted().map(({ name }) => name),
@@ -86,7 +89,7 @@ test('pairs inside a list are counted, and filter by both values', async () => {
 	);
 
 	let now;
-	const link = linkTo(store, ['tags', 'tags'], (next) => (now = next));
+	const link = openLink(store, ['tags', 'tags'], (next) => (now = next));
 	const itemOf = (name) => now.items.find((item) => item.name === name);
 	assert.deepEqual(
 		['milk', 'milk + eggs', 'eggs + milk', 'nuts + milk'].map((name) => itemOf(name).value),
@@ -154,12 +157,12 @@ test('rows can be filtered by a test of one’s own', async () => {
 test('a type of one’s own is checked like the others', async () => {
 	const store = await loadStore(rows, { fields });
 	addChartType('waffle', { fields: { field: { accepts: ['category'] } }, draw() {} });
-	assert.deepEqual(checkConfig({ charts: [{ type: 'waffle', field: 'kind' }] }, store), []);
+	assert.deepEqual(await checkConfig({ charts: [{ type: 'waffle', field: 'kind' }] }, store), []);
 	assert.match(
-		checkConfig({ charts: [{ type: 'waffle', field: 'price' }] }, store)[0],
+		(await checkConfig({ charts: [{ type: 'waffle', field: 'price' }] }, store))[0],
 		/needs a category/
 	);
-	assert.match(checkConfig({ charts: [{ type: 'wafle' }] }, store)[0], /waffle/);
+	assert.match((await checkConfig({ charts: [{ type: 'wafle' }] }, store))[0], /waffle/);
 	assert.throws(() => addChartType('donut', { draw() {} }), /already/);
 	assert.throws(() => addChartType('list', {}), /needs a "draw" function/);
 	assert.throws(
@@ -167,4 +170,22 @@ test('a type of one’s own is checked like the others', async () => {
 		/category/
 	);
 	assert.throws(() => addChartType('list', { draw() {}, options: { store: {} } }), /"store"/);
+});
+
+test('a link can be used and stopped before its code is loaded', async () => {
+	const store = await loadStore(rows, { fields });
+	const seen = [];
+	const link = linkTo(store, 'kind', (now) => seen.push(now));
+	assert.equal(seen.length, 0);
+	await link.pick({ id: store.field('kind').names.indexOf('Fruit') });
+	assert.deepEqual(valuesOf(seen[0].items), { Fruit: 2, Vegetable: 2 });
+	assert.equal(store.passing, 2);
+	assert.equal(store.views.size, 1);
+
+	const early = linkTo(store, 'color', () => seen.push('early'));
+	await early.stop();
+	assert.ok(!seen.includes('early'));
+	await link.stop();
+	assert.equal(store.views.size, 0);
+	assert.throws(() => linkTo(store, 'colour', () => {}), /no field "colour"/);
 });

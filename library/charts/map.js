@@ -1,6 +1,8 @@
 import * as d3 from 'd3';
+import { Globe, Minus, Plus } from 'lucide';
+import { flatMap } from '../geo/flat.js';
 import { allCountries, placeOf } from '../geo/places.js';
-import { iconOf } from '../icons.js';
+import { injectStyle } from '../style.js';
 import { Chart, isStill, PRESS_REACH } from './chart.js';
 
 const LARGEST = 0.07; // the radius of the largest bubble, as a share of the map width
@@ -12,6 +14,17 @@ const CLOSEST = 8; // the maximum zoom factor
 const ZOOM_STEP = 2;
 const ZOOM_MS = 350;
 const ZOOM_ICON = 16;
+const SAMPLE = 40; // the number of names to look up when the config is checked
+const FEW_PLACES = 0.3; // if a smaller share of them is on the map, the config is probably wrong
+
+const CSS = `
+.cfc-chart .cfc-zoom { position: absolute; z-index: 1; bottom: 0; left: 0; display: flex; overflow: hidden; color: var(--cfc-ink); background: var(--cfc-panel); border: 1px solid var(--cfc-frame); border-radius: var(--cfc-small-radius); }
+.cfc-chart .cfc-zoom button { display: grid; place-items: center; min-width: 32px; height: 32px; margin: 0; padding: 0 8px; font: inherit; font-size: 12.5px; color: inherit; background: none; border: 0; cursor: pointer; }
+.cfc-chart .cfc-zoom button + button { border-left: 1px solid var(--cfc-line); }
+.cfc-chart .cfc-zoom button:hover:enabled { background: var(--cfc-raised); }
+.cfc-chart .cfc-zoom button:disabled { color: var(--cfc-muted); opacity: 0.5; cursor: default; }
+.cfc-chart .cfc-zoom button:focus-visible { outline-offset: -3px; }
+`;
 
 /**
  * A world map with a bubble for each country, or with filled countries: `show: 'fill'`. Zooming spreads
@@ -48,27 +61,25 @@ export class WorldMap extends Chart {
 
 	draw() {
 		const { chart, chartWidth, chartHeight, show, hasZoom, data } = this.getState();
-		const land = { type: 'FeatureCollection', features: allCountries() };
-		const projection = d3.geoNaturalEarth1().fitSize([chartWidth, chartHeight], land);
-		const path = d3.geoPath(projection);
+		const map = flatMap(allCountries(), [chartWidth, chartHeight]);
 		chart
 			._add('g.land-layer')
 			._add('path.land', allCountries())
-			.attr('d', path)
+			.attr('d', map.pathOf)
 			.attr('fill', 'var(--cfc-land)')
 			.attr('stroke', 'var(--cfc-panel)')
 			.attr('stroke-width', 0.6)
 			.attr('vector-effect', 'non-scaling-stroke');
-		if (show === 'fill') this.drawFill(data, path);
-		else this.drawBubbles(data, projection);
-		if (hasZoom) this.drawZoom(projection);
+		if (show === 'fill') this.drawFill(data, map);
+		else this.drawBubbles(data, map);
+		if (hasZoom) this.drawZoom(map);
 	}
 
-	drawFill(data, path) {
+	drawFill(data, map) {
 		const { chart, theme, field: name, hasEntered } = this.getState();
 		const known = data
 			.filter(({ place, count }) => place.shape && count)
-			.map((d) => ({ ...d, box: path.bounds(d.place.shape), reach: 0 }));
+			.map((d) => ({ ...d, box: map.boxOf(d.place.shape), reach: 0 }));
 		const [low, high] = d3.extent(known, (d) => d.value);
 		const strength = (this.getState().average ? d3.scaleLinear() : d3.scaleSqrt())
 			.domain([this.getState().average ? (low ?? 0) : 0, high || 1])
@@ -78,7 +89,7 @@ export class WorldMap extends Chart {
 			opacityOf: (d) => this.opacityOf(name, d.id)
 		});
 		this.asButtons(shapes, name)
-			.attr('d', (d) => path(d.place.shape))
+			.attr('d', (d) => map.pathOf(d.place.shape))
 			.attr('stroke', 'var(--cfc-panel)')
 			.attr('stroke-width', 0.6)
 			.attr('vector-effect', 'non-scaling-stroke');
@@ -87,7 +98,7 @@ export class WorldMap extends Chart {
 		);
 	}
 
-	drawBubbles(data, projection) {
+	drawBubbles(data, map) {
 		const { chart, chartWidth, field: name } = this.getState();
 		const radius = d3
 			.scaleSqrt()
@@ -99,7 +110,7 @@ export class WorldMap extends Chart {
 				(d) => -d.value
 			)
 			.map((d, i, all) => {
-				const at = projection(d.place.point);
+				const at = map.at(d.place.point);
 				const reach = Math.max(FINGER, radius(d.value));
 				return { ...d, at, box: [at, at], reach, order: i / all.length };
 			});
@@ -136,22 +147,23 @@ export class WorldMap extends Chart {
 
 	// ---- zooming ----
 
-	drawZoom(projection) {
+	drawZoom(map) {
+		injectStyle('zoom', CSS);
 		const { svg, chartWidth, chartHeight, zoomer = this.makeZoomer() } = this.getState();
-		const { projection: oldProjection, middle: oldMiddle } = this.getState();
+		const { map: oldMap, middle: oldMiddle } = this.getState();
 		const corners = [
 			[0, 0],
 			[chartWidth, chartHeight]
 		];
 		zoomer.extent(corners).translateExtent(corners);
-		this.setState({ zoomer, projection, middle: [chartWidth / 2, chartHeight / 2] });
+		this.setState({ zoomer, map, middle: [chartWidth / 2, chartHeight / 2] });
 		svg.call(zoomer).on(
 			'wheel.page',
 			(event) => hasZoomKey(event) && event.preventDefault(), // or the page would zoom at the minimum and maximum
 			{ passive: false }
 		);
 		const hasNewSize = oldMiddle && String(oldMiddle) !== String(this.getState().middle);
-		if (hasNewSize) this.keepPlace(oldProjection, oldMiddle);
+		if (hasNewSize) this.keepPlace(oldMap, oldMiddle);
 		else this.placeMap(d3.zoomTransform(svg.node()));
 	}
 
@@ -203,8 +215,14 @@ export class WorldMap extends Chart {
 
 	drawZoomButtons(k) {
 		const buttons = [
-			{ id: 'plus', name: 'Zoom in', press: () => this.zoomIn(), isOff: k >= CLOSEST },
-			{ id: 'minus', name: 'Zoom out', press: () => this.zoomBy(1 / ZOOM_STEP), isOff: k <= 1 }
+			{ id: 'plus', icon: Plus, name: 'Zoom in', press: () => this.zoomIn(), isOff: k >= CLOSEST },
+			{
+				id: 'minus',
+				icon: Minus,
+				name: 'Zoom out',
+				press: () => this.zoomBy(1 / ZOOM_STEP),
+				isOff: k <= 1
+			}
 		];
 		const box = this.getState()
 			.d3Container._add('div.cfc-zoom')
@@ -222,7 +240,7 @@ export class WorldMap extends Chart {
 			.attr('width', ZOOM_ICON)
 			.attr('height', ZOOM_ICON)
 			.attr('stroke', 'currentColor');
-		this.drawIcons(drawings, (d) => iconOf(d.id), ZOOM_ICON);
+		this.drawIcons(drawings, (d) => d.icon, ZOOM_ICON);
 		box
 			._add('button.zoom-all', k > 1 ? [k] : [])
 			.attr('type', 'button')
@@ -238,12 +256,12 @@ export class WorldMap extends Chart {
 
 	/** The center of the map is ocean, so the first zoom step goes to the country with the largest value. */
 	zoomIn() {
-		const { data, field, projection } = this.getState();
+		const { data, field, map } = this.getState();
 		const picks = this.picksOf(field);
 		const picked = data.filter(({ id }) => picks.includes(id));
 		const largest = d3.greatest(picked.length ? picked : data, (d) => d.value);
 		if (this.zoomedTo().k > 1 || !largest) return this.zoomBy(ZOOM_STEP);
-		return this.zoomTo(this.zoomAround(projection(largest.place.point), ZOOM_STEP));
+		return this.zoomTo(this.zoomAround(map.at(largest.place.point), ZOOM_STEP));
 	}
 
 	zoomBy(factor) {
@@ -267,16 +285,38 @@ export class WorldMap extends Chart {
 	}
 
 	/** Keeps the same point in the center when the size changes. */
-	keepPlace(oldProjection, oldMiddle) {
-		const { projection } = this.getState();
+	keepPlace(oldMap, oldMiddle) {
 		const zoomed = this.zoomedTo();
-		const place = zoomed.invert(oldMiddle).map((value, i) => {
-			const onGlobe = (value - oldProjection.translate()[i]) / oldProjection.scale();
-			return onGlobe * projection.scale() + projection.translate()[i];
-		});
+		const place = this.getState().map.toPixels(oldMap.fromPixels(zoomed.invert(oldMiddle)));
 		this.withoutMotion(() => this.zoomTo(this.zoomAround(place, zoomed.k)));
 	}
 }
 
 /** Whether the wheel should zoom. A pinch on a trackpad arrives as a wheel with Ctrl. */
 const hasZoomKey = (event) => event.ctrlKey || event.metaKey;
+
+export const types = {
+	map: {
+		Chart: WorldMap,
+		icon: Globe,
+		width: 8,
+		shared: ['color', 'sum', 'average'],
+		fields: { field: { accepts: ['category', 'list'] } },
+		options: {
+			show: { type: 'string', default: 'bubbles', values: ['bubbles', 'fill'] },
+			hasZoom: { type: 'boolean', default: true }
+		},
+		heading: '{field}',
+		about:
+			'Larger bubbles have more {rows}. Click one or more countries to filter by them. To zoom, use the + and − buttons, pinch, or hold Ctrl or ⌘ and scroll. Drag to move the map once you have zoomed in.',
+		check: ({ field }, path, store) => {
+			const names = store.field(field).names.slice(0, SAMPLE);
+			const found = names.filter(placeOf);
+			return found.length >= names.length * FEW_PLACES
+				? []
+				: [
+						`${path}.field is "${field}", but only ${found.length} of its ${names.length} most common values were recognized as countries. Use English names or two-letter codes.`
+					];
+		}
+	}
+};

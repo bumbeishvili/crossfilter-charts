@@ -1,5 +1,6 @@
 import * as d3 from 'd3';
-import { sankey, sankeyJustify, sankeyLinkHorizontal } from 'd3-sankey';
+import { Workflow } from 'lucide';
+import { sankey, sankeyJustify } from 'd3-sankey';
 import { MISSING } from '../data/fields.js';
 import { Chart, formatCount } from './chart.js';
 import { linesFor } from './text.js';
@@ -146,9 +147,11 @@ export class Sankey extends Chart {
 			leaveTo: (gone) => this.animate(gone).attr('stroke-width', 0)
 		});
 		this.asButtons(bands, first.name, { pick: pickBand });
-		const path = sankeyLinkHorizontal();
 		const numbersOf = ({ source, target, y0, y1, width }) => [source.x1, y0, target.x0, y1, width];
-		const draw = ([x0, y0, x1, y1]) => path({ source: { x1: x0 }, target: { x0: x1 }, y0, y1 });
+		const draw = ([x0, y0, x1, y1]) => {
+			const middle = (x0 + x1) / 2;
+			return `M${x0},${y0}C${middle},${y0},${middle},${y1},${x1},${y1}`;
+		};
 		bands
 			.attr('fill', 'none')
 			.attr('stroke', (d) => (second.name === mainColor ? d.target : d.source).color ?? theme.other)
@@ -223,3 +226,17 @@ export class Sankey extends Chart {
 		return { title: d.name, value: formatCount(d.count ?? d.value) };
 	}
 }
+
+export const types = {
+	sankey: {
+		Chart: Sankey,
+		icon: Workflow,
+		width: 6,
+		shared: ['sum'],
+		fields: { from: { accepts: ['category'] }, to: { accepts: ['category'] } },
+		options: { limit: { type: 'number', default: 9 } },
+		heading: '{from} and {to}',
+		about:
+			'Wider bands have more {rows} with both values. Click a band to filter by both values, or click a name to filter by one.'
+	}
+};

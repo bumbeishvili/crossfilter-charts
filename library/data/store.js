@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { DATE_PARTS, MISSING, datePart, finishField, firstValues, treeLevel } from './fields.js';
+import { MISSING, finishField, firstValues, treeLevel } from './fields.js';
 import { orderBy } from './order.js';
 
 const MOST_FILTERS = 31; // each filter uses one bit of a 32-bit integer
@@ -44,12 +44,13 @@ export class Store {
 	}
 
 	derive(base, name, part) {
-		if (base?.isDate && part in DATE_PARTS)
+		const datePart = base?.partOf?.(part);
+		if (datePart)
 			return unsaved(
 				finishField(
 					name,
-					{ type: 'category', label: `${base.label}: ${part}` },
-					datePart(base, part)
+					{ type: datePart.isDate ? 'date' : 'category', label: `${base.label}: ${part}` },
+					datePart
 				)
 			);
 		if (base?.nodes && base.nodes.some(({ level }) => level === +part))

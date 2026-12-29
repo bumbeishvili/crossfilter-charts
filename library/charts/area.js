@@ -1,6 +1,8 @@
 import * as d3 from 'd3';
+import { ChartArea, ChartLine, Waves } from 'lucide';
 import { formatShare } from './chart.js';
 import { RangeChart } from './range-chart.js';
+import { RANGE } from '../types.js';
 
 const LABEL_SIZE = 12;
 
@@ -100,17 +102,15 @@ export class Stream extends LayerChart {
 
 	/** Centers the layers of each bin around one line. */
 	read() {
-		const items = super.read();
-		const keys = items[0].parts.map((part, i) => i);
-		const stack = d3
-			.stack()
-			.keys(keys)
-			.value((d, key) => d.parts[key].to - d.parts[key].from)
-			.offset(d3.stackOffsetSilhouette)(items);
-		return items.map((d, bin) => ({
-			...d,
-			parts: d.parts.map((part, i) => ({ ...part, from: stack[i][bin][0], to: stack[i][bin][1] }))
-		}));
+		return super.read().map((d) => {
+			const half = d.parts.at(-1).to / 2;
+			const parts = d.parts.map(({ from, to, ...part }) => ({
+				...part,
+				from: from - half,
+				to: to - half
+			}));
+			return { ...d, parts };
+		});
 	}
 
 	extent() {
@@ -237,3 +237,43 @@ function spread(labels, gap, lowest) {
 		[]
 	);
 }
+
+/** "Kind over time" for a date, and "Kind by sugar" for anything else. */
+const alongHeading = (config, field) => (field.isDate ? '{color} over time' : '{color} by {field}');
+
+export const types = {
+	area: {
+		Chart: Area,
+		icon: ChartArea,
+		width: 8,
+		shared: ['color', 'sum', 'average'],
+		fields: { field: { accepts: RANGE } },
+		options: { share: { type: 'boolean', default: false } },
+		heading: '{field}',
+		about:
+			'The number of {rows} at each point of {field}. Drag to select a range, then drag the selection to move it or click it to clear it.'
+	},
+	stream: {
+		Chart: Stream,
+		icon: Waves,
+		width: 8,
+		shared: ['color', 'sum'],
+		needsColor: true,
+		fields: { field: { accepts: RANGE } },
+		options: {},
+		heading: alongHeading,
+		about:
+			'Each layer is a value of {color}, and thicker layers have more {rows}. Drag to select a range.'
+	},
+	lines: {
+		Chart: Lines,
+		icon: ChartLine,
+		width: 6,
+		shared: ['color', 'sum'],
+		needsColor: true,
+		fields: { field: { accepts: RANGE } },
+		options: { share: { type: 'boolean', default: false } },
+		heading: alongHeading,
+		about: 'Each line is a value of {color}. Drag to select a range.'
+	}
+};

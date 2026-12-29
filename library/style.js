@@ -1,6 +1,7 @@
-const STYLE_ID = 'cfc-style';
-
-/** The CSS of the charts and the board. It is part of the script, so there is no separate file to load. */
+/**
+ * The CSS that every page needs. It is part of the script, so there is no separate file to load. Charts with
+ * more elements, such as the table, add their own CSS.
+ */
 const CSS = `
 [data-cfc-theme] { font-family: var(--cfc-font); color: var(--cfc-ink); }
 .cfc-chart { position: relative; width: 100%; height: 100%; font-family: var(--cfc-font); }
@@ -21,14 +22,6 @@ const CSS = `
 .cfc-tip-title, .cfc-tip-name { min-width: 0; overflow-wrap: anywhere; }
 .cfc-tip-note { color: var(--cfc-muted); }
 .cfc-dot { flex: none; align-self: center; width: 9px; height: 9px; border-radius: 50%; }
-.cfc-search { box-sizing: border-box; position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 34px; padding: 0 12px; font: inherit; font-size: 13px; color: var(--cfc-ink); background: var(--cfc-raised); border: 1px solid transparent; border-radius: var(--cfc-small-radius); }
-.cfc-search::placeholder { color: var(--cfc-muted); opacity: 1; }
-.cfc-chart .cfc-zoom { position: absolute; z-index: 1; bottom: 0; left: 0; display: flex; overflow: hidden; color: var(--cfc-ink); background: var(--cfc-panel); border: 1px solid var(--cfc-frame); border-radius: var(--cfc-small-radius); }
-.cfc-chart .cfc-zoom button { display: grid; place-items: center; min-width: 32px; height: 32px; margin: 0; padding: 0 8px; font: inherit; font-size: 12.5px; color: inherit; background: none; border: 0; cursor: pointer; }
-.cfc-chart .cfc-zoom button + button { border-left: 1px solid var(--cfc-line); }
-.cfc-chart .cfc-zoom button:hover:enabled { background: var(--cfc-raised); }
-.cfc-chart .cfc-zoom button:disabled { color: var(--cfc-muted); opacity: 0.5; cursor: default; }
-.cfc-chart .cfc-zoom button:focus-visible { outline-offset: -3px; }
 
 .cfc-board { container-type: inline-size; box-sizing: border-box; min-height: 100%; background: var(--cfc-page); color: var(--cfc-ink); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 .cfc-board *, .cfc-board *::before { box-sizing: border-box; }
@@ -92,28 +85,6 @@ const CSS = `
 .cfc-board .cfc-toggle { padding: 3px 11px; font-size: 12.5px; background: var(--cfc-raised); border-radius: var(--cfc-pill); }
 .cfc-board .cfc-toggle[aria-pressed='true'] { color: var(--cfc-on-accent); background: var(--cfc-accent); }
 
-.cfc-table { position: relative; margin: 0 -18px -18px; overflow: auto; border-top: 1px solid var(--cfc-line); border-radius: 0 0 var(--cfc-radius) var(--cfc-radius); font-size: 13.5px; }
-.cfc-view { position: sticky; top: 0; overflow: hidden; }
-.cfc-rows { will-change: transform; }
-.cfc-table-head, .cfc-row { display: grid; align-items: center; }
-.cfc-table-head { position: relative; z-index: 2; height: 38px; background: var(--cfc-panel); border-bottom: 1px solid var(--cfc-line); }
-.cfc-row { height: 36px; border-bottom: 1px solid var(--cfc-line); }
-.cfc-row:hover { background: var(--cfc-raised); }
-.cfc-gone { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.cfc-gone .cfc-row { position: absolute; left: 0; right: 0; }
-.cfc-cell { min-width: 0; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cfc-cell:first-child { padding-left: 18px; }
-.cfc-cell.is-number { text-align: right; }
-.cfc-board .cfc-sort { display: inline-flex; gap: 5px; align-items: center; max-width: 100%; font-weight: 650; }
-.cfc-sort span { overflow: hidden; text-overflow: ellipsis; }
-.cfc-sort:hover { color: var(--cfc-accent); }
-.cfc-board .cfc-pick { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
-.cfc-board .cfc-pick:hover, .cfc-cell a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.cfc-pick i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 3px; }
-.cfc-cell a { color: inherit; text-decoration: none; }
-.cfc-more { color: var(--cfc-muted); }
-.cfc-nothing { padding: 18px; color: var(--cfc-muted); }
-
 .cfc-state { max-width: 60ch; padding: 48px 24px; font-size: 15px; }
 .cfc-progress { overflow: hidden; width: min(320px, 100%); height: 6px; margin-top: 12px; background: var(--cfc-raised); border-radius: var(--cfc-pill); }
 .cfc-progress i { display: block; height: 100%; background: var(--cfc-accent); }
@@ -133,16 +104,16 @@ const CSS = `
 	.cfc-chips:empty { display: none; }
 	.cfc-grid { gap: 14px; padding: 14px 14px 22px; }
 	.cfc-card { grid-column: 1 / -1; padding: 15px; }
-	.cfc-table { margin: 0 -15px -15px; }
 	.cfc-count b { font-size: 24px; }
 }
 `;
 
-/** Adds the CSS to the page once. */
-export function injectStyle() {
-	if (document.getElementById(STYLE_ID)) return;
+/** Adds CSS to the page, unless CSS with this name is already there. */
+export function injectStyle(name = 'base', css = CSS) {
+	const id = `cfc-style-${name}`;
+	if (document.getElementById(id)) return;
 	const style = document.createElement('style');
-	style.id = STYLE_ID;
-	style.textContent = CSS;
+	style.id = id;
+	style.textContent = css;
 	document.head.append(style);
 }

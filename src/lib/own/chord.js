@@ -9,7 +9,6 @@ const TURN = -1.1; // moves the short arcs to the left side, where their names h
 
 addChartType('chord', {
 	icon: 'swap',
-	use: 'A D3 chord diagram that shows which values of a list appear together.',
 	about:
 		'Wider bands have more {rows} with both values. Click a band to filter by both values, or click an arc to filter by one.',
 	fields: { field: { accepts: ['list'] } },

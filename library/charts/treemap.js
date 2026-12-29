@@ -1,4 +1,5 @@
 import * as d3 from 'd3';
+import { LayoutGrid } from 'lucide';
 import { formatCount } from './chart.js';
 import { fitText, wrapText } from './text.js';
 import { ROOT, TreeChart } from './tree-chart.js';
@@ -229,3 +230,17 @@ export class Treemap extends TreeChart {
 		];
 	}
 }
+
+export const types = {
+	treemap: {
+		Chart: Treemap,
+		icon: LayoutGrid,
+		width: 12,
+		shared: ['color', 'sum'],
+		fields: { field: { accepts: ['tree', 'category'] } },
+		options: { levels: { type: 'number', default: 3 }, limit: { type: 'number', default: 12 } },
+		heading: '{field}',
+		about:
+			'Larger boxes have more {rows}. Click one or more boxes, or their titles, to filter by them.'
+	}
+};

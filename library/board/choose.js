@@ -1,11 +1,11 @@
-import { placeOf } from '../geo/places.js';
+import { countryNameOf } from '../geo/names.js';
 
 const FEW = 8;
 const MOST_CHARTS = 9;
 const TABLE_COLUMNS = 8;
 
 const isPlace = ({ names, size }) =>
-	size > 3 && names.slice(0, 20).filter(placeOf).length > Math.min(20, size) * 0.6;
+	size > 3 && names.slice(0, 20).filter(countryNameOf).length > Math.min(20, size) * 0.6;
 
 function chartFor(field) {
 	const { name, type, size } = field;
@@ -18,8 +18,8 @@ function chartFor(field) {
 	return { type: 'bars', field: name };
 }
 
-/** Chooses the charts if the config has none: one for each field that a chart can show, and a table. */
-export function chooseCharts(store) {
+/** One chart for each field that a chart can show, and a table. */
+function chooseCharts(store) {
 	const fields = [...store.fields.values()];
 	const charts = fields.map(chartFor).filter(Boolean).slice(0, MOST_CHARTS);
 	const inOrder = ['area', 'donut', 'map', 'treemap', 'histogram', 'bars'].flatMap((type) =>
@@ -31,7 +31,13 @@ export function chooseCharts(store) {
 	];
 }
 
-/** Chooses the color field if the config has none: the first category with few values. */
-export const chooseColor = (store) =>
+/** The first category with few values. */
+const chooseColor = (store) =>
 	[...store.fields.values()].find(({ type, size }) => type === 'category' && size > 1 && size <= 6)
 		?.name ?? null;
+
+/** Chooses the charts for a config that has none, and the color field unless the config sets it. */
+export const choose = ({ color }, store) => ({
+	charts: chooseCharts(store),
+	color: color === undefined ? chooseColor(store) : color
+});

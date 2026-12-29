@@ -137,3 +137,4 @@ package-lock.json
 
 # Made by npm run build
 /static/crossfilter-charts.js
+/static/crossfilter-charts/

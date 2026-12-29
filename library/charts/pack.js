@@ -1,7 +1,8 @@
 import * as d3 from 'd3';
+import { Boxes } from 'lucide';
+import { readableOn } from '../themes.js';
 import { Chart } from './chart.js';
 import { fitText, wrapText } from './text.js';
-import { readableOn } from './sunburst.js';
 
 const GAP = 3;
 const RING = 0.16; // the thickness of the ring, as a share of the radius
@@ -171,3 +172,16 @@ function spread(items, width, height, before) {
 	const share = 1 - Math.max(0, most);
 	return nodes.map((d) => ({ ...d, r: Math.max(1.5, d.r * share) }));
 }
+
+export const types = {
+	pack: {
+		Chart: Pack,
+		icon: Boxes,
+		width: 6,
+		shared: ['color', 'sum'],
+		fields: { field: { accepts: ['category', 'list'] } },
+		options: { limit: { type: 'number', default: 40 } },
+		heading: '{field}',
+		about: 'Larger bubbles have more {rows}. Click one or more bubbles to filter by them.'
+	}
+};
