@@ -146,7 +146,9 @@ export class CustomChart extends TreeChart {
 		const total = d3.sum(outer, ({ value }) => value);
 		const items = data.map((item) => ({
 			...item,
-			color: tops?.get(item.top) ?? colors[item.codes?.[0] ?? item.id] ?? theme.accent,
+			color: tops
+				? (tops.get(item.top) ?? theme.other)
+				: (colors[item.codes?.[0] ?? item.id] ?? theme.accent),
 			share: total ? item.value / total : 0,
 			isOn: this.keeps(item),
 			parts: item.parts.map((part) => ({ ...part, value: part.to - part.from }))

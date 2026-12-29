@@ -22,7 +22,7 @@ crossfilterCharts('#app', {
 ## Features
 
 - 19 chart types: number, donut, bars, histogram, area, stream, lines, ridgeline, box plot, heatmap, radial, treemap, sunburst, bubbles, world map, flow, mosaic, scatter and table.
-- Custom charts with `addChartType`. The demo has four: a waffle, a globe, a chord diagram and a Chart.js radar.
+- Custom charts with `addChartType`. The demo has five: a waffle, a globe, a chord diagram, a Voronoi treemap and a Chart.js radar.
 - `board.link` connects a chart that already exists elsewhere on the page.
 - Field types are detected from the data: number, date, category, list and text. You can also define trees.
 - Five themes, which you can customize with an object.

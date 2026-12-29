@@ -1,6 +1,7 @@
 import chordCode from './own/chord.js?raw';
 import globeCode from './own/globe.js?raw';
 import radarCode from './own/radar.js?raw';
+import voronoiCode from './own/voronoi.js?raw';
 import waffleCode from './own/waffle.js?raw';
 
 /**
@@ -58,11 +59,12 @@ export const gallery = [
 	}
 ];
 
-/** Custom chart types: one without a library, two with D3 and one with Chart.js. */
+/** Custom chart types: one without a library, three with D3 and one with Chart.js. */
 export const own = [
 	{ code: waffleCode, chart: { type: 'waffle', field: 'grade' } },
 	{ code: globeCode, chart: { type: 'globe', field: 'countries' } },
 	{ code: chordCode, chart: { type: 'chord', field: 'allergens' } },
+	{ code: voronoiCode, chart: { type: 'voronoi', field: 'kind' } },
 	{ code: radarCode, chart: { type: 'radar', field: 'added.weekday' } }
 ];
 
@@ -72,6 +74,7 @@ export const addOwnTypes = () =>
 		import('./own/waffle.js'),
 		import('./own/globe.js'),
 		import('./own/chord.js'),
+		import('./own/voronoi.js'),
 		import('./own/radar.js')
 	]);
 
