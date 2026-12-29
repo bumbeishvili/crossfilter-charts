@@ -34,11 +34,11 @@ Read ${data.site}/llms.txt first.`;
 		8: 'lg:col-span-8',
 		12: 'lg:col-span-12'
 	};
-	/** The places with charts of the foods: the bar at the top, the gallery and the custom charts. */
+	/** The number of places with charts of the foods: the bar at the top, the gallery and the custom charts. */
 	const PLACE_COUNT = 1 + gallery.length + own.length;
-	/** How long the last charts of all foods need to draw themselves, before they replace those of the sample. */
+	/** The time that the last charts of all foods need to draw, before they replace the charts of the sample. */
 	const DRAWING_MS = 1500;
-	/** The fields that the charts sort, for a median or for the table. Sorting is a slow step of its own. */
+	/** The fields that the charts sort, for a median or for the table. Sorting is slow, so it is a separate step. */
 	const SORTED = ['kcal', 'sugar', 'added'];
 
 	const formatCount = (count) => count.toLocaleString('en');
@@ -46,12 +46,12 @@ Read ${data.site}/llms.txt first.`;
 
 	/** The stores of the foods: first the sample, then for a moment both, then all foods. */
 	let stores = $state.raw([]);
-	/** The number of places that have charts, and of those that also have charts of all foods behind them. */
+	/** The number of places with charts, and the number of those that also have charts of all foods behind them. */
 	let filled = $state(0);
 	let doubled = $state(0);
 	let earthquakes = $state.raw([]);
 	let problem = $state('');
-	/** The boards with the bar at the top: of the sample, then of all foods. Each knows the filters of its charts. */
+	/** The boards with the bar at the top: of the sample, then of all foods. Each one has the filters of its charts. */
 	const bars = [];
 
 	const isSample = $derived(stores[0] && stores[0].count < FOOD_COUNT);
@@ -72,11 +72,11 @@ Read ${data.site}/llms.txt first.`;
 		}
 	}
 
-	/** Creates the charts of the sample, one per frame, so that the visitor can scroll meanwhile. */
+	/** Creates the charts of the sample, one per frame, so that the visitor can scroll at the same time. */
 	async function showSample() {
 		const [sample] = await Promise.all([
 			loadStore(asset(FOODS_SAMPLE), { fields: foodFields }),
-			// Each section has a board of its own, which would load its chart after the page is drawn.
+			// Each section has a separate board. Without this, it would load its chart after the page is drawn.
 			import('crossfilter-charts/charts')
 		]);
 		stores = [sample];
@@ -86,8 +86,8 @@ Read ${data.site}/llms.txt first.`;
 	}
 
 	/**
-	 * Replaces the sample with all foods, and keeps the filters. Each step can take a tenth of a second, so it waits
-	 * until the visitor isn't doing anything. The new charts are created behind those of the sample.
+	 * Replaces the sample with all foods, and keeps the filters. Each step can take a tenth of a second. It waits
+	 * until the visitor doesn't scroll, type or move the pointer. The new charts are behind the charts of the sample.
 	 */
 	async function showAllFoods() {
 		const [sample] = stores;
@@ -141,12 +141,12 @@ Read ${data.site}/llms.txt first.`;
 </script>
 
 <svelte:head>
-	<title>crossfilter-charts: linked charts for JavaScript dashboards</title>
+	<title>crossfilter-charts: JavaScript charts that filter each other</title>
 	<meta
 		name="description"
-		content="A JavaScript library with {TYPE_COUNT} linked chart types. Click or drag on one chart to filter all the others, with datasets of a million rows or more."
+		content="A JavaScript library with {TYPE_COUNT} linked chart types. Click or drag on a chart to filter all the others. It works with more than a million rows in the browser."
 	/>
-	<!-- The sample loads together with the code, so that the charts show right away. -->
+	<!-- The sample loads together with the code, so that the charts appear sooner. -->
 	<link rel="preload" as="fetch" crossorigin="anonymous" href={asset(FOODS_SAMPLE)} />
 </svelte:head>
 
@@ -156,13 +156,15 @@ Read ${data.site}/llms.txt first.`;
 	<div class="min-w-0">
 		<h1 class="text-2xl font-bold tracking-tight text-ink">Charts that filter each other</h1>
 		<p class="mt-1">
-			{TYPE_COUNT} chart types for JavaScript. Click or drag on a chart to filter the others.
+			A JavaScript library with {TYPE_COUNT} chart types. Click or drag on a chart to filter all the others.
 		</p>
 		<p>
 			{#if isSample}
-				A sample of {formatCount(stores[0].count)} foods. All {formatCount(FOOD_COUNT)} are loading.
+				This page shows a sample of {formatCount(stores[0].count)} foods. All {formatCount(
+					FOOD_COUNT
+				)} are loading.
 			{:else}
-				The data is {formatCount(FOOD_COUNT)} foods from Open Food Facts.
+				This page shows {formatCount(FOOD_COUNT)} foods from Open Food Facts.
 			{/if}
 		</p>
 	</div>
@@ -206,8 +208,9 @@ Read ${data.site}/llms.txt first.`;
 		<div class="flex min-w-0 flex-col gap-3">
 			{@render heading(data.texts.dotmap.title, data.texts.dotmap.use)}
 			<p class="max-w-[90ch] text-sm text-muted">
-				The foods have no coordinates, so this chart has its own dataset and filters:
-				{formatCount(EARTHQUAKE_COUNT)} earthquakes of magnitude 5 or more, from 1973 to 2025.
+				The foods have no coordinates, so this map shows {formatCount(EARTHQUAKE_COUNT)} earthquakes.
+				They are from 1973 to 2025, with a magnitude of 5 or more. Filters on this map do not change the
+				other charts.
 			</p>
 			<Code code={asCode(dotMap.chart)} />
 		</div>
@@ -216,9 +219,9 @@ Read ${data.site}/llms.txt first.`;
 	<div class="lg:col-span-12">
 		<h2 id="own" class="scroll-mt-20 text-3xl font-bold tracking-tight">Custom charts</h2>
 		<p class="mt-2 max-w-[70ch] text-muted">
-			With <code>addChartType</code> you can draw a chart yourself or use one from another library,
-			and it filters together with the built-in charts. The {own.length} examples below are not part of
-			the library. Their full code is next to them.
+			With <code>addChartType</code>, you can draw your own chart or use a chart from another
+			library. It filters the other charts, and they filter it. The library does not include these {own.length}
+			examples, but you can copy their code here.
 		</p>
 	</div>
 	{#each own as { title, use, chart, code }, i (chart.type)}

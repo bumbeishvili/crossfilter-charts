@@ -7,9 +7,9 @@ const MOST_FILTERS = 31; // each filter uses one bit of a 32-bit integer
 /**
  * The rows, their filters, and the counts that the charts draw.
  *
- * Each field can have one filter. Each row stores one bit for every filter that it fails. A view counts the rows
- * that pass all filters except those on its own fields, as in Crossfilter. When a filter changes, only the
- * rows whose bit changed are added to or taken from the views.
+ * Each field can have one filter. Each row stores one bit for every filter that it fails. A view counts the
+ * rows that pass all filters except those on its own fields, as in Crossfilter. When a filter changes, the
+ * views add or remove the rows whose bit changed.
  */
 export class Store {
 	constructor({ count, fields }) {
@@ -59,7 +59,7 @@ export class Store {
 		return undefined;
 	}
 
-	/** A category with its first values, and the rest grouped into "Other", for the colors of a chart. */
+	/** A category with its first values, for the colors of a chart. The rest are grouped into "Other". */
 	firstValues(name, limit) {
 		const key = `${name} ${limit}`;
 		if (!this.shortened.has(key)) this.shortened.set(key, firstValues(this.field(name), limit));
@@ -90,7 +90,7 @@ export class Store {
 			Object.assign(view, { sums: new Float64Array(size), known: new Int32Array(size) });
 		this.views.add(view);
 		view.release = () => this.views.delete(view);
-		// A chart that is out of view pauses its view, so it isn't updated until the chart is visible again.
+		// A chart that is out of view pauses its view. It is updated when the chart is visible again.
 		view.pause = () => (view.isPaused = true);
 		view.resume = () => {
 			view.isPaused = false;
@@ -140,7 +140,7 @@ export class Store {
 	/** Adds rows to the counts of a view (sign 1), or takes them away (sign -1). */
 	addRows(view, rows, sign) {
 		const { first, second, splitField, sumField } = view;
-		// A view without a field reads zeros, so that one short loop can count for all views.
+		// Without a field, a view reads zeros. One short loop can then count for all views.
 		this.zeros ??= new Uint8Array(this.count);
 		const codes = [first, second, splitField].map((field) => field?.codes ?? this.zeros);
 		if (sumField || second?.offsets || splitField?.offsets) addAny(view, rows, sign, codes);
@@ -149,18 +149,18 @@ export class Store {
 	}
 
 	/**
-	 * Sets the filter of a field. The selection is null for none, { range: [from, after] } for bins that
-	 * are next to each other, or { picks: [code, …] }. In a tree, picks are node ids. A row with a list
-	 * passes if it has any of the picks, or with `hasAll: true` only if it has all of them.
+	 * Sets the filter of a field. The selection is null for none, { range: [from, after] } for bins next to each
+	 * other, or { picks: [code, …] }. In a tree, picks are node ids. A row with a list passes if it has any of
+	 * the picks. With `hasAll: true`, it needs all of them.
 	 */
 	filter(name, selection) {
 		return this.batch([[name, selection]]);
 	}
 
 	/**
-	 * Filters rows with a custom function, in addition to the field filters. The test gets a function that
-	 * reads a field of the row: `(get) => get('name')?.includes('bio')`. Null removes the filter. If
-	 * the test reads a text field of a packed file, the filter waits until that file has loaded.
+	 * Filters rows with a custom function, in addition to the field filters. The test gets a function that reads
+	 * a field of the row: `(get) => get('name')?.includes('bio')`. Null removes the filter. If the test reads a
+	 * text from a separate file, the filter waits for that file.
 	 */
 	async filterRows(name, test) {
 		if (!test) return this.tests.has(name) ? this.filter(name, null) : this;
@@ -190,7 +190,7 @@ export class Store {
 		return this.runTest(test);
 	}
 
-	/** Loads the separate text files of a packed file, for features that need all fields. */
+	/** Loads the text fields that a packed file has in separate files. */
 	loadAll() {
 		return Promise.all([...this.fields.values()].map((field) => field.load?.()));
 	}
@@ -316,7 +316,7 @@ export class Store {
 		return d3.quantileSorted(found.subarray(0, known), 0.5);
 	}
 
-	/** The smallest value (side -1) or the largest one (side 1) of the rows that pass every filter. */
+	/** The smallest value (side -1) or the largest one (side 1) among the filtered rows. */
 	outermost(values, side) {
 		const { failed, count } = this;
 		let best = null;
@@ -350,8 +350,8 @@ export class Store {
 	}
 
 	/**
-	 * An even sample of up to `limit` rows that pass all filters except those on some fields.
-	 * `isKnown` can exclude rows.
+	 * An even sample of up to `limit` rows. It ignores the filters on the fields in `names`. `isKnown` can
+	 * exclude rows.
 	 */
 	sample(limit, names, isKnown = () => true) {
 		const others = ~this.ownBits({ names });
@@ -394,8 +394,8 @@ const greatestDivisor = (a, b) => (b ? greatestDivisor(b, a % b) : a);
 const isWhole = (selection) => !selection || selection.picks?.length === 0;
 
 /**
- * The bits that each code gives to its row, and `all`, the bits that a row needs to pass. This is
- * one shared bit for all selected codes, or with `hasAll` one bit for each pick.
+ * The bits that each code gives to its row, and `all`, the bits that a row needs to pass. All selected codes
+ * share one bit. With `hasAll`, each pick has a bit.
  */
 function passTable(field, selection) {
 	const passes = new Int32Array(field.size + 1);
@@ -415,8 +415,8 @@ function passTable(field, selection) {
 }
 
 /**
- * Splits the rows whose bit changes: a row is added if this bit was the only one that excluded it, and removed if it
- * was included and the bit now excludes it. `others` are the bits that count.
+ * Splits the rows whose bit changes. A row is removed if no bit excluded it before. It is added if this bit was
+ * the only one that excluded it. `others` are the bits that the view uses.
  */
 function movesOf(changed, failed, others, bit) {
 	const added = new Uint32Array(changed.length);

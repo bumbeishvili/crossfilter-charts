@@ -18,7 +18,7 @@ function largest(store, field, rowsName, { sum, average }) {
 	const amount = amounts[code];
 	if (!amount) return null;
 	const all = sum ? store.measure(sum, 'sum') : store.passing;
-	// Averages have no total, and neither have sums with negative numbers.
+	// A share needs a total. Averages have none, and sums with negative numbers have none.
 	const share = average || d3.min(amounts) < 0 ? 0 : amount / all;
 	const text = measured ? measured.format(amount) : `${formatCount(amount)} ${rowsName}`;
 	return {
@@ -29,8 +29,8 @@ function largest(store, field, rowsName, { sum, average }) {
 }
 
 /**
- * The line under a card title that summarizes a field, for the rows that pass every filter:
- * { before, value, after }, where `value` is shown in bold. `measure` has the `sum` or `average` of the chart.
+ * The summary line of a field, for the rows that pass every filter. Returns { before, value, after }, and the
+ * page shows `value` in bold. `measure` has the `sum` or `average` of the chart.
  */
 export function factOf(store, field, rowsName, measure = {}) {
 	if (!field || !store.passing) return null;

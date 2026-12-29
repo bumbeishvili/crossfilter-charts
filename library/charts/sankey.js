@@ -12,7 +12,7 @@ const NODE_GAP = 9;
 const BAND_ROOM = 12; // pixels, the minimum height of the area that reacts to a finger
 const LABEL_SHARE = 0.27; // the maximum share of the width for the names on one side
 
-/** Shows how two categories relate. Wider bands have more rows. */
+/** Shows how two categories relate. A wider band has more rows. */
 export class Sankey extends Chart {
 	constructor(ownAttrs) {
 		super({
@@ -131,7 +131,7 @@ export class Sankey extends Chart {
 						[first.name, this.codeOf(first, d.a)],
 						[second.name, this.codeOf(second, d.b)]
 					]);
-		// A larger invisible target for each thin band. It is below all bands, so that it doesn't cover another one.
+		// A larger invisible target for each thin band. It is below all bands, so it doesn't cover another one.
 		const rooms = chart
 			._add('g.room-layer')
 			._add('path.band-room', bandData)
@@ -237,6 +237,6 @@ export const types = {
 		options: { limit: { type: 'number', default: 9 } },
 		heading: '{from} and {to}',
 		about:
-			'Wider bands have more {rows} with both values. Click a band to filter by both values, or click a name to filter by one.'
+			'Each band joins two values. A wider band means {more}. Click a band to filter by both values, or a name to filter by one.'
 	}
 };

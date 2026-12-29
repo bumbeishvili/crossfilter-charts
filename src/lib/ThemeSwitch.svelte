@@ -5,7 +5,7 @@
 	import { asCode } from './gallery.js';
 	import { look, restoreTheme, setTheme } from './look.svelte.js';
 
-	// The theme switcher, with a small form for customizing a theme.
+	// Buttons for the themes, and a small form to change one.
 	const FONTS = [
 		['Archivo', "'Archivo Variable', sans-serif"],
 		['Sora', "'Sora Variable', sans-serif"],

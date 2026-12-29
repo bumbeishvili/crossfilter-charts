@@ -40,7 +40,7 @@ const newStore = () =>
 		title: 'text'
 	});
 
-/** Which rows pass a selection, worked out from the rows themselves. */
+/** The rows that pass a selection, calculated from the rows. */
 const keeps = (store, name, selection) => {
 	const field = store.field(name);
 	return (i) => {
@@ -60,7 +60,7 @@ const keeps = (store, name, selection) => {
 	};
 };
 
-/** The counts of a view, worked out row by row. */
+/** The counts of a view, calculated row by row. */
 function countSlowly(store, filters, names, split, sum) {
 	const [first, second] = names.map((name) => store.field(name));
 	const splitField = split && store.field(split);
@@ -90,7 +90,7 @@ function countSlowly(store, filters, names, split, sum) {
 	return { counts, sums };
 }
 
-test('types are worked out from the data', async () => {
+test('field types are detected from the data', async () => {
 	const store = await storeOfColumns(columns);
 	const types = Object.fromEntries([...store.fields].map(([name, { type }]) => [name, type]));
 	assert.deepEqual(types, {
@@ -106,7 +106,7 @@ test('types are worked out from the data', async () => {
 	});
 });
 
-test('counts stay right through 300 random changes of filters', async () => {
+test('counts are correct after each of 300 random filter changes', async () => {
 	const store = await newStore();
 	const shapes = [
 		{ fields: ['grade'] },
@@ -164,7 +164,7 @@ test('counts stay right through 300 random changes of filters', async () => {
 	assert.deepEqual(store.filtered(), []);
 });
 
-test('agrees with Crossfilter', async () => {
+test('the counts are the same as in Crossfilter', async () => {
 	const store = await newStore();
 	const grade = store.view({ fields: ['grade'] });
 	const price = store.view({ fields: ['price'] });
@@ -201,7 +201,7 @@ test('agrees with Crossfilter', async () => {
 	assert.equal(store.passing, facts.groupAll().value());
 });
 
-test('sorts by every kind of field, missing values last', async () => {
+test('rows can be sorted by every kind of field, with missing values last', async () => {
 	const store = await newStore();
 	const plain = (value) =>
 		value === null || value.length === 0
@@ -227,7 +227,7 @@ test('sorts by every kind of field, missing values last', async () => {
 	assert.equal(grades.at(-1), null);
 });
 
-test('measures agree with d3', async () => {
+test('the median, minimum, maximum, average and sum are the same as in D3', async () => {
 	const store = await newStore();
 	store.filter('grade', { picks: [0, 1] });
 	const prices = Array.from(store.rows(), (i) => store.field('price').get(i)).filter(
@@ -243,7 +243,7 @@ test('measures agree with d3', async () => {
 	assert.equal(store.measure('price', 'average'), null);
 });
 
-test('a packed store opens as the same store', async () => {
+test('a packed store has the same data after it is opened', async () => {
 	const store = await newStore();
 	const [main, titles] = await packStore(store, { name: 'x', later: ['title'] });
 	assert.equal(titles.name, 'x-title.cfc');
@@ -262,7 +262,7 @@ test('a packed store opens as the same store', async () => {
 	assert.equal(later[0].make({}).get(17), rows[17].title);
 });
 
-test('wrong fields are named, with the one that was probably meant', async () => {
+test('an unknown field gives an error that suggests the closest name', async () => {
 	await assert.rejects(
 		storeOfColumns(columns, { prise: 'number' }),
 		/needs the column "prise".*Did you mean "price"/s
@@ -271,7 +271,7 @@ test('wrong fields are named, with the one that was probably meant', async () =>
 	await assert.rejects(storeOfColumns({}), /no rows/);
 });
 
-test('bins of whole numbers are named by the number, others by their range', async () => {
+test('the name of a bin is its number if it is one whole number, or else its range', async () => {
 	const count = 40;
 	const store = await storeOfColumns({
 		pieces: Array.from({ length: count }, (_, i) => i % 5),
@@ -284,7 +284,7 @@ test('bins of whole numbers are named by the number, others by their range', asy
 	assert.ok(store.field('weight').names.every((name) => !/^(.+)–\1$/.test(name)));
 });
 
-test('a time without a zone stays as it is written', async () => {
+test('a time without a time zone is shown as written', async () => {
 	const store = await storeOfColumns({
 		at: ['2024-05-31T18:20', '2024-05-31 07:00', '2024-06-01T00:30Z']
 	});
@@ -312,7 +312,7 @@ const calculated = {
 };
 const valuesOf = (store, name) => d3.range(store.count).map((i) => store.field(name).get(i));
 
-test('calculated fields read numbers and dates, and stay empty where a cell is empty', async () => {
+test('calculated fields read numbers and dates, and have no value if a cell is empty', async () => {
 	const plain = await storeOfColumns(orders, calculated);
 	const [file] = await packStore(await storeOfColumns(orders));
 	const packed = await loadStore(file.bytes, { fields: calculated });
@@ -346,7 +346,7 @@ test('a calculated field can replace a column, or be a level of a tree', async (
 	]);
 });
 
-test('mistakes in a calculated field are explained', async () => {
+test('an error explains a mistake in a calculated field', async () => {
 	await assert.rejects(
 		storeOfColumns(orders, { revenue: { from: (row) => row.prise * row.quantity } }),
 		/fields\.revenue\.from reads "prise", which is not in the data\. Did you mean "price"\?/
@@ -357,7 +357,7 @@ test('mistakes in a calculated field are explained', async () => {
 	);
 });
 
-test('the line under a title follows the sum or average of the chart', async () => {
+test('the line under a title uses the sum or average of the chart', async () => {
 	const store = await storeOfColumns(
 		{ kind: ['a', 'a', 'a', 'b', 'b', 'c'], price: [1, 1, 1, 10, 20, 17] },
 		{ price: { prefix: '$' } }

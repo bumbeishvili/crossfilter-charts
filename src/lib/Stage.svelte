@@ -1,8 +1,8 @@
 <script>
-	// A board for each store, in the same place. Only the board of the first store is visible. The next one is
-	// drawn behind it, so that it can take over without a jump when the first store is removed.
-	// Until the first board is ready, an empty frame keeps the place. `heights` are its heights on a phone and on a wider
-	// page, in pixels, unless `frame` sets them.
+	// A board for each store, in the same place. Readers see the board of the first store. The next one is behind it,
+	// already drawn. It becomes visible when the first store is removed.
+	// Until the first board is ready, an empty frame keeps the place free. `heights` has its height in pixels, on a phone
+	// and on a wider page. `frame` can set the height with a class instead.
 	import Board from './Board.svelte';
 
 	let {

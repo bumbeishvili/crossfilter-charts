@@ -1,7 +1,7 @@
-/** The icons that a config can use by name. They are loaded together, when the first one is needed. */
+/** The icons that a config can use by name. They load together, when a page needs the first one. */
 const icons = {};
 
-/** Loads the named icons, unless all of the given ones are Lucide icons that the page imported itself. */
+/** Loads the named icons. This isn't needed if the page imported all of them from Lucide. */
 export async function loadIcons(names) {
 	if (!names.some((name) => typeof name === 'string' && !icons[name])) return;
 	const { ICONS } = await import('./icon-names.js');

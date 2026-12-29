@@ -5,12 +5,12 @@ const RING = 12; // arc thickness
 const LETTER = 6.6; // average letter width
 const NAME_HEIGHT = 14;
 const NAME_GAP = 8; // space between an arc and its name
-const TURN = -1.1; // moves the short arcs to the left side, where their names have room
+const TURN = -1.1; // moves the short arcs to the left side, where there is room for their names
 
 addChartType('chord', {
 	icon: 'swap',
 	about:
-		'Wider bands have more {rows} with both values. Click a band to filter by both values, or click an arc to filter by one.',
+		'Each band joins two values. A wider band means more {rows} with both. Click a band to filter by both values, or an arc to filter by one.',
 	fields: { field: { accepts: ['list'] } },
 	options: { limit: { type: 'number', default: 10 } },
 	hasPairs: true, // count pairs of values
@@ -147,7 +147,7 @@ addChartType('chord', {
 			.data((d) => [d])
 			.join('path')
 			.attr('fill', ({ item }) => item.color);
-		// Hide a name if it would overlap the name of a more common value.
+		// Hide a name if it would cover the name of a more common value.
 		const placeOfName = ([start, end]) => {
 			const angle = (start + end) / 2;
 			return [Math.sin(angle) * (outer + NAME_GAP), -Math.cos(angle) * (outer + NAME_GAP)];

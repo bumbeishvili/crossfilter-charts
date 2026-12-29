@@ -13,9 +13,9 @@ import { Chart } from './chart.js';
 import { pickedRangeOf, rangeAfterClick, rangeAfterKey, wholeBins } from './ranges.js';
 
 /**
- * Ordered bins with a brush. Drag to select a range, click a bin to select it, click the selection
- * to clear it, or drag it to move it. On a touch screen, a second tap extends the range and
- * dragging scrolls the page. Subclasses implement `drawMarks()`.
+ * Ordered bins with a brush. A drag selects a range, and a click selects a bin. A drag of the selection moves
+ * it, and a click on it clears it. On a touch screen, a second tap extends the range, and a drag scrolls the
+ * page. Subclasses implement `drawMarks()`.
  */
 export class RangeChart extends Chart {
 	constructor(ownAttrs) {
@@ -168,7 +168,7 @@ export class RangeChart extends Chart {
 			Object.entries(box).map(([name, value]) => hover.attr(name, value));
 			this.showTip(event, bin === null ? null : this.itemAt(event, bin));
 			if (bin === null || this.getState().brushing) return;
-			// A crosshair cursor means that dragging selects a range. A pointer means that the mark can be clicked.
+			// A crosshair cursor means that a drag selects a range. A pointer means that a click selects the mark.
 			group
 				.selectAll('.overlay')
 				.attr('cursor', this.isOnMark(event, bin) ? 'pointer' : 'crosshair');
@@ -190,14 +190,14 @@ export class RangeChart extends Chart {
 			.attr('role', 'group')
 			.attr(
 				'aria-label',
-				`${title}. Use the arrow keys to select a bar, Shift and the arrow keys to extend the selection, and Escape to clear it.`
+				`${title}. Use the arrow keys to select a bar. Hold Shift to select more. Press Escape to clear the selection.`
 			)
 			.on('mousemove', (event) => showHover(event, this.binAt(event)))
 			.on('mouseleave', (event) => showHover(event, null))
 			.on('pointerdown', (event) => this.setState({ isTouch: event.pointerType === 'touch' }))
 			.on('keydown', (event) => this.moveByKey(event));
 
-		// Don't move the brush during a drag, because the pointer controls it.
+		// Don't move the brush during a drag, because the pointer moves it.
 		if (this.getState().brushing) return;
 		const range = this.pickedRange();
 		group.call(brush);
@@ -243,7 +243,7 @@ export class RangeChart extends Chart {
 		const range = this.pickedRange();
 		if (!isPress) return this.pick(lastRange ?? range);
 		if (this.clickMark(event.sourceEvent)) return undefined;
-		// The position of the click matters and not its target, because a finger easily hits the edge of the range.
+		// The position of the click matters and not its target. A finger easily hits the edge of the range.
 		return this.pick(rangeAfterClick(range, bin, isTouch));
 	}
 
@@ -262,7 +262,10 @@ export class RangeChart extends Chart {
 	}
 }
 
-/** Colors the box of a brush. `selectAll` matters: `select` would replace the data d3 moves the box by. */
+/**
+ * Colors the box of a brush. `select` would replace the data that d3 needs to move the box, so this uses
+ * `selectAll`.
+ */
 export const styleBrush = (group) =>
 	group
 		.selectAll('.selection')

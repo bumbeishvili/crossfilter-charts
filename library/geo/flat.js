@@ -26,7 +26,7 @@ const within = (ring, side) =>
 		return [...(isIn === wasIn ? [] : [crossing]), ...(isIn ? [[x, y]] : [])];
 	});
 
-/** Cuts a ring that crosses the date line, such as the one of Russia, into its parts on both sides. */
+/** Cuts a ring that crosses the date line, such as the ring of Russia. Returns its parts on both sides. */
 function cut(ring) {
 	const turns = d3.cumsum(ring, ([x], i) => {
 		const step = i ? x - ring[i - 1][0] : 0;
@@ -40,7 +40,7 @@ function cut(ring) {
 		.filter((part) => part.length);
 }
 
-/** Calls a function once for each geometry and keeps the result, because every redraw needs it. */
+/** Calls a function once for each geometry and keeps the result. Every redraw needs it. */
 function onceFor(make) {
 	const known = new WeakMap();
 	return (geometry) => {

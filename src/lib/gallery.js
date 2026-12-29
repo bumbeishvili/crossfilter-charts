@@ -76,8 +76,8 @@ export const gallery = [
 ];
 
 /**
- * The height of each card on a phone and on a wider page, in pixels. The page keeps this space free until the chart is
- * ready, so that nothing jumps while a visitor scrolls. After a change to a chart, measure its card again.
+ * The height of each card in pixels, on a phone and on a wider page. The page keeps this space free until the
+ * chart is ready, so that the charts below don't move. After a change to a chart, measure its card again.
  */
 export const HEIGHTS = {
 	area: [312, 318],
@@ -112,7 +112,7 @@ export const HEIGHTS = {
 	radar: [332, 338]
 };
 
-/** The dot map has a dataset of its own, because the foods have no coordinates. */
+/** The dot map has a separate dataset, because the foods have no coordinates. */
 export const EARTHQUAKES = '/data/earthquakes.cfc';
 export const EARTHQUAKE_COUNT = 87_864;
 export const dotMap = {
@@ -127,37 +127,37 @@ export const TYPE_COUNT = gallery.length + 1;
 export const own = [
 	{
 		title: 'Waffle',
-		use: 'A 10 × 10 grid of HTML buttons, drawn without a chart library.',
+		use: '100 squares, and each one is 1% of the foods. It uses no chart library.',
 		code: waffleCode,
 		chart: { type: 'waffle', field: 'grade' }
 	},
 	{
 		title: 'Globe',
-		use: 'A globe drawn on canvas with D3. It rotates to the country with the most rows.',
+		use: 'A globe drawn with D3. It turns to the country with the most foods.',
 		code: globeCode,
 		chart: { type: 'globe', field: 'countries' }
 	},
 	{
 		title: 'Chord',
-		use: 'A D3 chord diagram that shows which values of a list appear together.',
+		use: 'Shows which values of a list appear together, as bands inside a circle. It uses D3.',
 		code: chordCode,
 		chart: { type: 'chord', field: 'allergens' }
 	},
 	{
 		title: 'Voronoi treemap',
-		use: 'A D3 treemap that shows a hierarchy as cells inside larger cells.',
+		use: 'Shows a hierarchy as cells inside larger cells. It uses D3.',
 		code: voronoiCode,
 		chart: { type: 'voronoi', field: 'kind' }
 	},
 	{
 		title: 'Radar',
-		use: 'A Chart.js radar chart, connected to the same filters.',
+		use: 'A chart from Chart.js that uses the same filters as the other charts.',
 		code: radarCode,
 		chart: { type: 'radar', field: 'added.weekday' }
 	}
 ];
 
-/** Registers the custom types. Chart.js is only loaded here. */
+/** Registers the custom types. Chart.js loads here, and not with the page. */
 export const addOwnTypes = () =>
 	Promise.all([
 		import('./own/waffle.js'),

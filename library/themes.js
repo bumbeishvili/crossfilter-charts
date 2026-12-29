@@ -1,6 +1,6 @@
 import * as d3 from 'd3';
 
-/** The keys of a theme, which `docs/texts.js` explains. A theme is a plain object, so changing the look requires no CSS. */
+/** The keys of a theme, which `docs/texts.js` explains. A theme is a plain object, so a new look needs no CSS. */
 export const THEME_KEYS = [
 	'base',
 	'page',
@@ -61,7 +61,7 @@ export const THEMES = {
 		border: 1,
 		shadow: '0 1px 2px rgb(31 41 51 / 0.05), 0 10px 28px -12px rgb(31 41 51 / 0.16)'
 	},
-	// The dark counterpart of `clean`: neutral grays and the same colors, a bit lighter.
+	// The dark version of `clean`: neutral grays, and the same colors a bit lighter.
 	midnight: {
 		label: 'Midnight',
 		isDark: true,
@@ -241,9 +241,9 @@ export function applyTheme(element, options) {
 const PALEST_SHADE = 0.28;
 
 /**
- * The color of each value of a field. The last color is for rows without a value. Set `isSecond` for
- * a field other than the board's color field: it gets shades of the accent color, so that the palette
- * is only used for one field.
+ * The color of each value of a field. The last color is for rows without a value. Set `isSecond` for a field
+ * that isn't the color field of the board. It gets shades of the accent color, so that one color doesn't mean
+ * two things.
  */
 export function colorsOf(field, theme, { isSecond = false } = {}) {
 	const shade = d3.interpolateLab(theme.panel, theme.accent);

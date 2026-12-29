@@ -1,15 +1,15 @@
 /**
  * Creates library/icon-names.js: the drawings of the icons that a config can use by name.
  *
- * The file holds the drawings themselves. If it imported them from Lucide, a bundler would put each icon that a
- * chart type also uses into a download of its own.
+ * The file contains the drawings. If it imported them from Lucide, a bundler would make a separate download for
+ * each icon that a chart type also uses.
  *
  *   node scripts/make-icons.js
  */
 import { writeFileSync } from 'node:fs';
 import * as lucide from 'lucide';
 
-/** Our name for each icon, and the name in Lucide. */
+/** The name of each icon in the library, and its name in Lucide. */
 const NAMES = {
 	activity: 'Activity',
 	alert: 'TriangleAlert',

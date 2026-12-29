@@ -75,6 +75,6 @@ export const types = {
 		options: { limit: { type: 'number', default: 10 } },
 		heading: '{x} by {y}',
 		about:
-			'The distribution of {x} for each value of {y}. All ridges have the same height, so compare their shapes. Drag to select a range of {x}, or click a name to filter by it.'
+			'Each hill is a value of {y}. It is high where there are many {rows}. All hills have the same height, so compare their shapes. Drag to select a range of {x}, or click a name to filter by it.'
 	}
 };

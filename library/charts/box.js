@@ -9,8 +9,8 @@ const SHARES = { low: 0.05, first: 0.25, middle: 0.5, third: 0.75, high: 0.95 };
 const THICKNESS = 0.46; // of a row
 
 /**
- * One box for each value of `y`. It covers the middle 50% of the rows, with a line at the median and
- * whiskers from the 5th to the 95th percentile.
+ * One box for each value of `y`. It covers the middle 50% of the rows, with a line at the median. The whiskers
+ * go from the 5th to the 95th percentile.
  */
 export class Box extends RowsChart {
 	countedField() {
@@ -105,8 +105,8 @@ export class Box extends RowsChart {
 }
 
 /**
- * Finds percentiles as positions among the bins, assuming that rows are spread evenly inside a bin. If a bin is one
- * whole number, the position is its middle, where the axis has the label of that number.
+ * Finds percentiles as positions among the bins, as if the rows were spread evenly inside a bin. If a bin is
+ * one whole number, the position is its middle, where the axis has its label.
  */
 function marksOf(counts, total, isUnit) {
 	if (!total) return null;
@@ -132,6 +132,6 @@ export const types = {
 		options: { limit: { type: 'number', default: 10 } },
 		heading: '{x} by {y}',
 		about:
-			'Each box covers the middle 50% of the {rows}, with a line at the median. The whiskers run from the 5th to the 95th percentile. Drag to select a range of {x}, or click a name to filter by it.'
+			'Each box covers the middle 50% of the {rows}. The line inside it is the median. The thin lines at its sides cover 90%. Drag to select a range of {x}, or click a name to filter by it.'
 	}
 };

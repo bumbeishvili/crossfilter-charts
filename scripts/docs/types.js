@@ -96,8 +96,8 @@ ${linesOf(FIELD_OPTIONS, FINER.field)}
 /** The URL or content of a file, an array of row objects, or an object of column arrays. */
 export type Data = string | object[] | Record<string, ArrayLike<unknown>> | Uint8Array | ArrayBuffer;
 /**
- * A value, a list of values, or [from, to] for numbers and dates, with null for an open end.
- * For lists, { all: [...] } keeps only the rows that have every value.
+ * A value, a list of values, or [from, to] for numbers and dates. In [from, to], null is an open end.
+ * For lists, { all: [...] } keeps the rows that have every value.
  */
 export type FilterValue =
 	| string
@@ -139,7 +139,7 @@ export interface Part {
 export interface Item {
 	id: string | number;
 	name: string;
-	/** The number of rows, or the sum or average if the config asks for one. */
+	/** The number of rows, or the sum or average if the config has one. */
 	value: number;
 	count: number;
 	/** The item's part of the total, from 0 to 1. */
@@ -157,7 +157,7 @@ export interface Item {
 	parent?: string | null;
 }
 
-/** What a linked chart receives, first when it is connected and then after every change. */
+/** What a linked chart receives when it is connected, and after every change. */
 export interface LinkContext {
 	items: Item[];
 	/** The names of the counted fields, for \`filter\`. */
@@ -263,7 +263,7 @@ export function loadStore(
 	options?: {
 		fields?: BoardConfig['fields'];
 		onProgress?: (share: number) => void;
-		/** Runs after each field of a packed file, so that a page can react while it reads a large one. */
+		/** Runs after each field of a packed file. The page can react to the reader while it waits. */
 		pause?: () => Promise<void> | void;
 	}
 ): Promise<Store>;
@@ -275,7 +275,7 @@ export function packStore(
 export function checkConfig(config: BoardConfig, store: Store): Promise<string[]>;
 /** Adds a custom chart type. */
 export function addChartType(name: string, definition: ChartTypeDefinition): void;
-/** Connects a chart to a store directly, like board.link does for a board. */
+/** Connects a chart to a store, without a board. */
 export function linkTo(
 	store: Store,
 	fields: string | string[],
@@ -283,7 +283,7 @@ export function linkTo(
 	settings?: LinkSettings & { theme?: ThemeOptions }
 ): Link;
 export const THEMES: Record<ThemeName, ThemeOptions>;
-/** Sets the theme's colors and fonts as CSS variables on an element, so that your page can match the charts. */
+/** Sets the colors and fonts of a theme as CSS variables on an element. Your page can use them to match the charts. */
 export function applyTheme(element: HTMLElement, theme: ThemeOptions): void;
 export function themeOf(theme?: Theme): ThemeOptions;
 

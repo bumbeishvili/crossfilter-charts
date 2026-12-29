@@ -6,8 +6,8 @@ const LABEL_SIZE = 12.5;
 const MOST_LABEL_WIDTH = 0.34; // of the chart
 
 /**
- * One row for each value of the category `y`, along the bins of `x`. The brush selects a range of `x`, and
- * the names on the left select values of `y`. Subclasses implement `drawRow()`.
+ * One row for each value of the category `y`, along the bins of `x`. The brush selects a range of `x`. The
+ * names on the left select values of `y`. Subclasses implement `drawRow()`.
  */
 export class RowsChart extends RangeChart {
 	constructor(ownAttrs) {

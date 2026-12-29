@@ -168,7 +168,7 @@ export class Table {
 			this.draw();
 		});
 		resizer.observe(scroller);
-		// Reading a million rows takes a few milliseconds, so a table that is out of view doesn't do it.
+		// A table that is out of view doesn't need its rows, and reading them takes a few milliseconds.
 		const watcher = new IntersectionObserver(
 			(entries) => {
 				const isActive = entries.at(-1).isIntersecting;
@@ -314,8 +314,8 @@ export class Table {
 	}
 
 	/**
-	 * Follows the scroll bar. With millions of rows, the scrolled element is shorter than all rows together.
-	 * Small scroll steps then move the rows by the same number of pixels, and dragging the bar moves them in proportion.
+	 * Follows the scroll bar. With millions of rows, the scrolled element is shorter than all rows together. A
+	 * small scroll moves the rows by the same number of pixels. A drag of the bar moves them in proportion.
 	 */
 	scrolled() {
 		const { scroller, lastScroll, top, isSettling } = this.getState();
@@ -334,12 +334,12 @@ export class Table {
 		return this.draw();
 	}
 
-	/** Moves the scroll bar to match the rows, because small steps make the two drift apart. */
+	/** Moves the scroll bar to match the rows. After many small steps, the two differ. */
 	settle() {
 		const { scroller, top } = this.getState();
 		const { furthest, furthestScroll } = this.heights();
 		const place = Math.round((top / furthest) * furthestScroll);
-		// The bar only reaches either end when the rows do.
+		// The bar reaches an end when the rows do.
 		const inside =
 			top > 0 && top < furthest ? Math.max(1, Math.min(furthestScroll - 1, place)) : place;
 		if (Math.abs(inside - scroller.scrollTop) < 1) return;

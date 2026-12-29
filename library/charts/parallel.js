@@ -23,7 +23,7 @@ const numberFields = (store) =>
 	[...store.fields.values()].filter(({ name, type }) => type === 'number' && !name.includes('.'));
 
 /**
- * One vertical axis for each field, and one line for each row, or for an even sample of them. Dragging along an
+ * One vertical axis for each field, and one line for each row, or for an even sample of them. A drag along an
  * axis selects a range. The lines are on a canvas below the axes.
  */
 export class Parallel extends Chart {
@@ -79,7 +79,7 @@ export class Parallel extends Chart {
 		return data;
 	}
 
-	/** Names that are too wide for one line are placed on two lines in turn. */
+	/** Names that are too wide for one line use two lines in turn. */
 	measure() {
 		super.measure();
 		const { chartWidth } = this.getState();
@@ -103,7 +103,7 @@ export class Parallel extends Chart {
 				field,
 				x: i * step,
 				isLast: i === fields.length - 1,
-				// Numbers increase upwards. Names are listed from top to bottom.
+				// Numbers go up. Names go from top to bottom.
 				along: d3
 					.scaleLinear()
 					.domain([0, field.size])
@@ -127,7 +127,7 @@ export class Parallel extends Chart {
 
 	drawLines() {
 		const { theme, data, behind, svgWidth, svgHeight, marginLeft, marginTop } = this.getState();
-		// The more lines there are, the more transparent they are, so that dense areas stay readable.
+		// With more lines, each one is more transparent, so that readers can see dense areas.
 		const strength = data.length > 600 ? 0.32 : data.length > 150 ? 0.5 : 0.8;
 		drawOnCanvas(this, (pen, share) => {
 			// In the entrance animation, the lines grow from left to right.
@@ -188,7 +188,7 @@ export class Parallel extends Chart {
 			.attr('y2', chartHeight)
 			.attr('stroke', 'var(--cfc-ink)')
 			.attr('stroke-opacity', 0.55);
-		// Next to a selection, the ticks move out of its box, and the label of the range replaces the ones it covers.
+		// Next to a selection, the ticks move out of its box. The label of the range replaces the ones it covers.
 		const isCovered = (picked, y) =>
 			picked && y > picked.y - TICK_GAP && y < picked.y + RANGE_LABEL.height + TICK_GAP;
 		const ticks = groups._add('text.axis-tick', ({ field, along, isLast, picked }) =>
@@ -306,7 +306,7 @@ export class Parallel extends Chart {
 			.attr(
 				'aria-label',
 				({ field }) =>
-					`${field.label}. Use the arrow keys to select a range, Shift and the arrow keys to extend it, and Escape to clear it.`
+					`${field.label}. Use the arrow keys to select a range. Hold Shift to extend it. Press Escape to clear it.`
 			)
 			.on('pointerdown', (event) => this.setState({ isTouch: event.pointerType === 'touch' }))
 			.on('keydown', (event, axis) => {
@@ -315,14 +315,14 @@ export class Parallel extends Chart {
 				const next = rangeAfterKey(event, range, axis.field.size, { isDown });
 				if (next !== undefined) this.pick(axis, next);
 			});
-		// Don't move the brushes during a drag, because the pointer controls one of them.
+		// Don't move the brushes during a drag, because the pointer moves one of them.
 		if (brushing) return;
 		groups.call(brush);
 		groups.call(brush.move, ({ field, along }) => {
 			const range = pickedRangeOf(store, field);
 			return range && d3.sort(range.map(along));
 		});
-		// The lines behind the selection have many colors, so it needs a strong fill and thick ends.
+		// The lines behind the selection have many colors. The selection needs a strong fill and thick ends.
 		groups
 			.selectAll('.selection')
 			.attr('fill', 'var(--cfc-accent)')
@@ -419,7 +419,7 @@ export const types = {
 		},
 		heading: '{Rows} by several numbers',
 		about:
-			'Each line is one of the {rows}, and it crosses every axis at its value. Large datasets are shown as an even sample. Drag along an axis to select a range, and click the selection to clear it. The {rows} outside the selection turn gray.',
+			'Each line is one of the {rows}. It crosses every axis at its value. A large dataset shows an even sample. Drag along an axis to select a range. Click the selection to clear it. The {rows} outside the selection turn gray.',
 		check: ({ fields }, path, store) => {
 			if (fields && !Array.isArray(fields)) return [];
 			const count = (fields ?? numberFields(store)).length;

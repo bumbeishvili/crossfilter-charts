@@ -2,7 +2,7 @@ import { description, homepage as site, license, repository } from '../../packag
 
 export const prerender = true;
 
-/** Facts about the library from package.json, for the head and the menu of every page. */
+/** Facts about the library from package.json, for every page. */
 export const load = () => ({
 	site,
 	description,

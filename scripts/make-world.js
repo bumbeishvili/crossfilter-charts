@@ -11,8 +11,8 @@ import * as d3 from 'd3';
 import { feature } from 'topojson-client';
 import { ONE_LETTER, LETTERS } from '../library/geo/letters.js';
 
-// The shapes use a grid with this many steps in each direction. A border moves by up to half a step, or 0.045°,
-// which is a sixth of a pixel on a map that is 1,400 pixels wide.
+// The shapes use a grid with this many steps in each direction. A border moves by up to half a step, or 0.045°.
+// On a map that is 1,400 pixels wide, this is a sixth of a pixel.
 const STEPS = 4000;
 const WITHOUT = ['Antarctica'];
 // Places that data often names and world-atlas counts as a part of another country.
@@ -25,7 +25,7 @@ const MORE_PLACES = {
 	Gibraltar: [-5.35, 36.1],
 	'Caribbean Netherlands': [-68.3, 12.2]
 };
-// Countries whose distant territories would move the center.
+// Countries with distant territories. These would move the center of the country.
 const OWN_CENTERS = {
 	'United States of America': [-98, 39],
 	France: [2.5, 46.6],
@@ -43,7 +43,7 @@ const countries = world.objects.countries.geometries.filter(
 	({ properties }) => !WITHOUT.includes(properties.name)
 );
 
-// A border between two countries is one line, called an arc, and "~i" is the line i in the other direction.
+// A border between two countries is one line, called an arc. "~i" is line i in the other direction.
 const lineOf = (arc) => (arc < 0 ? ~arc : arc);
 const used = [...new Set(countries.flatMap(({ arcs }) => arcs.flat(Infinity).map(lineOf)))];
 const placeOf = new Map(used.map((arc, place) => [arc, place]));

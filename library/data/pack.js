@@ -2,8 +2,9 @@ import * as d3 from 'd3';
 import { categoryOf, finishField, listOf, numberOf, treeOf } from './fields.js';
 
 /**
- * A packed file stores the fields of a store as binary numbers, which are smaller than JSON and don't need
- * parsing. It is gzipped, and starts with the length of a JSON header that describes the arrays.
+ * A packed file has the fields of a store as binary numbers. They are smaller than JSON, and the browser
+ * doesn't have to parse them. The file is gzipped. It starts with the length of a JSON header, which describes
+ * the arrays.
  */
 
 const MARK = 'CFC1';
@@ -13,7 +14,7 @@ const SECOND = 1000;
 
 const smallestFor = (largest) => (largest < 0xff ? 'u8' : largest < 0xffff ? 'u16' : 'u32');
 
-/** Groups the first bytes of all numbers, then the second bytes, and so on, because gzip compresses that better. */
+/** Puts the first bytes of all numbers together, then the second bytes, and so on. Gzip makes this smaller. */
 function toPlanes(array) {
 	const size = array.BYTES_PER_ELEMENT;
 	const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
@@ -136,8 +137,8 @@ async function join(head, blocks) {
 }
 
 /**
- * Packs a store into files. The fields named in `later` go into files of their own, which load when a
- * chart first shows them. Returns [{ name, bytes }], the main file first.
+ * Packs a store into files. The fields in `later` get separate files, which load when a chart shows them.
+ * Returns [{ name, bytes }], with the main file first.
  */
 export async function packStore(store, { name = 'data', later = [] } = {}) {
 	const fields = [...store.fields.values()].filter((field) => field.spec);
@@ -205,9 +206,9 @@ const BODIES = {
 };
 
 /**
- * Opens a packed file, from its bytes or from a download: { count, packed: [{ name, make }] }. `make` accepts the
- * field settings from the config. A download is unzipped part by part as it arrives, because unzipping a large file
- * at once would block the page.
+ * Opens a packed file, from its bytes or from a download: { count, packed: [{ name, make }] }. `make` accepts
+ * the field settings from the config. A download is unzipped in parts, because a large file would block the
+ * page.
  */
 export async function unpack(source, url) {
 	const stream = source instanceof ReadableStream ? source : streamOf(source);

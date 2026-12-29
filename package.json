@@ -49,7 +49,7 @@
 		"world-atlas": "^2.0.2"
 	},
 	"type": "module",
-	"description": "Dashboards where every chart filters the others: 25 linked chart types for up to millions of rows in the browser, set up with one config object.",
+	"description": "A JavaScript library with 25 linked chart types. Click or drag on a chart to filter all the others, with millions of rows in the browser.",
 	"keywords": [
 		"crossfilter",
 		"cross-filtering",

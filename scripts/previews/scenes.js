@@ -1,6 +1,6 @@
 /**
- * The scenes of the animated previews in the README. Each one is a board with two to four charts, and the steps that a
- * reader takes on it. Together they use every chart type of the library.
+ * The scenes of the animated previews in the README. Each one is a board with two to four charts, and the steps of a
+ * reader. Together, the scenes use every chart type of the library.
  *
  * A step names a chart, says what happens, and has one of these actions:
  *   drag    [from, to], two places as shares of the width and height. In parallel coordinates: [axis, share of height]

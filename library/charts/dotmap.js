@@ -21,7 +21,7 @@ const LIMITS = { longitude: 180, latitude: 90 };
 
 /**
  * A map with a dot for each row, or for an even sample of them. Longitudes and latitudes have the same distance
- * everywhere on the map, so that a selected box is a range of both. The map starts with the area that has dots.
+ * everywhere on the map, so a selected box is a range of both. The map starts with the area that has dots.
  */
 export class DotMap extends Scatter {
 	constructor(ownAttrs) {
@@ -56,8 +56,8 @@ export class DotMap extends Scatter {
 	}
 
 	/**
-	 * The area with dots, in degrees. Towards the poles, a degree of longitude is a shorter distance than a degree
-	 * of latitude, so the width is multiplied by the ratio at the middle latitude.
+	 * The area with dots, in degrees. Near the poles, a degree of longitude is shorter than a degree of latitude.
+	 * The width is multiplied by the ratio at the middle latitude.
 	 */
 	extent() {
 		const [[west, east], [south, north]] = ['x', 'y'].map((name) => {
@@ -73,7 +73,7 @@ export class DotMap extends Scatter {
 		return [];
 	}
 
-	/** Only rows in the visible area become dots, so that zooming in shows more of them. */
+	/** Only rows in the visible area become dots. After zooming in, more of them are visible. */
 	isShown(longitude, latitude) {
 		const { area } = this.getState();
 		return (
@@ -150,7 +150,7 @@ export class DotMap extends Scatter {
 			.attr('vector-effect', 'non-scaling-stroke');
 	}
 
-	/** Applies the current zoom, and loads the dots of the new area once it stops. */
+	/** Applies the current zoom. When the zoom stops, it loads the dots of the new area. */
 	placeMap(transform) {
 		const { chart, map, zoom, chartWidth, chartHeight } = this.getState();
 		const { alongX, alongY } = map;
@@ -226,7 +226,7 @@ export class DotMap extends Scatter {
 		);
 	}
 
-	/** With Shift, dragging moves the zoomed map. */
+	/** With Shift, a drag moves the zoomed map. */
 	canBrush(event) {
 		return super.canBrush(event) && !(event.shiftKey && this.getState().area);
 	}
@@ -266,7 +266,7 @@ export const types = {
 		options: { limit: { type: 'number', default: 20000 }, name: { type: 'field', default: null } },
 		heading: 'Where the {rows} are',
 		about:
-			'Each dot is one of the {rows}. Large datasets are shown as an even sample, and zooming in shows more of them. Drag to select an area, and click the selection to clear it. To zoom, use the + and − buttons, pinch, or hold Ctrl or ⌘ and scroll. Hold Shift and drag to move the map once you have zoomed in.',
+			'Each dot is one of the {rows}. A large dataset shows an even sample, and more dots after you zoom in. Drag to select an area. Click the selection to clear it. To zoom, use the + and − buttons, pinch, or hold Ctrl or ⌘ and scroll. After you zoom in, hold Shift and drag to move the map.',
 		check: (chart, path, store) =>
 			Object.entries(LIMITS).flatMap(([role, most]) => {
 				const [low, high] = d3.extent(store.field(chart[role]).values);

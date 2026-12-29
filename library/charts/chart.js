@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import 'd3-transition'; // adds `transition` to selections, which a bundler can't see from the import above
+import 'd3-transition'; // adds `transition` to selections. A bundler can't see this from the import above
 import { injectStyle } from '../style.js';
 import { applyTheme, colorsOf, themeOf } from '../themes.js';
 import { MISSING } from '../data/fields.js';
@@ -13,7 +13,7 @@ const ENTER_MS = 800;
 const WAVE_MS = 500;
 const SEEN = 0.25; // the share of a chart that has to be visible before its entrance animation starts
 const PASSING_MS = 120; // a chart that is in view for a shorter time, on a fast scroll, doesn't play it
-const EARLY = '300px'; // a chart starts counting when it is this close to the viewport
+const EARLY = '300px'; // a chart starts to count when it is this close to the viewport
 export const PRESS_REACH = 4; // pixels, a pointer that moves less than this is a click and not a drag
 const TIP_WIDTH = 230;
 const TIP_BELOW = 18; // leaves space for the pointer
@@ -33,13 +33,13 @@ export const formatCount = d3.format(',');
 export const formatShare = (share) => (share > 0 && share < 0.01 ? '<1%' : d3.format('.0%')(share));
 
 /**
- * The base class of all charts: chainable settings, `_add` for creating elements, a view of the store,
- * theme colors, a tooltip, redraws when the size or a filter changes, and an entrance animation.
+ * The base class of all charts. It has chainable settings, `_add` for creating elements, a view of the store,
+ * theme colors, a tooltip and an entrance animation. It redraws when the size or a filter changes.
  *
  *   new Donut().container('#box').store(store).field('grade').color(null).render()
  *
- * Subclasses implement `openViews()`, which counts, `read()`, which turns the counts into items, and
- * `draw()`. Items have an `id`.
+ * Subclasses implement `openViews()`, which counts, `read()`, which turns the counts into items, and `draw()`.
+ * Items have an `id`.
  */
 export class Chart {
 	constructor(ownAttrs) {
@@ -126,12 +126,15 @@ export class Chart {
 		else this.setState({ isOutdated: true });
 	}
 
-	/** The preferred height. Charts whose height depends on their data override it. */
+	/** The preferred height. If the height of a chart depends on its data, the chart overrides this. */
 	leastHeight() {
 		return this.getState().height;
 	}
 
-	/** Counts only while the chart is in the viewport or close to it, to save work on long pages. */
+	/**
+	 * Counts while the chart is in the viewport or close to it. On a long page, the other charts don't need
+	 * counts.
+	 */
 	watchPlace() {
 		const watcher = new IntersectionObserver(
 			(entries) => {
@@ -187,7 +190,7 @@ export class Chart {
 
 	resized() {
 		if (!this.getState().isActive || !this.hasNewSize()) return;
-		// Redraw without a transition, which would lag behind the edge of the card.
+		// Redraw without a transition, because it would be later than the edge of the card.
 		this.withoutMotion(() => this.render());
 		this.getState().onResize();
 	}
@@ -252,7 +255,7 @@ export class Chart {
 		return field;
 	}
 
-	/** The category that colors the marks: its first values, with the rest grouped into "Other". */
+	/** The category that colors the marks. It has its first values, and the rest are grouped into "Other". */
 	colorField() {
 		const { color, store } = this.getState();
 		if (!color) return null;
@@ -268,7 +271,7 @@ export class Chart {
 		return hasMissing ? [...field.names, MISSING] : field.names;
 	}
 
-	/** Whether the marks have colors whose names aren't in the chart itself, so that the card needs a legend. */
+	/** Whether the card needs a legend, because the marks have colors whose names aren't in the chart. */
 	needsLegend() {
 		const { color, average } = this.getState();
 		return Boolean(color) && !average;
@@ -391,8 +394,8 @@ export class Chart {
 	}
 
 	/**
-	 * Selects a color, or removes it from the selection. Returns false for "Other" and "No value", which aren't one value
-	 * and can't be selected.
+	 * Selects a color, or removes it from the selection. "Other" and "No value" are not one value, so they can't
+	 * be selected. Returns false for them.
 	 */
 	togglePickedColor(code) {
 		const { name, size, hasOther } = this.colorField();
@@ -402,8 +405,8 @@ export class Chart {
 	}
 
 	/**
-	 * Selects one value in each of two fields, or clears both if they are already selected. Two values of
-	 * the same list select the rows that have both.
+	 * Selects one value in each of two fields. If both are selected already, it clears them. Two values of the
+	 * same list select the rows that have both.
 	 */
 	togglePair(pairs) {
 		const { store } = this.getState();
@@ -458,8 +461,8 @@ export class Chart {
 	// ---- drawing ----
 
 	/**
-	 * Whether to animate a change. Not before the entrance animation, when the chart is empty, and not during a
-	 * drag, because the animation would lag behind.
+	 * Whether to animate a change. Before the entrance animation, the chart is empty. During a drag, an animation
+	 * would be late.
 	 */
 	isMoving() {
 		const { firstRender, hasEntered, isEntering, isInstant, store } = this.getState();
@@ -468,8 +471,8 @@ export class Chart {
 	}
 
 	/**
-	 * Returns a transition if changes are animated, or else the selection itself. In the entrance animation,
-	 * the `order` of an item, from 0 to 1, sets when it starts.
+	 * Returns a transition if changes are animated, or else the selection. In the entrance animation, the `order`
+	 * of an item, from 0 to 1, sets when it starts.
 	 */
 	animate(selection, name) {
 		if (!this.isMoving()) return selection.interrupt(name);
@@ -479,13 +482,13 @@ export class Chart {
 				.ease(d3.easeCubicOut)
 				.duration(ENTER_MS)
 				.delay((d) => (d?.order ?? 0) * WAVE_MS);
-		// A filter redraws every chart, so the first frame is late. Easing in slowly hides the jump.
+		// A filter redraws every chart, so the first frame is late. A slow start hides the jump.
 		return moving.ease(d3.easeCubicInOut).duration(TRANSITION_MS);
 	}
 
 	/**
-	 * Joins marks to the data. New marks fade in, removed marks fade out, and the rest change to their
-	 * new opacity. `leaveTo` can also move the removed marks.
+	 * Joins marks to the data. New marks fade in, and removed marks fade out. The rest change to their new
+	 * opacity. `leaveTo` can also move the removed marks.
 	 */
 	marks(parent, classSelector, data, { opacityOf = () => 1, leaveTo } = {}) {
 		const marks = parent._add(classSelector, data, (gone) => this.leave(gone, leaveTo));
@@ -576,8 +579,8 @@ export class Chart {
 	}
 
 	/**
-	 * Draws paths from numbers, and animates each path from its previous numbers to the new ones.
-	 * Interpolating the path strings would distort the arcs.
+	 * Draws paths from numbers, and animates each path from its old numbers to the new ones. An animation of the
+	 * path strings would distort the arcs.
 	 */
 	morph(paths, numbersOf, draw, attribute = 'd') {
 		const moving = this.animate(paths);
@@ -586,8 +589,8 @@ export class Chart {
 			return draw(this.drawn);
 		};
 		if (!this.isMoving()) return paths.attr(attribute, drawNow);
-		// The numbers are calculated now. When a busy page starts the transition late, the path can already have
-		// newer data, and its numbers on the old scales would be far too large.
+		// The numbers are calculated now. A busy page can start the transition late, when the path has newer data.
+		// The old numbers would then be far too large on the new scales.
 		const targets = new Map(
 			paths.nodes().map((path) => [path, numbersOf(d3.select(path).datum())])
 		);
@@ -700,8 +703,8 @@ export class Chart {
 	}
 
 	/**
-	 * Places the tooltip below and to the right of the pointer. If it would cover an element that must stay
-	 * clear, or leave the window, it moves to the nearest place where it doesn't.
+	 * Places the tooltip below and to the right of the pointer. If it would leave the window or cover one of
+	 * those elements, it moves to the nearest free place.
 	 */
 	placeTip(tip, x, y, elements) {
 		const { d3Container, svgWidth } = this.getState();
@@ -761,8 +764,8 @@ export class Chart {
 	}
 
 	/**
-	 * Removes the tooltip and the mark below the pointer. During a drag, d3 keeps the mouse events from the chart, so
-	 * both would stay where the drag started.
+	 * Removes the tooltip and the mark below the pointer. During a drag, d3 keeps the mouse events from the
+	 * chart. Both would stay where the drag started.
 	 */
 	clearHover() {
 		const { svg } = this.getState();
@@ -787,8 +790,8 @@ const hiddenPart = ({ top, bottom }, frame) =>
 	Math.max(0, -frame.top - top) + Math.max(0, frame.top + bottom - window.innerHeight);
 
 /**
- * Adds missing elements, removes extra ones, and returns the elements that match the data. `leave` can
- * delay the removal by setting `isLeaving` on them.
+ * Adds missing elements, removes extra ones, and returns the elements that match the data. `leave` can delay
+ * the removal: it sets `isLeaving` on them.
  */
 d3.selection.prototype._add = function (classSelector, data, leave = (gone) => gone.remove()) {
 	const [tag, className] = classSelector.split('.');

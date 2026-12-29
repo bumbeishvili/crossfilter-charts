@@ -7,7 +7,10 @@ const HOLE = 0.26; // as a share of the radius
 const LABEL_ROOM = 20;
 const NAMED = 0.7; // a part this far from the center has room for the name of its color, as a share of the radius
 
-/** Values that repeat in a cycle, such as the hours of a day. Each value is a segment, longer for more rows. */
+/**
+ * Values that repeat in a cycle, such as the hours of a day. Each value is a segment. A longer one has more
+ * rows.
+ */
 export class Radial extends Chart {
 	constructor(ownAttrs) {
 		super({ field: null, height: 280, marginTop: 0, marginBottom: 0, ...ownAttrs });
@@ -122,6 +125,6 @@ export const types = {
 		options: {},
 		heading: '{field}',
 		about:
-			'Each segment is one step of the cycle, and longer segments have more {rows}. Click one or more segments to filter by them.'
+			'The segments are in order around the circle. A longer segment means {more}. Click one or more segments to filter by them.'
 	}
 };

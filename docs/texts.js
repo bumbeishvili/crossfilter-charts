@@ -1,117 +1,117 @@
 /**
- * The texts of the docs for every chart type and setting. The library doesn't import this file, so they add nothing
- * to the size of a page. `npm run docs` fails if a text is missing.
+ * The texts of the docs for every chart type and setting. The library doesn't import this file, because the texts
+ * would make every page larger. `npm run docs` fails if a text is missing.
  */
 
 /** The chart types, in the order of the docs. */
 export const TYPES = {
 	number: {
 		title: 'Number',
-		use: 'Shows a single number for the filtered rows: a count, sum, average, median, minimum or maximum.',
-		fields: { field: 'The field to measure. Leave it out to count rows.' },
-		options: { show: 'The statistic to show.' },
+		use: 'Shows one number for the filtered rows: a count, sum, average, median, minimum or maximum.',
+		fields: { field: 'The field to measure. Without it, the chart counts rows.' },
+		options: { show: 'The number to show.' },
 		example: { type: 'number', field: 'kcal', show: 'median' }
 	},
 	donut: {
 		title: 'Donut',
-		use: 'Shows how a category splits into parts. It works best with eight values or fewer.',
+		use: 'Shows how a category splits into parts. Use it for up to eight values.',
 		fields: { field: 'Each value becomes a slice.' },
 		options: {
-			limit: 'The maximum number of slices. The rest are grouped into "Other".',
-			hasLegend: 'Writes the names and values next to the shape.'
+			limit: 'The most slices to show. "Other" has the remaining values.',
+			hasLegend: 'Shows the names and values next to the chart.'
 		},
 		example: { type: 'donut', field: 'grade' }
 	},
 	parliament: {
 		title: 'Parliament',
-		use: 'Shows the shares of a category as seats in a half circle, the way election results are often shown.',
+		use: 'Shows the shares of a category as seats in a half circle, like an election result.',
 		fields: { field: 'Each value becomes a group of seats.' },
 		options: {
-			seats: 'The number of seats. Every seat stands for the same share of the rows.',
-			limit: 'The maximum number of groups. The rest are grouped into "Other".',
-			hasLegend: 'Writes the names and values next to the shape.'
+			seats: 'The number of seats. Every seat is the same share of the rows.',
+			limit: 'The most groups to show. "Other" has the remaining values.',
+			hasLegend: 'Shows the names and values next to the chart.'
 		},
 		example: { type: 'parliament', field: 'grade' }
 	},
 	bars: {
 		title: 'Bars',
-		use: 'Ranks the values of a category or list. It shows up to 10 values at once, and adds a search box when there are more. It handles thousands of values.',
+		use: 'Ranks the values of a category or list. With more than 10 values, readers get a search box. It works with thousands of values.',
 		fields: { field: 'Each value becomes a row.' },
 		options: {
 			limit:
-				'The maximum number of rows. By default, all of them if there are up to 10, and otherwise as many as fit.',
-			search: 'Shows a search box. By default, it appears when the field has more than 10 values.'
+				'The most rows to show. By default, the chart shows all of up to 10 values. With more values, it shows as many as fit.',
+			search: 'Shows a search box. By default, it appears if the field has more than 10 values.'
 		},
 		example: { type: 'bars', field: 'brand' }
 	},
 	columns: {
 		title: 'Stacked columns',
-		use: 'Compares the values of a category or list as columns, stacked by color. Use bars if there are many values or the names are long.',
+		use: 'Compares the values of a category or list as columns, split by color. If there are many values or long names, use bars.',
 		fields: { field: 'Each value becomes a column.' },
 		options: {
-			share: 'Stretches every column to 100% to compare shares.',
-			isGrouped: 'Places the colors side by side instead of on top of each other.',
-			limit: 'The maximum number of columns. A narrow chart shows fewer.'
+			share: 'Makes every column 100% high, so that readers can compare shares.',
+			isGrouped: 'Places the colors next to each other. By default, they are on top of each other.',
+			limit: 'The most columns to show. A narrow chart shows fewer.'
 		},
 		example: { type: 'columns', field: 'allergens', color: 'grade' }
 	},
 	histogram: {
 		title: 'Histogram',
-		use: 'Shows the distribution of a number, or counts rows by date or ordered category.',
+		use: 'Shows how many rows have each value of a number, a date or an ordered category.',
 		fields: { field: 'The x axis.' },
 		options: {},
 		example: { type: 'histogram', field: 'sugar' }
 	},
 	area: {
 		title: 'Area',
-		use: 'Shows how totals change over time or across a number range, stacked by color.',
+		use: 'Shows how totals change over time or along a number, split by color.',
 		fields: { field: 'The x axis, usually a date.' },
 		options: {
-			share: 'Stacks every point to 100% to show shares.',
-			log: 'Starts with a logarithmic scale, which makes low points visible next to high ones. Readers can turn it on and off with the "Log scale" button.'
+			share: 'Makes every point 100% high, so that the colors show shares.',
+			log: 'Starts with a log scale, which makes low points visible next to high ones. The "Log scale" button turns it on and off.'
 		},
 		example: { type: 'area', field: 'added' }
 	},
 	stream: {
 		title: 'Stream',
-		use: 'Shows how the mix of a category changes over time or across a number range. Use it when the overall shape matters more than exact values.',
+		use: 'Shows how the mix of a category changes over time or along a number. Readers see the shape well, but not the exact values.',
 		fields: { field: 'The x axis, usually a date.' },
 		options: {},
 		example: { type: 'stream', field: 'kcal', color: 'kind' }
 	},
 	lines: {
 		title: 'Lines',
-		use: 'Compares the values of a category over time or across a number range, with one line per value.',
+		use: 'Compares the values of a category over time or along a number, with a line for each value.',
 		fields: { field: 'The x axis, usually a date.' },
-		options: { share: 'Shows each line as a share of the total at that point.' },
+		options: { share: 'Shows each value as a share of the total at that point.' },
 		example: { type: 'lines', field: 'sugar', color: 'grade', share: true }
 	},
 	ridgeline: {
 		title: 'Ridgeline',
-		use: 'Compares the distribution of a number across categories.',
-		fields: { x: 'The x axis.', y: 'Each value becomes a ridge.' },
-		options: { limit: 'The maximum number of ridges.' },
+		use: 'Compares the distribution of a number between categories, with a small hill for each one.',
+		fields: { x: 'The x axis.', y: 'Each value becomes a ridge, which is one of the hills.' },
+		options: { limit: 'The most ridges to show.' },
 		example: { type: 'ridgeline', x: 'kcal', y: 'kind.1' }
 	},
 	box: {
 		title: 'Box plot',
-		use: 'Compares the median and range of a number across categories. The box covers the middle 50% of the rows, and the whiskers run from the 5th to the 95th percentile.',
-		fields: { x: 'The number to summarize.', y: 'Each value becomes a box.' },
-		options: { limit: 'The maximum number of boxes.' },
+		use: 'Compares the median and the range of a number between categories. A box covers the middle 50% of the rows. The thin lines at its sides cover 90%.',
+		fields: { x: 'The number to compare.', y: 'Each value becomes a box.' },
+		options: { limit: 'The most boxes to show.' },
 		example: { type: 'box', x: 'sugar', y: 'grade' }
 	},
 	heatmap: {
 		title: 'Heatmap',
-		use: 'Shows which combinations of two fields are most common, or where the average of a third field is highest.',
+		use: 'Shows which combinations of two fields have the most rows. It can also show the average of a third field.',
 		fields: { x: 'The columns.', y: 'The rows.' },
-		options: { limit: 'The maximum number of columns and rows for a field without an order.' },
+		options: { limit: 'The most columns and the most rows to show for a field without an order.' },
 		example: { type: 'heatmap', x: 'fat', y: 'sugar' }
 	},
 	calendar: {
 		title: 'Calendar',
-		use: 'Shows one square for each day, so that unusual days and weekly patterns stand out.',
+		use: 'Shows a square for each day. Use it to find unusual days and to compare weekdays.',
 		fields: { field: 'The date.' },
-		options: { years: 'The number of years to show, counted back from the last one in the data.' },
+		options: { years: 'The number of years to show. The last one is the last year in the data.' },
 		example: { type: 'calendar', field: 'added' }
 	},
 	radial: {
@@ -123,109 +123,110 @@ export const TYPES = {
 	},
 	treemap: {
 		title: 'Treemap',
-		use: 'Shows a hierarchy with many values, up to three levels at a time.',
-		fields: { field: 'A category is drawn as a single level.' },
+		use: 'Shows a hierarchy as boxes inside boxes, with up to three levels.',
+		fields: { field: 'A tree. A category works too, and has one level.' },
 		options: {
-			levels: 'The number of levels to draw.',
-			limit: 'The maximum number of boxes inside each box. The rest are grouped into "Other".'
+			levels: 'The number of levels to show.',
+			limit: 'The most boxes inside each box. "Other" has the remaining values.'
 		},
 		example: { type: 'treemap', field: 'kind' }
 	},
 	sunburst: {
 		title: 'Sunburst',
-		use: 'Shows the shares of a hierarchy as rings, with the top level on the inside.',
+		use: 'Shows a hierarchy as rings, with the main groups on the inside.',
 		fields: { field: 'Each level becomes a ring.' },
 		options: {
-			levels: 'The number of rings to draw.',
-			limit: 'The maximum number of arcs inside each arc. The rest are grouped into "Other".'
+			levels: 'The number of rings to show.',
+			limit: 'The most segments around each segment. "Other" has the remaining values.'
 		},
 		example: { type: 'sunburst', field: 'kind' }
 	},
 	pack: {
 		title: 'Bubbles',
-		use: 'Shows the most common values of a category or list as bubbles. Use bars if readers need to compare exact values.',
+		use: 'Shows the most common values of a category or list as bubbles. If readers need exact values, use bars.',
 		fields: { field: 'Each value becomes a bubble.' },
-		options: { limit: 'The maximum number of bubbles.' },
+		options: { limit: 'The most bubbles to show.' },
 		example: { type: 'pack', field: 'labels' }
 	},
 	network: {
 		title: 'Network',
-		use: 'Shows which values of a list appear together, as circles that are linked by lines.',
+		use: 'Shows which values of a list appear together, as circles with lines between them.',
 		fields: { field: 'Each value of the list becomes a circle.' },
 		options: {
-			links: 'How many links each value gets, starting with the values it appears with most often.',
-			limit: 'The maximum number of circles.'
+			links:
+				'The number of lines for each value. They go to the values that it appears with most often.',
+			limit: 'The most circles to show.'
 		},
 		example: { type: 'network', field: 'labels' }
 	},
 	map: {
 		title: 'World map',
-		use: 'Shows countries on a zoomable map. It recognizes English names and two-letter codes.',
+		use: 'Shows countries on a map. It knows their English names and two-letter codes.',
 		fields: { field: 'The country names or codes.' },
 		options: {
-			show: 'Use bubbles for amounts and fill for averages.',
-			hasZoom: 'Shows zoom buttons, and lets readers pinch and drag the map.'
+			show: 'Use bubbles for amounts, and fill for averages.',
+			hasZoom: 'Shows zoom buttons, and lets readers zoom with two fingers and drag the map.'
 		},
 		example: { type: 'map', field: 'countries' }
 	},
 	dotmap: {
 		title: 'Dot map',
-		use: 'Shows places on a zoomable map of the countries, with one dot per row. Large datasets are sampled evenly, and zooming in shows more of the rows.',
+		use: 'Shows places on a map, with a dot for each row. A large dataset shows an even sample of its rows. Zoom in to see more of them.',
 		fields: {
 			latitude: 'The degrees north, from -90 to 90.',
 			longitude: 'The degrees east, from -180 to 180.'
 		},
 		options: {
-			limit: 'The maximum number of dots.',
-			name: 'The field to use as the tooltip title. Defaults to the first text field.'
+			limit: 'The most dots to show.',
+			name: 'The field for the title of the tooltip. By default, the first text field.'
 		},
 		example: { type: 'dotmap', latitude: 'latitude', longitude: 'longitude' }
 	},
 	sankey: {
 		title: 'Flow',
-		use: 'Shows how two categories relate, with bands between their values.',
+		use: 'Shows how many rows two categories share, as bands between their values.',
 		fields: { from: 'The left side.', to: 'The right side.' },
 		options: {
-			limit: 'The maximum number of values on each side. The rest are grouped into "Other".'
+			limit: 'The most values on each side. "Other" has the remaining values.'
 		},
 		example: { type: 'sankey', from: 'kind.1', to: 'grade' }
 	},
 	mosaic: {
 		title: 'Mosaic',
-		use: 'Compares shares across groups of different sizes.',
+		use: 'Compares shares in groups of different sizes. A wider column has more rows.',
 		fields: { x: 'Each value becomes a column.', y: 'The category that splits each column.' },
-		options: { limit: 'The maximum number of columns. The rest are grouped into "Other".' },
+		options: { limit: 'The most columns to show. "Other" has the remaining values.' },
 		example: { type: 'mosaic', x: 'kind.1', y: 'grade' }
 	},
 	scatter: {
 		title: 'Scatter',
-		use: 'Plots two numbers against each other, with one dot per row. Large datasets are sampled evenly.',
+		use: 'Compares two numbers, with a dot for each row. A large dataset shows an even sample of its rows.',
 		fields: { x: 'The x axis.', y: 'The y axis.' },
 		options: {
-			limit: 'The maximum number of dots.',
-			name: 'The field to use as the tooltip title. Defaults to the first text field.'
+			limit: 'The most dots to show.',
+			name: 'The field for the title of the tooltip. By default, the first text field.'
 		},
 		example: { type: 'scatter', x: 'fat', y: 'kcal' }
 	},
 	parallel: {
 		title: 'Parallel coordinates',
-		use: 'Compares several numbers at once, with one line per row that crosses an axis for each number. Drag along one or more axes to filter. Large datasets are sampled evenly.',
+		use: 'Compares several numbers. Each number has an axis, and each row is a line across all of them. A large dataset shows an even sample of its rows.',
 		fields: {},
 		options: {
 			fields:
-				'The axes, from left to right: numbers, dates or ordered categories. Defaults to the first six number fields.',
-			limit: 'The maximum number of lines.',
-			name: 'The field to use as the tooltip title. Defaults to the first text field.'
+				'The axes, from left to right: numbers, dates or ordered categories. By default, the first six numbers.',
+			limit: 'The most lines to show.',
+			name: 'The field for the title of the tooltip. By default, the first text field.'
 		},
 		example: { type: 'parallel', fields: ['kcal', 'fat', 'sugar', 'protein'] }
 	},
 	table: {
 		title: 'Table',
-		use: 'Lists the filtered rows. You can sort by any column, click a value to filter by it, and export the rows as CSV.',
+		use: 'Lists the filtered rows. Readers can sort by a column, click a value to filter by it, and save the rows as CSV.',
 		fields: {},
 		options: {
-			columns: 'The columns to show, in order. Defaults to all fields.',
-			sort: 'The field to sort by. Add a minus sign to sort from high to low, as in "-price".'
+			columns: 'The columns to show, in order. By default, all fields.',
+			sort: 'The field to sort by. A minus sign sorts from high to low, as in "-price".'
 		},
 		example: {
 			type: 'table',
@@ -238,17 +239,17 @@ export const TYPES = {
 /** Settings that several types support. */
 export const SHARED = {
 	color:
-		'The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart.',
-	sum: 'Sums this number field instead of counting rows.',
-	average: 'Averages this number field instead of counting rows.'
+		'The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off.',
+	sum: 'Adds up this number field. By default, the chart counts rows.',
+	average: 'Shows the average of this number field. By default, the chart counts rows.'
 };
 
 /** Settings that work on every chart. */
 export const CARD = {
-	title: 'The card title. Defaults to the field label.',
+	title: 'The title of the card. By default, it comes from the labels of the fields.',
 	about: 'The text behind the info button. Every chart type has a default.',
 	icon: 'The icon next to the title.',
-	width: 'The width of the card, out of 12 columns. By default, cards stretch to fill each row.',
+	width: 'The width of the card in columns, out of 12. By default, cards stretch to fill each row.',
 	height: 'The minimum height of the chart, in pixels.'
 };
 
@@ -261,96 +262,97 @@ export const BOARD = {
 	},
 	fields: {
 		type: 'object',
-		about:
-			'Overrides the detected field types: { price: "number" }. Set a field to false to leave it out.'
+		about: 'Changes the detected field types: { price: "number" }. A field with false is left out.'
 	},
 	charts: {
 		type: 'array',
-		about: 'The charts, in order. If you leave it out, the board chooses charts for your data.'
+		about: 'The charts, in order. Without it, the board chooses charts for your data.'
 	},
-	color: { type: 'field', about: 'The category that colors all charts.' },
+	color: { type: 'field', about: 'The category that sets the colors of all charts.' },
 	title: { type: 'string', about: 'The page title.' },
 	subtitle: { type: 'string', about: 'A line of text below the title.' },
-	rows: { type: 'string', about: 'What the rows are called, in the plural: "orders".' },
+	rows: { type: 'string', about: 'What the rows are, in the plural: "orders".' },
 	theme: {
 		type: 'theme',
 		about:
-			'Leave it out for the default, the light theme "clean". Otherwise one of {themes}, or an object that customizes one: { base: "paper", accent: "#00f" }.'
+			'The default is the light theme "clean". You can set one of {themes}, or an object that changes one: { base: "paper", accent: "#00f" }.'
 	},
-	themes: { type: 'boolean', about: 'Shows a theme switcher.' },
-	filters: { type: 'object', about: 'The initial filters: { grade: ["A"], kcal: [100, 300] }.' },
+	themes: { type: 'boolean', about: 'Shows buttons for the themes.' },
+	filters: {
+		type: 'object',
+		about: 'The filters at the start: { grade: ["A"], kcal: [100, 300] }.'
+	},
 	hasBar: {
 		type: 'boolean',
 		about:
-			'Shows the bar with the row count and active filters. Set it to false when you embed charts in an existing page.'
+			'Shows the bar with the number of rows and the active filters. Set it to false for charts inside an existing page.'
 	},
 	hasSpeed: { type: 'boolean', about: 'Shows how long the last filter took.' }
 };
 
-/**
- * The settings that `fields` accepts. `for` lists the field types that a setting applies to. Without it, the
- * setting applies to all.
- */
+/** The settings that `fields` accepts. `for` lists the field types of a setting. Without it, all types have it. */
 export const FIELDS = {
 	type: {
 		type: 'string',
 		values: ['number', 'date', 'category', 'list', 'text', 'tree'],
-		about: 'The field type. Set it when the detected type is wrong.'
+		about: 'The field type. Set it if the detected type is wrong.'
 	},
-	label: { type: 'string', about: 'The name shown to readers.' },
+	label: { type: 'string', about: 'The name that readers see.' },
 	from: {
 		type: 'string or function',
 		about:
-			'The source column, if it has a different name than the field, or a function that calculates the value: `(row) => row.price * row.quantity`.'
+			'The column with the data, if its name is different. Or a function that calculates the value: `(row) => row.price * row.quantity`.'
 	},
 	order: {
 		for: ['category'],
 		type: 'array',
 		about:
-			'The values in order: `["low", "mid", "high"]`. Charts sort and color the values in this order.'
+			'The values in order: `["low", "mid", "high"]`. Charts sort and color them in this order.'
 	},
 	labels: {
 		for: ['category', 'list'],
 		type: 'object',
-		about: 'Display names for values: `{ de: "Germany" }`.'
+		about: 'The names that readers see for the values: `{ de: "Germany" }`.'
 	},
 	colors: {
 		for: ['category', 'tree'],
 		type: 'object',
-		about: 'The color of each value, as an object or as a list in value order.'
+		about: 'The color of each value, as an object or as a list in the order of the values.'
 	},
 	icons: {
 		for: ['tree', 'category'],
 		type: 'object',
-		about: 'The icon of each value, used in treemap titles.'
+		about: 'The icon of each value. Bars, donuts and treemaps show it.'
 	},
 	separator: {
 		for: ['list'],
 		type: 'string',
-		about: 'The character between items. By default it is detected, with a comma as the fallback.'
+		about:
+			'The character between the items. The library detects `|` and `;`. Otherwise it uses a comma.'
 	},
 	levels: {
 		for: ['tree'],
 		type: 'array',
 		about:
-			'The columns that form the hierarchy, from the top level down: `["continent", "country", "city"]`.'
+			'The columns of the hierarchy, from the top level down: `["continent", "country", "city"]`.'
 	},
 	bins: {
 		for: ['number'],
 		type: 'number or array',
-		about: 'The approximate number of bins, or a list of bin edges.'
+		about: 'The approximate number of bins, or a list of their edges.'
 	},
 	scale: {
 		for: ['number'],
 		type: 'string',
 		values: ['linear', 'log'],
-		about: 'The scale of the bins. By default, very skewed numbers use a log scale.'
+		about:
+			'The scale of the bins. By default, a number gets a log scale if its largest values are far above the median.'
 	},
 	domain: {
 		for: ['number'],
 		type: 'array',
 		about:
-			'The minimum and maximum of the axis. Values outside this range are counted in the first or last bin.'
+			'The minimum and the maximum of the axis. The first and the last bin also count the values outside.'
 	},
 	prefix: { for: ['number'], type: 'string', about: 'Text before the number, such as `"$"`.' },
 	suffix: { for: ['number'], type: 'string', about: 'Text after the number, such as `" kg"`.' },
@@ -359,53 +361,53 @@ export const FIELDS = {
 		for: ['date'],
 		type: 'string',
 		values: ['hour', '6 hours', 'day', 'week', 'month', 'quarter', 'year'],
-		about: 'The length of each time step. By default it depends on the date range.'
+		about: 'The length of each step of time. By default, it depends on the first and the last date.'
 	},
 	link: {
 		for: ['text'],
 		type: 'string',
 		about:
-			'Links the text in the table to a URL. `"https://example.com/{id}"` inserts the `id` field of the row, and `"{value}"` inserts the text itself.'
+			'Makes the text in the table a link. `"https://example.com/{id}"` gets the `id` field of the row, and `"{value}"` gets the text.'
 	}
 };
 
 /** The look of each theme, and when to use it. */
 export const LOOKS = {
 	clean:
-		'White, with a green accent. This is the default, and the right choice unless someone asked for another look.',
+		'White, with green buttons. This is the default. Use it unless someone asked for another look.',
 	midnight:
-		'Dark gray, with the colors of `clean`. Use it if someone asked for a dark page, or if the page around the board is always dark.',
-	paper: 'Warm paper tones and a serif font.',
+		'Dark gray, with the colors of `clean`. Use it if someone asked for a dark page, or if your page is always dark.',
+	paper: 'The colors of paper, with a serif font.',
 	candy: 'Yellow and pink, with thick outlines.',
 	swiss: 'Black, white and red, with square corners.'
 };
 
 /** The keys of a theme. */
 export const THEME = {
-	base: 'The theme to start from. The other keys override it.',
-	page: 'The page background.',
-	panel: 'The card background.',
+	base: 'The theme to start from. The other keys change it.',
+	page: 'The background of the page.',
+	panel: 'The background of the cards.',
 	raised: 'The background of buttons and empty bars.',
 	line: 'The color of thin lines.',
 	ink: 'The text color.',
 	muted: 'The color of secondary text.',
 	accent:
-		'The color of buttons, of marks without a color field, and of the border around a card with an active filter.',
+		'The color of buttons, of charts without a color field, and of the border of a card with a filter.',
 	onAccent: 'The color of text on top of the accent color.',
-	accentSoft: 'The background of icons and filter labels. Defaults to a light tint of the accent.',
-	palette: 'The colors for unordered values, as a list.',
-	scale: 'The colors for ordered values, as a list from first to last.',
+	accentSoft: 'The background of icons and filter labels. By default, a light shade of the accent.',
+	palette: 'The colors for values without an order, as a list.',
+	scale: 'The colors for values with an order, as a list from first to last.',
 	other: 'The color of the "Other" group.',
-	missing: 'The color of rows without a value. Defaults to the color of "Other".',
+	missing: 'The color of rows without a value. By default, the color of "Other".',
 	land: 'The color of countries on the map.',
 	font: 'A CSS font family. Your page has to load the font.',
 	headingFont: 'The font for titles.',
 	headingWeight: 'The font weight of titles, from 400 to 900.',
-	radius: 'The corner radius in pixels.',
-	border: 'The width of the card border in pixels.',
+	radius: 'The radius of the corners in pixels.',
+	border: 'The width of the border of a card in pixels.',
 	topRule: 'The width of the line at the top of a card in pixels.',
-	frame: 'The color of the card border.',
-	shadow: 'A CSS box shadow for cards.',
-	isDark: 'Set to true for dark themes.',
-	label: 'The name shown in the theme switcher.'
+	frame: 'The color of the border of a card.',
+	shadow: 'The CSS box shadow of a card.',
+	isDark: 'Set it to true for a dark theme.',
+	label: 'The name on the button of the theme.'
 };

@@ -18,8 +18,8 @@ const CSS = `
 `;
 
 /**
- * Zooming for a map: the + and − buttons, a pinch, the wheel with Ctrl or ⌘, and dragging. There is one for each
- * chart, so that a redraw doesn't end a drag.
+ * The zoom of a map: the + and − buttons, a pinch, the wheel with Ctrl or ⌘, and a drag. Each chart keeps one, so
+ * that a redraw doesn't end a drag.
  *
  *   closest    the maximum zoom factor
  *   place      draws the chart for a zoom, which is a d3 transform
@@ -54,8 +54,8 @@ export class Zoom {
 	}
 
 	/**
-	 * Draws the chart with its current zoom. `map` converts between points and the pixels of the whole map with
-	 * `toPixels` and `fromPixels`. When the size changes, the same point stays in the center.
+	 * Draws the chart with its current zoom. `map` has `toPixels` and `fromPixels`, which convert between points
+	 * and the pixels of the whole map. When the size changes, the same point stays in the center.
 	 */
 	draw(map) {
 		const { svg, chartWidth, chartHeight } = this.chart.getState();
@@ -120,10 +120,10 @@ export class Zoom {
 			.on('click', () => this.to(d3.zoomIdentity));
 	}
 
-	/** Calls a function once the zoom has stopped for a moment. */
+	/** Calls a function when the zoom has stopped for a moment. */
 	whenStill(action) {
 		clearTimeout(this.timer);
-		// The chart may have been removed from the page in the meantime.
+		// The chart may be gone from the page by then.
 		this.timer = setTimeout(() => this.chart.getState().d3Container && action(), STILL_MS);
 	}
 

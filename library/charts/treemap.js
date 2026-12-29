@@ -8,26 +8,26 @@ const LINE_HEIGHT = 1.22;
 const WIDER = 1.7; // the approximate ratio of width to height, so that names fit
 const NARROW = 560; // below this width the last level is left out, so that the names fit
 const FILL_OPACITY = 0.42; // light enough for text on every color
-const DARK_FILL_OPACITY = 0.92; // on a dark theme, paler colors would look muddy, so the text is dark instead
+const DARK_FILL_OPACITY = 0.92; // on a dark theme, paler colors look dirty. The text is dark there instead
 const FADED = 0.22;
 const SMALL = 0.7; // the initial scale of a box in the entrance animation
 const SMALLEST = 3; // pixels, smaller tiles are not drawn
 
-// The spacing of boxes that contain other boxes, by level. `gap` is the space after the box, `head` the
-// height of its heading, and `side` the padding.
+// The spacing of boxes that contain other boxes, by level. `gap` is the space after the box, `head` the height
+// of its title, and `side` the padding.
 const BOXES = {
 	1: { gap: 10, head: 32, side: 7, fontSize: 14.5, fill: 'var(--cfc-raised)', icon: 17 },
 	2: { gap: 5, head: 25, side: 4, fontSize: 12.5, fill: 'var(--cfc-panel)', icon: 0 }
 };
 const TILE = { gap: 2, padding: 6, fontSize: 12 };
 
-/** Nested boxes, sized by number of rows. The innermost boxes are tiles, stacked by color. */
+/** Boxes inside boxes. A larger box has more rows. The innermost boxes are tiles, split by color. */
 export class Treemap extends TreeChart {
 	constructor(ownAttrs) {
 		super({ height: 460, marginTop: 0, marginBottom: 0, ...ownAttrs });
 	}
 
-	/** The number of levels to draw. A narrow chart draws one level less. */
+	/** The number of levels to draw. A narrow chart has one level less. */
 	depth() {
 		const { levels, svgWidth } = this.getState();
 		const deepest = d3.max(this.treeField().nodes ?? [], ({ level }) => level) ?? 1;
@@ -35,7 +35,7 @@ export class Treemap extends TreeChart {
 		return svgWidth < NARROW ? Math.min(2, wanted) : wanted;
 	}
 
-	/** The boxes are positioned right away. `placeGroups` hides them until the entrance animation. */
+	/** The boxes are positioned immediately. `placeGroups` hides them until the entrance animation. */
 	emptied(data) {
 		return data;
 	}
@@ -70,7 +70,7 @@ export class Treemap extends TreeChart {
 				: node.depth === 1 && depth > 1
 					? BOXES[1].gap
 					: TILE.gap;
-		// The last box in a row needs no gap after it, so the layout may run over the edge by one gap.
+		// The last box in a row needs no gap after it. So the layout can be one gap wider than the chart.
 		const outerGap = root.children ? d3.max(root.children, gapOf) : 0;
 		const after = (node) =>
 			boxOf(node)
@@ -97,7 +97,7 @@ export class Treemap extends TreeChart {
 				y: node.y0,
 				width: Math.max(0, (node.x1 - node.x0) * WIDER - gapOf(node)),
 				height: Math.max(0, node.y1 - node.y0 - gapOf(node)),
-				// The entrance animation runs from outer to inner boxes, starting at the top left.
+				// The entrance animation goes from outer to inner boxes, starting at the top left.
 				order: (node.depth - 1 + (node.x0 * WIDER + node.y0) / (chartWidth + chartHeight)) / depth
 			}));
 	}
@@ -241,7 +241,6 @@ export const types = {
 		fields: { field: { accepts: ['tree', 'category'] } },
 		options: { levels: { type: 'number', default: 3 }, limit: { type: 'number', default: 12 } },
 		heading: '{field}',
-		about:
-			'Larger boxes have more {rows}. Click one or more boxes, or their titles, to filter by them.'
+		about: 'A larger box means {more}. Click one or more boxes, or their titles, to filter by them.'
 	}
 };

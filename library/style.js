@@ -1,6 +1,6 @@
 /**
- * The CSS that every page needs. It is part of the script, so there is no separate file to load. Charts with
- * more elements, such as the table, add their own CSS.
+ * The CSS that every page needs. It is part of the script, so a page doesn't load a CSS file. Charts with more
+ * elements, such as the table, add more CSS.
  */
 const CSS = `
 [data-cfc-theme] { font-family: var(--cfc-font); color: var(--cfc-ink); }

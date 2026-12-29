@@ -6,7 +6,7 @@ import { formatNumber } from '../library/data/fields.js';
 
 const plain = d3.format(',');
 
-test('a number that counts up has no more decimals than the number at the end', () => {
+test('a number that counts up has as many decimals as the last number, or fewer', () => {
 	assert.equal(writeOnTheWay(832_258.45701, 956_129, plain), '832,258');
 	assert.equal(writeOnTheWay(1832.4567, 2773.5, plain), '1,832.5');
 	assert.equal(writeOnTheWay(23.71, 45, formatNumber), '24');
@@ -16,7 +16,7 @@ test('a number that counts up has no more decimals than the number at the end', 
 	assert.equal(writeOnTheWay(12.345, 40, price), '$12 per month');
 });
 
-test('the number at the end keeps all of its decimals', () => {
+test('the last number has all its decimals', () => {
 	assert.equal(writeOnTheWay(2773.5, 2773.5, plain), '2,773.5');
 	assert.equal(writeOnTheWay(1_283_451, 1_283_451, formatNumber), '1.28M');
 });

@@ -1,4 +1,4 @@
-/** The classes of all charts, for using one without a board or for extending it. Import this file only if you need them. */
+/** The classes of all charts. Import one to extend it, or to use it without a board. */
 export { Chart } from './charts/chart.js';
 export { RangeChart } from './charts/range-chart.js';
 

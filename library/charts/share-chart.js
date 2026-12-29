@@ -63,7 +63,7 @@ export class ShareChart extends Chart {
 		return { size, left: (chartWidth - size) / 2, top: above + (room - size * tall) / 2 };
 	}
 
-	/** The width for the names on each side. It stays the same when a filter changes the values. */
+	/** The width for the names on each side. A filter doesn't change it. */
 	nameWidth() {
 		const { chartWidth, data, isInstant, lastNameWidth = 0 } = this.getState();
 		const names = this.shownField().names.map((name) => this.widthOf(name, NAME_SIZE));
@@ -76,8 +76,8 @@ export class ShareChart extends Chart {
 	}
 
 	/**
-	 * Shows a value in the middle: the selected one or the largest. Returns a function that makes marks show their own
-	 * value while the pointer is on them.
+	 * Shows a value in the middle: the selected one or the largest. Returns a function for the marks. While the
+	 * pointer is on a mark, the middle shows the value of that mark.
 	 */
 	drawResting(layer, width) {
 		const { data } = this.getState();
@@ -85,13 +85,13 @@ export class ShareChart extends Chart {
 		const resting =
 			data.find((d) => d.id === picks[0]) ?? d3.greatest(data, (d) => d.value) ?? data[0];
 		this.drawMiddle(layer, resting, width);
-		// Change the text immediately when the pointer moves.
+		// The text changes immediately when the pointer moves.
 		const show = (d) => this.withoutMotion(() => this.drawMiddle(layer, d, width));
 		return (marks) =>
 			marks.on('mouseenter', (event, d) => show(d)).on('mouseleave.middle', () => show(resting));
 	}
 
-	/** "Other" contains many values, so it can't be clicked. */
+	/** "Other" has many values, so a click on it can't select one. */
 	pickOptions() {
 		const { hasOther, size, name } = this.shownField();
 		return { pick: (d) => (hasOther && d.id === size - 1 ? null : this.togglePick(name, d.id)) };
@@ -128,7 +128,8 @@ export class ShareChart extends Chart {
 			.call(center)
 			.attr('y', share * 0.32 + 18)
 			.attr('font-size', NAME_SIZE)
-			// A name that doesn't fit is next to the shape. Here it only keeps its place clear of the tooltip.
+			// A name that doesn't fit is next to the shape. Here it is invisible, and the tooltip still avoids its
+			// place.
 			.attr('visibility', hasLegend && name !== d.name ? 'hidden' : null)
 			.text(name);
 	}
@@ -192,7 +193,10 @@ export class ShareChart extends Chart {
 		return groups;
 	}
 
-	/** The text and the size of each label. If they don't all fit, they have no values, and the smallest are left out. */
+	/**
+	 * The text and the size of each label. If they don't all fit, they have no values, and the smallest are left
+	 * out.
+	 */
 	labelsFor(items, { top, bottom }) {
 		const { lastNameWidth: room } = this.getState();
 		const style = this.textStyle(NAME_SIZE);
@@ -239,8 +243,8 @@ export class ShareChart extends Chart {
 }
 
 /**
- * The sum of each value in the whole dataset, for the order of the values. The codes of a field are in the order of
- * its row counts. Filters don't change the order, so that the values stay in place.
+ * The sum of each value in the whole dataset. It sets the order of the values, because the codes are in the
+ * order of the row counts. A filter doesn't change this order.
  */
 function totalsOf({ codes, size }, { values }) {
 	const totals = new Float64Array(size + 1);

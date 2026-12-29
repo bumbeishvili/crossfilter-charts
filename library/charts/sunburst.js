@@ -10,7 +10,7 @@ const LABEL_SIZE = 11;
 const LINE_HEIGHT = 13;
 const PALER = 0.28; // how much lighter each ring is than the one inside it
 
-/** Nested rings, with the top level on the inside. The middle shows the share of one value. */
+/** Rings inside rings, with the main groups on the inside. The middle shows the share of one value. */
 export class Sunburst extends TreeChart {
 	constructor(ownAttrs) {
 		super({
@@ -94,7 +94,7 @@ export class Sunburst extends TreeChart {
 		this.morph(arcs, (d) => d.angles, arc);
 		writeMiddle(resting);
 
-		// Names run from the center outwards, in as many lines as they need if the arc is wide enough.
+		// Names go from the center outwards. If the arc is wide enough, they use several lines.
 		const width = ring(1) - ring(0) - 6;
 		const middleOf = (level) => (ring(level) + ring(level - 1)) / 2;
 		const named = items.flatMap((d) => {
@@ -120,7 +120,7 @@ export class Sunburst extends TreeChart {
 			.attr('pointer-events', 'none')
 			.attr('fill', (d) => readableOn(colorOf(d)))
 			.text((d) => d.line);
-		// Names rotate with their arcs, and are flipped where they would be upside down.
+		// Names turn with their arcs, and are flipped where they would be upside down.
 		this.morph(
 			texts,
 			({ angles: [start, end, level] }) => [(start + end) / 2, middleOf(level)],
@@ -174,6 +174,6 @@ export const types = {
 		options: { levels: { type: 'number', default: 2 }, limit: { type: 'number', default: 10 } },
 		heading: '{field}',
 		about:
-			'The inner ring shows the main groups, and the outer ring shows what each group contains. Click an arc to filter by it.'
+			'The inner ring shows the main groups. The rings around it show what each group contains. A longer segment means {more}. Click a segment to filter by it.'
 	}
 };

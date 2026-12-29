@@ -9,9 +9,9 @@ const BEYOND = 12; // pixels that a grid line moves past the edge when it enters
 export const LABEL_SIZE = 11.5;
 
 /**
- * The ticks of an axis along the bins of a field: [{ id, at, label }], where `at` counts bins from the
- * start. `length` is the available space in pixels, which sets the number of ticks. If a bin is one whole
- * number, its tick is centered, unless `isExact` asks for the exact position of the number.
+ * The ticks of an axis along the bins of a field: [{ id, at, label }], where `at` counts bins from the start.
+ * `length` is the space in pixels, and more space gives more ticks. If a bin is one whole number, its tick is
+ * in the middle. With `isExact`, the tick is at the exact position of the number.
  */
 export function ticksOf(field, length, { isExact = false } = {}) {
 	const { edges, size, names } = field;
@@ -36,8 +36,8 @@ export function ticksOf(field, length, { isExact = false } = {}) {
 }
 
 /**
- * Removes labels that would overlap the previous one. `widthOf` measures a label, `positionOf` places it.
- * A label at the end is moved inwards to stay inside `length`.
+ * Removes labels that would overlap the previous one. `widthOf` measures a label, and `positionOf` places it. A
+ * label at the end moves inwards to stay inside `length`.
  */
 export function withRoom(ticks, positionOf, widthOf, length = Infinity) {
 	return ticks.reduce((kept, tick) => {
@@ -47,7 +47,7 @@ export function withRoom(ticks, positionOf, widthOf, length = Infinity) {
 	}, []);
 }
 
-/** Labels the last bin with a plus, as in "22+", if it also contains the values beyond the end of the axis. */
+/** The last bin can also contain the values beyond the end of the axis. Its label then has a plus, as in "22+". */
 export function withOpenEnd(ticks, { isOpen, size, names }, positionOf, widthOf, length) {
 	if (!isOpen) return ticks;
 	const end = { id: 'end', at: size - 0.5, label: names.at(-1) };
@@ -83,7 +83,7 @@ export function drawLevels(chart, levels, label) {
 		const y = Math.max(-BEYOND, Math.min(chartHeight + BEYOND, scale(d.level)));
 		return `translate(0,${y})`;
 	};
-	// Every line keeps its value and moves with the scale, including lines that enter or leave.
+	// Every line keeps its value and moves with the scale, also when it enters or leaves.
 	const groups = chart.marks(
 		plot._add('g.level-layer'),
 		'g.level',

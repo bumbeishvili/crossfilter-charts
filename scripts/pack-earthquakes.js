@@ -1,6 +1,6 @@
 /**
  * Creates the demo data of the dot map, static/data/earthquakes*.cfc, from the catalog of the U.S. Geological Survey.
- * One download has up to 20,000 earthquakes, so it takes several files, for example one for every four years:
+ * One download has up to 20,000 earthquakes, so you need several files, for example one for every four years:
  *
  *   curl -o 1973.csv 'https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&minmagnitude=5&eventtype=earthquake&orderby=time-asc&starttime=1973-01-01&endtime=1977-01-01'
  *   node scripts/pack-earthquakes.js 1973.csv 1977.csv …

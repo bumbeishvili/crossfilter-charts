@@ -74,8 +74,8 @@ const wrap = (name, letters) =>
 	}, []);
 
 /**
- * Finds the largest label that fits a cell: the name and the value, only the name, or nothing. The largest cell of a
- * group also has the name of the `group`, if it fits.
+ * Finds the largest label that fits a cell: the name and the value, only the name, or nothing. If there is
+ * room, the largest cell of a group also has the name of the `group`.
  */
 function labelFor(cell, name, value, group) {
 	if (!cell.length) return NO_LABEL;
@@ -103,7 +103,7 @@ addChartType('voronoi', {
 	title: 'Voronoi treemap',
 	icon: Hexagon,
 	about:
-		'Larger cells have more {rows}. The colors show the main groups. Click a cell or a group to filter by it.',
+		'A larger cell has more {rows}. Each color is a main group. Click a cell or a group to filter by it.',
 	fields: { field: { accepts: ['tree'] } },
 	options: {
 		levels: { type: 'number', default: 2 },
@@ -185,8 +185,8 @@ addChartType('voronoi', {
 		};
 		layOut(null, outline);
 
-		// Every site moves from its place on the screen to its final place. A new cell grows from nothing, and
-		// a removed cell shrinks to nothing.
+		// Every site moves from its place on the screen to its final place. A new cell grows from a point, and a
+		// removed cell shrinks to a point.
 		const before = d3.group(state.now.values(), ({ item }) => item.parent);
 		const after = d3.group(final.values(), ({ item }) => item.parent);
 		const hidden = (site, others) =>

@@ -28,13 +28,13 @@ export const FIELD_OPTIONS = [
 	'link'
 ];
 
-/** The code for each kind of file. A page only loads the one that its data needs. */
+/** The code for each kind of file. A page loads the one that its data needs. */
 const readerOfText = () => import('./text.js');
 const readerOfPacked = () => import('./pack.js');
 
 const isPackedFile = (url) => /\.cfc\b/.test(url);
 
-/** Starts to load the code for a file while the file itself is on its way, if the address shows its kind. */
+/** Loads the code for a file early, if the address shows which kind it is. */
 function prepareFor(url) {
 	if (/\.[ct]sv\b/.test(url)) readerOfText();
 	if (isPackedFile(url)) readerOfPacked();
@@ -129,9 +129,9 @@ function checkFields(fields, columnNames) {
 }
 
 /**
- * Creates a store from rows, columns, a CSV, TSV or JSON file, or a packed file. Field types are
- * detected from the data. `fields` overrides them, adds trees, or leaves a column out with false.
- * `pause` is an async function that runs after each field of a packed file, so that a page can react meanwhile.
+ * Creates a store from rows, columns, a CSV, TSV or JSON file, or a packed file. It detects the field types.
+ * `fields` changes them, adds trees, or leaves out a column with false. `pause` is an async function that runs
+ * after each field of a packed file. The page can react while it waits.
  */
 export async function loadStore(data, { fields = {}, onProgress, pause = () => {} } = {}) {
 	if (data instanceof Store) return data;
@@ -155,7 +155,7 @@ async function storeOfPacked(packed, count, fields, pause) {
 	return storeOf(count, [...(await Promise.all(own)), ...made]);
 }
 
-/** Creates the store. The icons of its values are loaded first, so that charts can draw them right away. */
+/** Creates the store. The icons of its values load first, because the charts need them. */
 async function storeOf(count, fields) {
 	await loadIcons(fields.flatMap(({ icons }) => Object.values(icons ?? {})));
 	return new Store({ count, fields });

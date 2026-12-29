@@ -7,7 +7,7 @@ import { fitText, wrapText } from './text.js';
 const GAP = 3;
 const RING = 0.16; // the thickness of the ring, as a share of the radius
 
-/** One circle for each value, larger for more rows. The ring around it is split by color. */
+/** One circle for each value. A larger circle has more rows. The ring around it is split by color. */
 export class Pack extends Chart {
 	constructor(ownAttrs) {
 		super({ field: null, height: 340, limit: 40, marginTop: 2, marginBottom: 2, ...ownAttrs });
@@ -38,8 +38,8 @@ export class Pack extends Chart {
 			hasEntered
 		} = this.getState();
 		const items = data.filter((d) => d.value > 0);
-		// The D3 layout fills a circle, which wastes the sides of a wide chart. Stretching that circle would
-		// make the bubbles overlap, so a force simulation pulls them to the center instead.
+		// The D3 layout fills a circle, which leaves the sides of a wide chart empty. If that circle were
+		// stretched, the bubbles would overlap. So a force simulation pulls them to the center.
 		const circles = this.layOut(items, chartWidth, chartHeight);
 		const field = this.fieldOf(name);
 		const own = this.colorsOf(field);
@@ -59,7 +59,7 @@ export class Pack extends Chart {
 			.attr('stroke', 'none');
 		this.move(middles, (places) => places.attr('r', (d) => (hasEntered ? d.r : 0)));
 
-		// The ring splits the rows by color. The center stays plain, so that the name is readable.
+		// The ring splits the rows by color. The center is plain, so that readers can read the name.
 		const arc = d3.arc().cornerRadius(1);
 		const rings = groups
 			._add('path.part', (d) =>
@@ -89,10 +89,7 @@ export class Pack extends Chart {
 		this.showLast(labels);
 	}
 
-	/**
-	 * The positioned circles. The layout starts from the previous positions, so that a filter moves them
-	 * only a little.
-	 */
+	/** The positioned circles. The layout starts from the last positions, so a filter moves them only a little. */
 	layOut(items, width, height) {
 		const size = `${width} ${height}`;
 		const key = [size, ...items.map(({ id, value }) => `${id}:${value}`)].join();
@@ -100,7 +97,7 @@ export class Pack extends Chart {
 		if (layout?.key !== key) {
 			const before = layout?.size === size ? layout.places : new Map();
 			const places = new Map(spread(items, width, height, before).map((d) => [d.id, d]));
-			// Keep the positions of removed circles, in case they come back.
+			// Keep the positions of removed circles, because a filter can bring them back.
 			this.setState({ layout: { key, size, places: new Map([...before, ...places]) } });
 		}
 		const { places } = this.getState().layout;
@@ -161,7 +158,7 @@ function spread(items, width, height, before) {
 		.stop()
 		.tick(160);
 	keepInside();
-	// If circles still overlap, shrink all of them by the same factor, so that their sizes stay comparable.
+	// If circles still overlap, all of them shrink by the same factor. Readers can still compare their sizes.
 	const most =
 		d3.max(nodes, (a) =>
 			d3.max(
@@ -182,6 +179,6 @@ export const types = {
 		fields: { field: { accepts: ['category', 'list'] } },
 		options: { limit: { type: 'number', default: 40 } },
 		heading: '{field}',
-		about: 'Larger bubbles have more {rows}. Click one or more bubbles to filter by them.'
+		about: 'A larger bubble means {more}. Click one or more bubbles to filter by them.'
 	}
 };

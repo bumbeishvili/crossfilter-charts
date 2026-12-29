@@ -4,9 +4,10 @@
  *   node scripts/previews/record.js              all scenes
  *   node scripts/previews/record.js dates map    some of them
  *
- * For people who turned animations off, it also saves a still picture of the last step, docs/previews/*-still.webp.
- * The clock of the page stands still between two pictures, so every animation is smooth however long a picture takes.
- * This needs Playwright, which is not a dependency of this project, and img2webp from https://developers.google.com/speed/webp.
+ * It also saves a picture of the last step, docs/previews/*-still.webp, for people who turned animations off.
+ * The clock of the page stops while a picture is taken, so every animation is smooth.
+ * This needs Playwright and img2webp, which are not dependencies of this project. img2webp is from
+ * https://developers.google.com/speed/webp.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -24,7 +25,7 @@ const OUT = join(ROOT, 'docs/previews');
 const WIDTH = 1000; // the board has several columns from 980 pixels
 const DENSITY = 1.6;
 const FRAME_MS = 1000 / 15;
-// Lossy pictures would leave marks on the white areas, and they are as large.
+// Lossy pictures would leave marks on the white areas. They are as large as these.
 const ENCODING = ['-near_lossless', '20', '-kmax', '1000', '-loop', '0', '-lossless'];
 const MOVE_MS = 700; // the pointer moves to a chart
 const DRAG_MS = 1100;
@@ -34,7 +35,10 @@ const READ_MS = 1500; // the result stays on the screen
 const REST = [WIDTH - 60, 16]; // the place of the pointer before the first step
 const START_MS = 900; // before the first step, and after the last one
 
-/** Runs in the page: a point on a mark that a press reaches, because the middle of an arc can be outside of it. */
+/**
+ * Runs in the page. Finds a point on a mark that a press reaches, because the middle of an arc can be outside
+ * of it.
+ */
 function pointOn({ chart, name }) {
 	const card = document.querySelector(`.cfc-card[data-type="${chart}"]`);
 	const mark = [...card.querySelectorAll('[role=button], button')].find((each) =>
@@ -196,7 +200,7 @@ const server = await createServer({
 	configFile: false,
 	publicDir: 'static',
 	cacheDir: 'node_modules/.vite-previews',
-	// Without this, Vite finds the packages of the custom charts during a recording, and reloads the page.
+	// Without this, Vite finds the packages of the custom charts during a recording and reloads the page.
 	optimizeDeps: { entries: ['scripts/previews/page.html', 'src/lib/own/*.js'] },
 	logLevel: 'error'
 });

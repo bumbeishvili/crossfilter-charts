@@ -1,4 +1,4 @@
-# Publishes the site on GitHub Pages after every push to main. Vercel publishes the same site on its own.
+# Publishes the site on GitHub Pages after every push to main. Vercel publishes the same site separately.
 name: GitHub Pages
 
 on:

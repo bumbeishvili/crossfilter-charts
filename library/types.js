@@ -1,8 +1,7 @@
 import { loadIcons } from './icons.js';
 
 /**
- * The file of each built-in chart type. It is only downloaded when a config uses the type, so a page never
- * loads the code of charts that it doesn't show. To add a type:
+ * The file of each built-in chart type. A page downloads it when a config uses the type. To add a type:
  *
  *   1. Write the class in `charts/`, and describe the type in `types` at the end of that file:
  *        Chart        the class
@@ -12,8 +11,9 @@ import { loadIcons } from './icons.js';
  *        needsColor   whether it can't be drawn without a color field
  *        width        in columns, out of 12
  *        heading      the default title of the card
- *        about        the text behind the info button. {rows}, {field}, {x} … are replaced with names from
- *                     the config
+ *        about        the text behind the info button. It can contain {rows}, {field}, {x} and so on, which
+ *                     become names from the config. {amount} becomes "orders" or "sum of Price", and {more}
+ *                     becomes "more orders" or "a higher sum of Price". A function gets the config.
  *        check        optional: returns more messages about mistakes in a config
  *   2. Add the file to this list.
  *   3. Add its texts to `docs/texts.js`, and run `npm run docs`.
@@ -69,8 +69,8 @@ export async function loadTypes(names) {
 }
 
 /**
- * The names of the field kinds in messages. "ordered" includes hours, weekdays, months and any category
- * with an order.
+ * The names of the field kinds in messages. "ordered" includes hours, weekdays, months and any category with an
+ * order.
  */
 export const KIND_WORDS = {
 	number: 'number',

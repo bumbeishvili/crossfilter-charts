@@ -7,7 +7,7 @@ const SEAT = 0.42; // the radius of a seat, as a share of the distance between t
 const NAME_ROOM = 24; // for the name of the value below the center of the half circle
 const ROOM_ABOVE = 46; // for a name with its value and its line
 
-/** The share of each value, as seats in a half circle like the ones used for election results. */
+/** The share of each value, as seats in a half circle, like an election result. */
 export class Parliament extends ShareChart {
 	constructor(ownAttrs) {
 		super({
@@ -85,7 +85,7 @@ export class Parliament extends ShareChart {
 
 /**
  * The places of the seats, from left to right: { row, angle }, with 1 as the radius of the last row. `distance`
- * is the space between two rows, which is about the same as between two seats of a row.
+ * is the space between two rows. Two seats of a row are about as far apart.
  */
 function seatsOf(count) {
 	const rowsFor = (rows) => {
@@ -146,6 +146,6 @@ export const types = {
 		},
 		heading: '{field}',
 		about:
-			'Every seat stands for the same share of the {rows}. Click a group of seats or its name to filter by it. Click it again to clear the filter.'
+			'Every seat is the same share of the {amount}. Click a group of seats or its name to filter by it. Click it again to clear the filter.'
 	}
 };

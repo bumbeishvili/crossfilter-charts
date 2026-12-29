@@ -1,7 +1,7 @@
 const PREFIX = 4; // letters
 
 /**
- * Sorts row numbers by unsigned 32-bit keys: a radix sort with four passes, which takes milliseconds for a
+ * Sorts row numbers by unsigned 32-bit keys, with a radix sort in four passes. It takes milliseconds for a
  * million rows.
  */
 function radixSort(keys) {
@@ -43,7 +43,7 @@ function settle(rows, values) {
 	return rows;
 }
 
-/** Sorts text by its first letters, and then rows with the same first letters by the whole text. */
+/** Sorts text by its first letters. Rows with the same first letters are then sorted by the whole text. */
 function sortTexts(count, get) {
 	const lower = Array.from({ length: count }, (_, i) => get(i)?.trim().toLowerCase() || null);
 	const keys = new Uint32Array(count);

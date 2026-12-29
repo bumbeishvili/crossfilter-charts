@@ -1,10 +1,10 @@
 /**
- * Creates the sample that the front page shows until all foods have loaded, static/data/foods-sample*.cfc:
+ * Creates static/data/foods-sample*.cfc, the sample that the front page shows until all foods have loaded:
  *
  *   node scripts/pack-sample.js
  *
- * Run it after pack-foods.js. The sample has the same bins and the same order of values as all foods, so the charts keep
- * their axes and colors when the other foods arrive.
+ * Run it after pack-foods.js. The sample has the same bins and the same order of values as all foods. The
+ * charts then keep their axes and colors when the other foods arrive.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as d3 from 'd3';
@@ -22,7 +22,7 @@ const open = async (file) => {
 	};
 };
 
-/** Every nth row, and the first and last date, so that the time axis has the same ends. */
+/** Every nth row, and the first and last date. The time axis then has the same ends. */
 function chooseRows(count, dates) {
 	const step = count / COUNT;
 	const even = d3.range(COUNT).map((i) => Math.floor(i * step));

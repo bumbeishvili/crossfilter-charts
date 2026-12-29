@@ -43,7 +43,7 @@ const foods = await storeOfColumns(
 	}
 );
 
-test('the docs, the schema and the types are current: run "npm run docs"', async () => {
+test('the docs, the schema and the types are up to date. If not, run "npm run docs"', async () => {
 	const options = await prettier.resolveConfig(new URL('library/index.d.ts', root));
 	const files = Object.entries(makeDocs());
 	assert.equal(files.length, 6);
@@ -55,19 +55,19 @@ test('the docs, the schema and the types are current: run "npm run docs"', async
 	}
 });
 
-test('the example of every chart type is right', async () => {
+test('the example of every chart type has no mistakes', async () => {
 	const examples = Object.values(CHART_TYPES).map(({ example }) => example);
 	assert.equal(examples.length, 25);
 	assert.deepEqual(await checkConfig({ charts: examples }, foods), []);
 });
 
-test('the README and the package name the right number of chart types', () => {
+test('the README and package.json have the right number of chart types', () => {
 	const count = `${Object.keys(CHART_TYPES).length} `;
 	assert.ok(JSON.parse(read('package.json')).description.includes(`${count}linked chart types`));
 	assert.ok(read('README.md').includes(`${count}chart types`));
 });
 
-test('every type draws all of its settings from the chart', () => {
+test('every chart class has all settings of its type', () => {
 	Object.entries(CHART_TYPES).map(([type, { Chart, fields, options, shared }]) => {
 		const chart = new Chart();
 		[...Object.keys(fields), ...Object.keys(options), ...shared, 'height'].map((name) =>
@@ -82,7 +82,7 @@ test('every theme has only known keys', () => {
 	);
 });
 
-test('the types name everything that the library exports', () => {
+test('the types include everything that the library exports', () => {
 	const files = { index: library, charts, map };
 	Object.entries(files).map(([file, exported]) => {
 		const types = read(`library/${file}.d.ts`);
@@ -97,7 +97,7 @@ test('the types name everything that the library exports', () => {
 	});
 });
 
-test('mistakes in a config are named with what was probably meant', async () => {
+test('an error in a config names the mistake and suggests a fix', async () => {
 	const problemsOf = async (config) => (await checkConfig(config, foods)).join('\n');
 	const expected = [
 		[{ chart: [] }, /no setting "chart".*"charts"/],
@@ -132,7 +132,7 @@ test('the README shows every chart type in an animated preview', () => {
 		Object.values(SCENES).flatMap(({ charts }) => charts.map(({ type }) => type))
 	);
 	const missing = Object.entries(TYPES).filter(
-		([type, { title }]) => !shown.has(type) || !readme.includes(`- **${title}**: `)
+		([type, { title }]) => !shown.has(type) || !readme.includes(`- **${title}** `)
 	);
 	assert.deepEqual(missing, []);
 	const files = Object.keys(SCENES).flatMap((name) => [`${name}.webp`, `${name}-still.webp`]);

@@ -59,7 +59,7 @@ export function binCodes(values, edges) {
 	const isEven = edges.every(
 		(edge, i) => !i || Math.abs(edge - edges[i - 1] - width) < width * 1e-6
 	);
-	// In uneven bins, such as months, the search starts where the value would be if they were even.
+	// Bins such as months are uneven. The search starts where the value would be in even bins.
 	const average = (edges[count] - edges[0]) / count;
 	const last = count - 1;
 	for (let i = 0; i < values.length; i++) {

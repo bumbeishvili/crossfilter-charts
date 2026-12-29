@@ -6,7 +6,7 @@ const GAP = 1.5;
 const PALEST = 0.09;
 const ROOT = 0.4; // makes small counts easier to see
 
-/** A grid of two fields. Darker cells have more rows, or a higher average. */
+/** A grid of two fields. A darker cell has more rows, or a higher average. */
 export class Heatmap extends GridChart {
 	constructor(ownAttrs) {
 		super({ color: undefined, ...ownAttrs });
@@ -92,6 +92,6 @@ export const types = {
 		options: { limit: { type: 'number', default: 14 } },
 		heading: '{y} and {x}',
 		about:
-			'Darker cells have more {rows}. Click a cell to filter by its row and column. If both axes are ordered, you can also drag to select an area.'
+			'A darker cell has {more}. Click a cell to filter by its row and column. If both axes have an order, you can drag to select an area.'
 	}
 };

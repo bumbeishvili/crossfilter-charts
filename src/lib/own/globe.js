@@ -5,7 +5,7 @@ import { allCountries, placeOf } from 'crossfilter-charts/map';
 addChartType('globe', {
 	icon: 'globe',
 	about:
-		'Darker countries have more {rows}. Drag to rotate the globe, and click a country to filter by it.',
+		'A darker country has more {rows}. Drag to turn the globe. Click a country to filter by it.',
 	fields: { field: { accepts: ['category', 'list'] } },
 	options: { limit: { type: 'number', default: 300 } },
 	height: 400,
@@ -66,7 +66,7 @@ addChartType('globe', {
 			);
 		};
 
-		// Rotate to the country with the most rows while the colors change.
+		// Turn to the country with the most rows while the colors change.
 		const largest = d3.greatest(
 			placed.filter(({ isOn }) => isOn),
 			({ value }) => value

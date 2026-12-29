@@ -11,7 +11,18 @@ const OWN = ['type', 'title', 'about', 'icon', 'width'];
 const SELF_EVIDENT = ['number', 'donut', 'sunburst']; // these charts don't need a summary line
 const FACT_MS = 120; // the summary line updates when a drag pauses
 
-/** Replaces placeholders in a text with names from the config: "How many {rows} there are for each {field}." */
+/**
+ * What the size or the color of a mark means: "orders", "sum of Revenue" or "average Price". `more` is the text for a
+ * larger mark: "more orders" or "a higher sum of Revenue".
+ */
+function measureOf({ sum, average }, store, rows) {
+	const field = sum ?? average;
+	if (!field) return { amount: rows, more: `more ${rows}` };
+	const amount = `${sum ? 'sum of' : 'average'} ${store.field(field).label}`;
+	return { amount, more: `a higher ${amount}` };
+}
+
+/** Puts names from the config into a text: "A longer bar means {more}." */
 function fillIn(text, names) {
 	return text.replace(/\{(\w+)\}/g, (_, name) => {
 		if (name === 'Rows') return names.rows.charAt(0).toUpperCase() + names.rows.slice(1);
@@ -19,7 +30,7 @@ function fillIn(text, names) {
 	});
 }
 
-/** A card with a chart, its title, an explanation, a summary line and a button to clear its filter. */
+/** A card with a title, an info text, a summary line, the chart and a button to clear its filter. */
 export class Card {
 	constructor({ config, store, theme, rows, boardColor }) {
 		const type = CHART_TYPES[config.type];
@@ -37,16 +48,19 @@ export class Card {
 				.filter((role) => settings[role])
 				.map((role) => [role, store.field(settings[role]).label])
 		);
-		const names = { ...labels, rows };
-		const heading =
-			typeof type.heading === 'function'
-				? type.heading(
-						{ ...config, show: config.show ?? type.options.show?.default },
-						store.field(config[roles[0]])
-					)
-				: type.heading;
-		this.title = config.title ?? fillIn(heading, names);
-		this.about = config.about ?? fillIn(type.about, names);
+		const names = { ...measureOf(config, store, rows), ...labels, rows };
+		const textOf = (text) =>
+			fillIn(
+				typeof text === 'function'
+					? text(
+							{ ...config, show: config.show ?? type.options.show?.default },
+							store.field(config[roles[0]])
+						)
+					: text,
+				names
+			);
+		this.title = config.title ?? textOf(type.heading);
+		this.about = config.about ?? textOf(type.about);
 		this.chart = new type.Chart();
 		const given = Object.entries(settings).filter(
 			([name, value]) => !OWN.includes(name) && value !== undefined
@@ -78,7 +92,7 @@ export class Card {
 			{ 'aria-label': `About this chart: ${title}`, hidden: !this.about },
 			icon(Info)
 		);
-		// On touch screens, "enter" fires just before "click" and would open the text twice.
+		// A tap fires "enter" before "click". The click would then close the text again.
 		info.addEventListener(
 			'pointerenter',
 			(event) => event.pointerType === 'mouse' && this.showAbout(true)
@@ -229,7 +243,7 @@ export class Card {
 		this.foot.style.display = buttons.length ? '' : 'none';
 	}
 
-	/** The number of rows without a value in a field, among rows that pass all other filters. */
+	/** How many rows without a value in the field pass all other filters. */
 	countMissing(field) {
 		this.missingViews ??= new Map();
 		if (!this.missingViews.has(field)) {

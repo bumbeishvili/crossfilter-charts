@@ -1,13 +1,13 @@
 import * as d3 from 'd3';
 
-/** Drawing on a canvas, for charts with more marks than a browser can handle as elements. */
+/** Draws on a canvas, for charts with more marks than a browser can handle as elements. */
 
 const ENTER_MS = 900;
 
 /**
- * Draws on the canvas of a chart, with the same origin as its SVG. `paint` receives the context and a share: in the
- * entrance animation, it draws more and more of the marks, up to 1. After a filter, the old picture fades into the
- * new one, so that marks that are in both stay as they are.
+ * Draws on the canvas of a chart, with the same origin as its SVG. `paint` receives the context and a share. In
+ * the entrance animation, the share grows to 1, and `paint` draws that part of the marks. After a filter, the
+ * old picture fades into the new one. Marks that are in both don't change.
  */
 export function drawOnCanvas(chart, paint) {
 	const { d3Container, svgWidth, svgHeight, marginLeft, marginTop, hasEntered, isEntering } =

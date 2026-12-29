@@ -9,7 +9,7 @@ import { rowColors, rowTip } from './rows.js';
 const REACH = 12; // pixels, the maximum distance between the pointer and a dot
 const FADED = 0.12;
 
-/** One dot for each row, or for an even sample of them when there are many. Drawn on a canvas. */
+/** One dot for each row, or for an even sample of them. The dots are on a canvas. */
 export class Scatter extends GridChart {
 	constructor(ownAttrs) {
 		super({
@@ -33,7 +33,7 @@ export class Scatter extends GridChart {
 		return ['x', 'y'].map((name) => this.side(name).field.name);
 	}
 
-	/** Whether a row can be one of the dots, by its position among the bins. */
+	/** Whether a row can be a dot. This depends on its position among the bins. */
 	isShown() {
 		return true;
 	}
@@ -68,7 +68,7 @@ export class Scatter extends GridChart {
 		const box = this.pickedBox();
 		const isIn = (d) =>
 			!box || (d.x >= box.x[0] && d.x <= box.x[1] && d.y >= box.y[0] && d.y <= box.y[1]);
-		// The more dots there are, the smaller and more transparent they are, so that dense areas stay readable.
+		// With more dots, each one is smaller and more transparent, so that readers can see dense areas.
 		const crowd = data.length / (chartWidth * svgHeight);
 		const radius = crowd > 0.25 ? 0.9 : crowd > 0.05 ? 1.4 : crowd > 0.01 ? 2 : 3.2;
 		const strength = crowd > 0.05 ? 0.5 : 0.7;
@@ -155,6 +155,6 @@ export const types = {
 		options: { limit: { type: 'number', default: 20000 }, name: { type: 'field', default: null } },
 		heading: '{x} and {y}',
 		about:
-			'Each dot is one of the {rows}. Large datasets are shown as an even sample. Drag to select an area, and click the selection to clear it.'
+			'Each dot is one of the {rows}. A large dataset shows an even sample. Drag to select an area. Click the selection to clear it.'
 	}
 };

@@ -5,8 +5,10 @@ import { Chart } from './chart.js';
 export const ROOT = 'root';
 
 /**
- * The base class of tree charts. It adds up the leaves for every node. A category works as well, as a
- * tree with one level. An item has an `id`, a `name`, a `level` from 1, its `parent` and `children`.
+ * The base class of tree charts. It adds up the leaves for every node. A category works too, as a tree with one
+ * level.
+ *
+ * An item has an `id`, a `name`, a `level` from 1, its `parent` and `children`.
  */
 export class TreeChart extends Chart {
 	constructor(ownAttrs) {
@@ -69,7 +71,10 @@ export class TreeChart extends Chart {
 		return grow(null, 1);
 	}
 
-	/** The children of each node, sorted by their size in the whole dataset, so that the order never changes. */
+	/**
+	 * The children of each node, in the order of their size in the whole dataset. A filter doesn't change this
+	 * order.
+	 */
 	childrenOf(nodes) {
 		if (!this.children) {
 			const { codes, size } = this.treeField();

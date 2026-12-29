@@ -19,7 +19,7 @@ export function textWidth(text, { size = 12, weight = 400, font = 'sans-serif' }
 /** Clears the cached widths, which change when a web font loads. */
 export const forgetWidths = () => widths.clear();
 
-/** Shortens a text with an ellipsis if it is too wide. Returns an empty string if fewer than two letters fit. */
+/** Shortens a text that is too wide, with "…" at the end. Returns an empty string if fewer than two letters fit. */
 export function fitText(text, width, style) {
 	if (textWidth(text, style) <= width) return text;
 	const length =
@@ -29,7 +29,7 @@ export function fitText(text, width, style) {
 	return length < 2 ? '' : text.slice(0, length).trimEnd() + DOTS;
 }
 
-/** Splits a text into lines if they fit the height, or else returns one shortened line. */
+/** Splits a text into lines if they fit the height. Otherwise it returns one shortened line. */
 export function linesFor(text, width, height, lineHeight, style) {
 	const lines = wrapText(text, width, style);
 	return lines.length && lines.length * lineHeight <= height
@@ -49,7 +49,7 @@ export function wrapText(text, width, style) {
 
 const decimalsOf = (text) => /\.(\d+)/.exec(text)?.[1].length ?? 0;
 
-/** Writes a number that counts up or down to `end`, with no more decimals than `end` has. */
+/** Writes a number that counts up or down to `end`. It has as many decimals as `end`, or fewer. */
 export function writeOnTheWay(value, end, format) {
 	const most = decimalsOf(format(end));
 	const isShort = (text) => decimalsOf(text) <= most;

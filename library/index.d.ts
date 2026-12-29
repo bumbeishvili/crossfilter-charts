@@ -81,11 +81,11 @@ export type FieldType = 'number' | 'date' | 'category' | 'list' | 'text' | 'tree
 export type Kind = 'number' | 'date' | 'ordered' | 'category' | 'list' | 'tree' | 'text';
 
 export interface ThemeOptions {
-	/** The theme to start from. The other keys override it. */
+	/** The theme to start from. The other keys change it. */
 	base?: ThemeName;
-	/** The page background. */
+	/** The background of the page. */
 	page?: string;
-	/** The card background. */
+	/** The background of the cards. */
 	panel?: string;
 	/** The background of buttons and empty bars. */
 	raised?: string;
@@ -95,19 +95,19 @@ export interface ThemeOptions {
 	ink?: string;
 	/** The color of secondary text. */
 	muted?: string;
-	/** The color of buttons, of marks without a color field, and of the border around a card with an active filter. */
+	/** The color of buttons, of charts without a color field, and of the border of a card with a filter. */
 	accent?: string;
 	/** The color of text on top of the accent color. */
 	onAccent?: string;
-	/** The background of icons and filter labels. Defaults to a light tint of the accent. */
+	/** The background of icons and filter labels. By default, a light shade of the accent. */
 	accentSoft?: string;
-	/** The colors for unordered values, as a list. */
+	/** The colors for values without an order, as a list. */
 	palette?: string[];
-	/** The colors for ordered values, as a list from first to last. */
+	/** The colors for values with an order, as a list from first to last. */
 	scale?: string[];
 	/** The color of the "Other" group. */
 	other?: string;
-	/** The color of rows without a value. Defaults to the color of "Other". */
+	/** The color of rows without a value. By default, the color of "Other". */
 	missing?: string;
 	/** The color of countries on the map. */
 	land?: string;
@@ -117,47 +117,47 @@ export interface ThemeOptions {
 	headingFont?: string;
 	/** The font weight of titles, from 400 to 900. */
 	headingWeight?: number;
-	/** The corner radius in pixels. */
+	/** The radius of the corners in pixels. */
 	radius?: number;
-	/** The width of the card border in pixels. */
+	/** The width of the border of a card in pixels. */
 	border?: number;
 	/** The width of the line at the top of a card in pixels. */
 	topRule?: number;
-	/** The color of the card border. */
+	/** The color of the border of a card. */
 	frame?: string;
-	/** A CSS box shadow for cards. */
+	/** The CSS box shadow of a card. */
 	shadow?: string;
-	/** Set to true for dark themes. */
+	/** Set it to true for a dark theme. */
 	isDark?: boolean;
-	/** The name shown in the theme switcher. */
+	/** The name on the button of the theme. */
 	label?: string;
 }
 export type Theme = ThemeName | ThemeOptions;
 
 export interface FieldOptions {
-	/** The field type. Set it when the detected type is wrong. */
+	/** The field type. Set it if the detected type is wrong. */
 	type?: 'number' | 'date' | 'category' | 'list' | 'text' | 'tree';
-	/** The name shown to readers. */
+	/** The name that readers see. */
 	label?: string;
-	/** The source column, if it has a different name than the field, or a function that calculates the value: `(row) => row.price * row.quantity`. */
+	/** The column with the data, if its name is different. Or a function that calculates the value: `(row) => row.price * row.quantity`. */
 	from?: string | ((row: Record<string, any>) => unknown);
-	/** The values in order: `["low", "mid", "high"]`. Charts sort and color the values in this order. */
+	/** The values in order: `["low", "mid", "high"]`. Charts sort and color them in this order. */
 	order?: Array<string | number | boolean>;
-	/** Display names for values: `{ de: "Germany" }`. */
+	/** The names that readers see for the values: `{ de: "Germany" }`. */
 	labels?: Record<string, string>;
-	/** The color of each value, as an object or as a list in value order. */
+	/** The color of each value, as an object or as a list in the order of the values. */
 	colors?: Record<string, string> | string[];
-	/** The icon of each value, used in treemap titles. */
+	/** The icon of each value. Bars, donuts and treemaps show it. */
 	icons?: Record<string, IconName>;
-	/** The character between items. By default it is detected, with a comma as the fallback. */
+	/** The character between the items. The library detects `|` and `;`. Otherwise it uses a comma. */
 	separator?: string;
-	/** The columns that form the hierarchy, from the top level down: `["continent", "country", "city"]`. */
+	/** The columns of the hierarchy, from the top level down: `["continent", "country", "city"]`. */
 	levels?: string[];
-	/** The approximate number of bins, or a list of bin edges. */
+	/** The approximate number of bins, or a list of their edges. */
 	bins?: number | number[];
-	/** The scale of the bins. By default, very skewed numbers use a log scale. */
+	/** The scale of the bins. By default, a number gets a log scale if its largest values are far above the median. */
 	scale?: 'linear' | 'log';
-	/** The minimum and maximum of the axis. Values outside this range are counted in the first or last bin. */
+	/** The minimum and the maximum of the axis. The first and the last bin also count the values outside. */
 	domain?: [number, number];
 	/** Text before the number, such as `"$"`. */
 	prefix?: string;
@@ -165,9 +165,9 @@ export interface FieldOptions {
 	suffix?: string;
 	/** A d3-format specifier, such as `",.2f"`. */
 	format?: string;
-	/** The length of each time step. By default it depends on the date range. */
+	/** The length of each step of time. By default, it depends on the first and the last date. */
 	step?: 'hour' | '6 hours' | 'day' | 'week' | 'month' | 'quarter' | 'year';
-	/** Links the text in the table to a URL. `"https://example.com/{id}"` inserts the `id` field of the row, and `"{value}"` inserts the text itself. */
+	/** Makes the text in the table a link. `"https://example.com/{id}"` gets the `id` field of the row, and `"{value}"` gets the text. */
 	link?: string;
 }
 
@@ -175,8 +175,8 @@ export interface FieldOptions {
 export type Data =
 	string | object[] | Record<string, ArrayLike<unknown>> | Uint8Array | ArrayBuffer;
 /**
- * A value, a list of values, or [from, to] for numbers and dates, with null for an open end.
- * For lists, { all: [...] } keeps only the rows that have every value.
+ * A value, a list of values, or [from, to] for numbers and dates. In [from, to], null is an open end.
+ * For lists, { all: [...] } keeps the rows that have every value.
  */
 export type FilterValue =
 	| string
@@ -188,194 +188,194 @@ export type FilterValue =
 export type Filters = Record<string, FilterValue>;
 
 export interface CardOptions {
-	/** The card title. Defaults to the field label. */
+	/** The title of the card. By default, it comes from the labels of the fields. */
 	title?: string;
 	/** The text behind the info button. Every chart type has a default. */
 	about?: string;
 	/** The icon next to the title. */
 	icon?: IconName;
-	/** The width of the card, out of 12 columns. By default, cards stretch to fill each row. */
+	/** The width of the card in columns, out of 12. By default, cards stretch to fill each row. */
 	width?: number;
 	/** The minimum height of the chart, in pixels. */
 	height?: number;
 }
 
-/** Shows a single number for the filtered rows: a count, sum, average, median, minimum or maximum. */
+/** Shows one number for the filtered rows: a count, sum, average, median, minimum or maximum. */
 export interface NumberChart extends CardOptions {
 	type: 'number';
-	/** The name of a number field. The field to measure. Leave it out to count rows. */
+	/** The name of a number field. The field to measure. Without it, the chart counts rows. */
 	field?: string;
-	/** The statistic to show. */
+	/** The number to show. */
 	show?: 'count' | 'sum' | 'average' | 'median' | 'min' | 'max';
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
 }
 
-/** Shows how a category splits into parts. It works best with eight values or fewer. */
+/** Shows how a category splits into parts. Use it for up to eight values. */
 export interface DonutChart extends CardOptions {
 	type: 'donut';
 	/** The name of a category field. Each value becomes a slice. */
 	field: string;
-	/** The maximum number of slices. The rest are grouped into "Other". */
+	/** The most slices to show. "Other" has the remaining values. */
 	limit?: number;
-	/** Writes the names and values next to the shape. */
+	/** Shows the names and values next to the chart. */
 	hasLegend?: boolean;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
 }
 
-/** Shows the shares of a category as seats in a half circle, the way election results are often shown. */
+/** Shows the shares of a category as seats in a half circle, like an election result. */
 export interface ParliamentChart extends CardOptions {
 	type: 'parliament';
 	/** The name of a category field. Each value becomes a group of seats. */
 	field: string;
-	/** The number of seats. Every seat stands for the same share of the rows. */
+	/** The number of seats. Every seat is the same share of the rows. */
 	seats?: number;
-	/** The maximum number of groups. The rest are grouped into "Other". */
+	/** The most groups to show. "Other" has the remaining values. */
 	limit?: number;
-	/** Writes the names and values next to the shape. */
+	/** Shows the names and values next to the chart. */
 	hasLegend?: boolean;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
 }
 
-/** Ranks the values of a category or list. It shows up to 10 values at once, and adds a search box when there are more. It handles thousands of values. */
+/** Ranks the values of a category or list. With more than 10 values, readers get a search box. It works with thousands of values. */
 export interface BarsChart extends CardOptions {
 	type: 'bars';
 	/** The name of a category or a list field. Each value becomes a row. */
 	field: string;
-	/** The maximum number of rows. By default, all of them if there are up to 10, and otherwise as many as fit. */
+	/** The most rows to show. By default, the chart shows all of up to 10 values. With more values, it shows as many as fit. */
 	limit?: number;
-	/** Shows a search box. By default, it appears when the field has more than 10 values. */
+	/** Shows a search box. By default, it appears if the field has more than 10 values. */
 	search?: boolean;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
-	/** Averages this number field instead of counting rows. */
+	/** Shows the average of this number field. By default, the chart counts rows. */
 	average?: string;
 }
 
-/** Compares the values of a category or list as columns, stacked by color. Use bars if there are many values or the names are long. */
+/** Compares the values of a category or list as columns, split by color. If there are many values or long names, use bars. */
 export interface ColumnsChart extends CardOptions {
 	type: 'columns';
 	/** The name of a category or a list field. Each value becomes a column. */
 	field: string;
-	/** Stretches every column to 100% to compare shares. */
+	/** Makes every column 100% high, so that readers can compare shares. */
 	share?: boolean;
-	/** Places the colors side by side instead of on top of each other. */
+	/** Places the colors next to each other. By default, they are on top of each other. */
 	isGrouped?: boolean;
-	/** The maximum number of columns. A narrow chart shows fewer. */
+	/** The most columns to show. A narrow chart shows fewer. */
 	limit?: number;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
-	/** Averages this number field instead of counting rows. */
+	/** Shows the average of this number field. By default, the chart counts rows. */
 	average?: string;
 }
 
-/** Shows the distribution of a number, or counts rows by date or ordered category. */
+/** Shows how many rows have each value of a number, a date or an ordered category. */
 export interface HistogramChart extends CardOptions {
 	type: 'histogram';
 	/** The name of a number, a date or an ordered category field. The x axis. */
 	field: string;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
-	/** Averages this number field instead of counting rows. */
+	/** Shows the average of this number field. By default, the chart counts rows. */
 	average?: string;
 }
 
-/** Shows how totals change over time or across a number range, stacked by color. */
+/** Shows how totals change over time or along a number, split by color. */
 export interface AreaChart extends CardOptions {
 	type: 'area';
 	/** The name of a number, a date or an ordered category field. The x axis, usually a date. */
 	field: string;
-	/** Stacks every point to 100% to show shares. */
+	/** Makes every point 100% high, so that the colors show shares. */
 	share?: boolean;
-	/** Starts with a logarithmic scale, which makes low points visible next to high ones. Readers can turn it on and off with the "Log scale" button. */
+	/** Starts with a log scale, which makes low points visible next to high ones. The "Log scale" button turns it on and off. */
 	log?: boolean;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
-	/** Averages this number field instead of counting rows. */
+	/** Shows the average of this number field. By default, the chart counts rows. */
 	average?: string;
 }
 
-/** Shows how the mix of a category changes over time or across a number range. Use it when the overall shape matters more than exact values. */
+/** Shows how the mix of a category changes over time or along a number. Readers see the shape well, but not the exact values. */
 export interface StreamChart extends CardOptions {
 	type: 'stream';
 	/** The name of a number, a date or an ordered category field. The x axis, usually a date. */
 	field: string;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
 }
 
-/** Compares the values of a category over time or across a number range, with one line per value. */
+/** Compares the values of a category over time or along a number, with a line for each value. */
 export interface LinesChart extends CardOptions {
 	type: 'lines';
 	/** The name of a number, a date or an ordered category field. The x axis, usually a date. */
 	field: string;
-	/** Shows each line as a share of the total at that point. */
+	/** Shows each value as a share of the total at that point. */
 	share?: boolean;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
 }
 
-/** Compares the distribution of a number across categories. */
+/** Compares the distribution of a number between categories, with a small hill for each one. */
 export interface RidgelineChart extends CardOptions {
 	type: 'ridgeline';
 	/** The name of a number, a date or an ordered category field. The x axis. */
 	x: string;
-	/** The name of a category or a list field. Each value becomes a ridge. */
+	/** The name of a category or a list field. Each value becomes a ridge, which is one of the hills. */
 	y: string;
-	/** The maximum number of ridges. */
+	/** The most ridges to show. */
 	limit?: number;
 }
 
-/** Compares the median and range of a number across categories. The box covers the middle 50% of the rows, and the whiskers run from the 5th to the 95th percentile. */
+/** Compares the median and the range of a number between categories. A box covers the middle 50% of the rows. The thin lines at its sides cover 90%. */
 export interface BoxChart extends CardOptions {
 	type: 'box';
-	/** The name of a number field. The number to summarize. */
+	/** The name of a number field. The number to compare. */
 	x: string;
 	/** The name of a category or a list field. Each value becomes a box. */
 	y: string;
-	/** The maximum number of boxes. */
+	/** The most boxes to show. */
 	limit?: number;
 }
 
-/** Shows which combinations of two fields are most common, or where the average of a third field is highest. */
+/** Shows which combinations of two fields have the most rows. It can also show the average of a third field. */
 export interface HeatmapChart extends CardOptions {
 	type: 'heatmap';
 	/** The name of a number, a date, a category or a list field. The columns. */
 	x: string;
 	/** The name of a number, a date, a category or a list field. The rows. */
 	y: string;
-	/** The maximum number of columns and rows for a field without an order. */
+	/** The most columns and the most rows to show for a field without an order. */
 	limit?: number;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
-	/** Averages this number field instead of counting rows. */
+	/** Shows the average of this number field. By default, the chart counts rows. */
 	average?: string;
 }
 
-/** Shows one square for each day, so that unusual days and weekly patterns stand out. */
+/** Shows a square for each day. Use it to find unusual days and to compare weekdays. */
 export interface CalendarChart extends CardOptions {
 	type: 'calendar';
 	/** The name of a date field. The date. */
 	field: string;
-	/** The number of years to show, counted back from the last one in the data. */
+	/** The number of years to show. The last one is the last year in the data. */
 	years?: number;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
-	/** Averages this number field instead of counting rows. */
+	/** Shows the average of this number field. By default, the chart counts rows. */
 	average?: string;
 }
 
@@ -384,158 +384,158 @@ export interface RadialChart extends CardOptions {
 	type: 'radial';
 	/** The name of an ordered category field. For example, `added.hour`. */
 	field: string;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
 }
 
-/** Shows a hierarchy with many values, up to three levels at a time. */
+/** Shows a hierarchy as boxes inside boxes, with up to three levels. */
 export interface TreemapChart extends CardOptions {
 	type: 'treemap';
-	/** The name of a tree or a category field. A category is drawn as a single level. */
+	/** The name of a tree or a category field. A tree. A category works too, and has one level. */
 	field: string;
-	/** The number of levels to draw. */
+	/** The number of levels to show. */
 	levels?: number;
-	/** The maximum number of boxes inside each box. The rest are grouped into "Other". */
+	/** The most boxes inside each box. "Other" has the remaining values. */
 	limit?: number;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
 }
 
-/** Shows the shares of a hierarchy as rings, with the top level on the inside. */
+/** Shows a hierarchy as rings, with the main groups on the inside. */
 export interface SunburstChart extends CardOptions {
 	type: 'sunburst';
 	/** The name of a tree or a category field. Each level becomes a ring. */
 	field: string;
-	/** The number of rings to draw. */
+	/** The number of rings to show. */
 	levels?: number;
-	/** The maximum number of arcs inside each arc. The rest are grouped into "Other". */
+	/** The most segments around each segment. "Other" has the remaining values. */
 	limit?: number;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
 }
 
-/** Shows the most common values of a category or list as bubbles. Use bars if readers need to compare exact values. */
+/** Shows the most common values of a category or list as bubbles. If readers need exact values, use bars. */
 export interface PackChart extends CardOptions {
 	type: 'pack';
 	/** The name of a category or a list field. Each value becomes a bubble. */
 	field: string;
-	/** The maximum number of bubbles. */
+	/** The most bubbles to show. */
 	limit?: number;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
 }
 
-/** Shows which values of a list appear together, as circles that are linked by lines. */
+/** Shows which values of a list appear together, as circles with lines between them. */
 export interface NetworkChart extends CardOptions {
 	type: 'network';
 	/** The name of a list field. Each value of the list becomes a circle. */
 	field: string;
-	/** How many links each value gets, starting with the values it appears with most often. */
+	/** The number of lines for each value. They go to the values that it appears with most often. */
 	links?: number;
-	/** The maximum number of circles. */
+	/** The most circles to show. */
 	limit?: number;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
 }
 
-/** Shows countries on a zoomable map. It recognizes English names and two-letter codes. */
+/** Shows countries on a map. It knows their English names and two-letter codes. */
 export interface MapChart extends CardOptions {
 	type: 'map';
 	/** The name of a category or a list field. The country names or codes. */
 	field: string;
-	/** Use bubbles for amounts and fill for averages. */
+	/** Use bubbles for amounts, and fill for averages. */
 	show?: 'bubbles' | 'fill';
-	/** Shows zoom buttons, and lets readers pinch and drag the map. */
+	/** Shows zoom buttons, and lets readers zoom with two fingers and drag the map. */
 	hasZoom?: boolean;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
-	/** Averages this number field instead of counting rows. */
+	/** Shows the average of this number field. By default, the chart counts rows. */
 	average?: string;
 }
 
-/** Shows places on a zoomable map of the countries, with one dot per row. Large datasets are sampled evenly, and zooming in shows more of the rows. */
+/** Shows places on a map, with a dot for each row. A large dataset shows an even sample of its rows. Zoom in to see more of them. */
 export interface DotmapChart extends CardOptions {
 	type: 'dotmap';
 	/** The name of a number field. The degrees north, from -90 to 90. */
 	latitude: string;
 	/** The name of a number field. The degrees east, from -180 to 180. */
 	longitude: string;
-	/** The maximum number of dots. */
+	/** The most dots to show. */
 	limit?: number;
-	/** The field to use as the tooltip title. Defaults to the first text field. */
+	/** The field for the title of the tooltip. By default, the first text field. */
 	name?: string;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
 }
 
-/** Shows how two categories relate, with bands between their values. */
+/** Shows how many rows two categories share, as bands between their values. */
 export interface SankeyChart extends CardOptions {
 	type: 'sankey';
 	/** The name of a category field. The left side. */
 	from: string;
 	/** The name of a category field. The right side. */
 	to: string;
-	/** The maximum number of values on each side. The rest are grouped into "Other". */
+	/** The most values on each side. "Other" has the remaining values. */
 	limit?: number;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
 }
 
-/** Compares shares across groups of different sizes. */
+/** Compares shares in groups of different sizes. A wider column has more rows. */
 export interface MosaicChart extends CardOptions {
 	type: 'mosaic';
 	/** The name of a category field. Each value becomes a column. */
 	x: string;
 	/** The name of a category field. The category that splits each column. */
 	y: string;
-	/** The maximum number of columns. The rest are grouped into "Other". */
+	/** The most columns to show. "Other" has the remaining values. */
 	limit?: number;
-	/** Sums this number field instead of counting rows. */
+	/** Adds up this number field. By default, the chart counts rows. */
 	sum?: string;
 }
 
-/** Plots two numbers against each other, with one dot per row. Large datasets are sampled evenly. */
+/** Compares two numbers, with a dot for each row. A large dataset shows an even sample of its rows. */
 export interface ScatterChart extends CardOptions {
 	type: 'scatter';
 	/** The name of a number field. The x axis. */
 	x: string;
 	/** The name of a number field. The y axis. */
 	y: string;
-	/** The maximum number of dots. */
+	/** The most dots to show. */
 	limit?: number;
-	/** The field to use as the tooltip title. Defaults to the first text field. */
+	/** The field for the title of the tooltip. By default, the first text field. */
 	name?: string;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
 }
 
-/** Compares several numbers at once, with one line per row that crosses an axis for each number. Drag along one or more axes to filter. Large datasets are sampled evenly. */
+/** Compares several numbers. Each number has an axis, and each row is a line across all of them. A large dataset shows an even sample of its rows. */
 export interface ParallelChart extends CardOptions {
 	type: 'parallel';
-	/** The axes, from left to right: numbers, dates or ordered categories. Defaults to the first six number fields. */
+	/** The axes, from left to right: numbers, dates or ordered categories. By default, the first six numbers. */
 	fields?: string[];
-	/** The maximum number of lines. */
+	/** The most lines to show. */
 	limit?: number;
-	/** The field to use as the tooltip title. Defaults to the first text field. */
+	/** The field for the title of the tooltip. By default, the first text field. */
 	name?: string;
-	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	/** The category that sets the colors. Set it on the board for all charts. On one chart, null turns the colors off. */
 	color?: string | null;
 }
 
-/** Lists the filtered rows. You can sort by any column, click a value to filter by it, and export the rows as CSV. */
+/** Lists the filtered rows. Readers can sort by a column, click a value to filter by it, and save the rows as CSV. */
 export interface TableChart extends CardOptions {
 	type: 'table';
-	/** The columns to show, in order. Defaults to all fields. */
+	/** The columns to show, in order. By default, all fields. */
 	columns?: string[];
-	/** The field to sort by. Add a minus sign to sort from high to low, as in "-price". */
+	/** The field to sort by. A minus sign sorts from high to low, as in "-price". */
 	sort?: string;
 }
 
@@ -576,25 +576,25 @@ export type ChartConfig =
 export interface BoardConfig {
 	/** An array of row objects, an object of column arrays, or the URL of a CSV, TSV, JSON or packed file. */
 	data: Data | Store;
-	/** Overrides the detected field types: { price: "number" }. Set a field to false to leave it out. */
+	/** Changes the detected field types: { price: "number" }. A field with false is left out. */
 	fields?: Record<string, false | FieldType | FieldOptions>;
-	/** The charts, in order. If you leave it out, the board chooses charts for your data. */
+	/** The charts, in order. Without it, the board chooses charts for your data. */
 	charts?: ChartConfig[];
-	/** The category that colors all charts. */
+	/** The category that sets the colors of all charts. */
 	color?: string | null;
 	/** The page title. */
 	title?: string;
 	/** A line of text below the title. */
 	subtitle?: string;
-	/** What the rows are called, in the plural: "orders". */
+	/** What the rows are, in the plural: "orders". */
 	rows?: string;
-	/** Leave it out for the default, the light theme "clean". Otherwise one of clean, midnight, paper, candy, swiss, or an object that customizes one: { base: "paper", accent: "#00f" }. */
+	/** The default is the light theme "clean". You can set one of clean, midnight, paper, candy, swiss, or an object that changes one: { base: "paper", accent: "#00f" }. */
 	theme?: Theme;
-	/** Shows a theme switcher. */
+	/** Shows buttons for the themes. */
 	themes?: boolean;
-	/** The initial filters: { grade: ["A"], kcal: [100, 300] }. */
+	/** The filters at the start: { grade: ["A"], kcal: [100, 300] }. */
 	filters?: Filters;
-	/** Shows the bar with the row count and active filters. Set it to false when you embed charts in an existing page. */
+	/** Shows the bar with the number of rows and the active filters. Set it to false for charts inside an existing page. */
 	hasBar?: boolean;
 	/** Shows how long the last filter took. */
 	hasSpeed?: boolean;
@@ -609,7 +609,7 @@ export interface Part {
 export interface Item {
 	id: string | number;
 	name: string;
-	/** The number of rows, or the sum or average if the config asks for one. */
+	/** The number of rows, or the sum or average if the config has one. */
 	value: number;
 	count: number;
 	/** The item's part of the total, from 0 to 1. */
@@ -627,7 +627,7 @@ export interface Item {
 	parent?: string | null;
 }
 
-/** What a linked chart receives, first when it is connected and then after every change. */
+/** What a linked chart receives when it is connected, and after every change. */
 export interface LinkContext {
 	items: Item[];
 	/** The names of the counted fields, for `filter`. */
@@ -750,7 +750,7 @@ export function loadStore(
 	options?: {
 		fields?: BoardConfig['fields'];
 		onProgress?: (share: number) => void;
-		/** Runs after each field of a packed file, so that a page can react while it reads a large one. */
+		/** Runs after each field of a packed file. The page can react to the reader while it waits. */
 		pause?: () => Promise<void> | void;
 	}
 ): Promise<Store>;
@@ -762,7 +762,7 @@ export function packStore(
 export function checkConfig(config: BoardConfig, store: Store): Promise<string[]>;
 /** Adds a custom chart type. */
 export function addChartType(name: string, definition: ChartTypeDefinition): void;
-/** Connects a chart to a store directly, like board.link does for a board. */
+/** Connects a chart to a store, without a board. */
 export function linkTo(
 	store: Store,
 	fields: string | string[],
@@ -770,7 +770,7 @@ export function linkTo(
 	settings?: LinkSettings & { theme?: ThemeOptions }
 ): Link;
 export const THEMES: Record<ThemeName, ThemeOptions>;
-/** Sets the theme's colors and fonts as CSS variables on an element, so that your page can match the charts. */
+/** Sets the colors and fonts of a theme as CSS variables on an element. Your page can use them to match the charts. */
 export function applyTheme(element: HTMLElement, theme: ThemeOptions): void;
 export function themeOf(theme?: Theme): ThemeOptions;
 

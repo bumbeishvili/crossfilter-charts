@@ -7,9 +7,8 @@ import { TreeChart } from './tree-chart.js';
 const MOST_ITEMS = 100;
 
 /**
- * A chart that is drawn by code outside the library. It does the counting and filtering, and passes the
- * result to `drawWith` as plain items. `addChartType` creates chart types from it, and `linkTo` uses it
- * without an element on the page.
+ * A chart that other code draws. This class counts and filters, and passes the result to `drawWith` as plain
+ * items. `addChartType` creates chart types from it, and `linkTo` uses it without an element on the page.
  */
 export class CustomChart extends TreeChart {
 	constructor(ownAttrs) {
@@ -53,7 +52,10 @@ export class CustomChart extends TreeChart {
 		return [this.openView(this.counted().map(({ name }) => name))];
 	}
 
-	/** The values to show: all values of an ordered field, or the currently largest values of other fields. */
+	/**
+	 * The values to show. An ordered field has all its values. Other fields have the values that are the largest
+	 * now.
+	 */
 	shownCodes(field, sizeOf) {
 		const codes = d3.range(field.size);
 		const { limit } = this.getState();
@@ -119,10 +121,7 @@ export class CustomChart extends TreeChart {
 		return hasAll ? codes.every(isPicked) : codes.some(isPicked);
 	}
 
-	/**
-	 * Filters by an item, or removes that filter. Without an item, it clears the filters on the chart's own
-	 * fields.
-	 */
+	/** Filters by an item, or removes that filter. Without an item, it clears the filters of the chart. */
 	pick(item) {
 		const { store } = this.getState();
 		const fields = this.counted();
@@ -180,7 +179,7 @@ export class CustomChart extends TreeChart {
 	draw() {
 		const { d3Container, hasEntered, drawWith } = this.getState();
 		const element = d3Container._add('div.cfc-custom').node();
-		// The element is added with the first draw, so that the other library can play its own entrance animation.
+		// The element is added with the first draw. The other library can then play its entrance animation.
 		if (!hasEntered) return;
 		try {
 			drawWith({

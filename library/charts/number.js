@@ -75,7 +75,7 @@ export class Figure extends Chart {
 			show === 'count'
 				? `${formatShare(store.passing / store.count)} of ${formatCount(store.count)} ${rowsName}`
 				: `${WORDS[show]} ${this.fieldOf(field).label.toLowerCase()}`;
-		// The number and the bar scale with the card and are centered vertically.
+		// The number and the bar grow with the card and are centered vertically.
 		const size = Math.min(LARGEST, chartWidth / 6, chartHeight * 0.46);
 		const thickness = Math.min(THICKEST, Math.max(THINNEST, chartHeight * 0.1));
 		const hasNames = figure.parts.length > 0 && !this.needsLegend();
@@ -164,9 +164,9 @@ export const types = {
 				values: ['count', 'sum', 'average', 'median', 'min', 'max']
 			}
 		},
-		heading: ({ field, show }) => (show === 'count' || !field ? 'All {rows}' : '{field}'),
+		heading: ({ field, show }) => (show === 'count' || !field ? 'Number of {rows}' : '{field}'),
 		about:
-			'This number covers the {rows} that match every filter. Click a segment of the bar to filter by it.',
+			'This number is for the {rows} that match the filters. Click a part of the bar to filter by it.',
 		check: ({ show = 'count', field }, path) =>
 			show === 'count' || field
 				? []

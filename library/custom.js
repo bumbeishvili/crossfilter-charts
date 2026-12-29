@@ -3,7 +3,7 @@ import { titleOf } from './data/fields.js';
 import { nearest } from './data/nearest.js';
 import { CHART_TYPES, KINDS, SHARED_OPTIONS, isBuiltIn } from './types.js';
 
-/** The class that draws custom types. It is only loaded when a page shows a custom type or links a chart. */
+/** The class that draws custom types. It loads when a page shows a custom type or links a chart. */
 const loadClass = () => import('./charts/custom.js');
 
 const FREE = ['height']; // a setting of all charts that a custom type may redefine
@@ -36,8 +36,8 @@ function problemsOf(name, definition) {
 }
 
 /**
- * Adds a custom chart type that configs can use by name. The library does the counting and filtering,
- * checks the config and creates the card. `draw` draws the chart, with or without another library:
+ * Adds a custom chart type that configs can use by name. The library counts and filters the rows. It also
+ * checks the config and makes the card. `draw` draws the chart, with or without another library:
  *
  *   addChartType('list', {
  *     fields: { field: { accepts: ['category'] } },
@@ -80,8 +80,8 @@ export function addChartType(name, definition) {
 }
 
 /**
- * Connects something outside the board to the filters: a chart from another library, a list, a slider.
- * The listener gets the counts of one or two fields as soon as it is connected, and after every change. See
+ * Connects something outside the board to the filters, such as a slider or a chart from another library. The
+ * listener gets the counts of one or two fields. It runs when it is connected, and after every change. See
  * `board.link`.
  */
 export function linkTo(store, fields, listener, settings = {}) {

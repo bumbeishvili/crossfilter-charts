@@ -5,7 +5,7 @@ Chart.register(...registerables);
 
 addChartType('radar', {
 	icon: 'sparkles',
-	about: 'Points further from the center have more {rows}. Click a point to filter by it.',
+	about: 'A point far from the center has more {rows}. Click a point to filter by it.',
 	fields: { field: { accepts: ['ordered'] } },
 	draw({ element, items, pick, theme, state, isMoving }) {
 		if (!state.chart) {

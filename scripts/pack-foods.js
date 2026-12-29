@@ -6,7 +6,7 @@
  *     | awk -F '\t' '$9 ~ /^[a-e]$/' > graded.tsv
  *   node scripts/pack-foods.js graded.tsv
  *
- * If you use another tool than awk to filter the lines, check their number. One version of grep left out a third.
+ * If you filter the lines with another tool, compare the number of lines. One version of grep lost a third of them.
  *
  * The data is under the Open Database License: see static/data/LICENSE.md.
  */
@@ -87,7 +87,7 @@ function amountOf(row, name, most, digits) {
 	return null;
 }
 
-/** Merges brands that differ only in capitalization, using the most common spelling. */
+/** Merges brands that differ only in capital letters. The most common spelling stays. */
 function brandSpellings(brands) {
 	const counts = countAll(brands.filter(Boolean));
 	const spellings = d3.group(counts.keys(), (brand) => brand.toLowerCase());
@@ -135,7 +135,7 @@ const foods = rows.map((row, i) => ({
 	added: new Date(Math.floor(row.created / 3600) * 3_600_000),
 	code: row.code
 }));
-// Sort similar foods next to each other, which makes the file smaller.
+// Put similar foods next to each other. This makes the file smaller.
 const sorted = d3.sort(
 	foods,
 	({ kinds }) => kinds.join(),

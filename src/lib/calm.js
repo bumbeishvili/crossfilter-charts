@@ -1,4 +1,4 @@
-/** What a visitor does to use the page. Slow work waits until none of it has happened for CALM_MS. */
+/** The events of a visitor who uses the page. Slow work waits until there was no such event for CALM_MS. */
 const SIGNS = ['scroll', 'wheel', 'touchmove', 'pointermove', 'pointerdown', 'keydown'];
 const CALM_MS = 250;
 
@@ -26,7 +26,7 @@ export function watchVisitor() {
 export const nextFrame = () =>
 	new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
-/** Resolves when the visitor isn't scrolling, moving the pointer or typing. It always waits for one frame. */
+/** Waits until the visitor doesn't scroll, move the pointer or type. This takes one frame or more. */
 export async function calm() {
 	do await nextFrame();
 	while (isPressed || performance.now() - lastSign < CALM_MS);

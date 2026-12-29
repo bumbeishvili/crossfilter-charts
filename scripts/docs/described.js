@@ -4,7 +4,7 @@ import * as load from '../../library/data/load.js';
 import { THEME_KEYS, THEME_NAMES } from '../../library/themes.js';
 import * as library from '../../library/types.js';
 
-/** The chart types and settings of the library together with their texts from `docs/texts.js`. */
+/** The chart types and settings of the library, with their texts from `docs/texts.js`. */
 
 /** Throws an error unless both lists have the same names. */
 function compare(what, names, texts) {

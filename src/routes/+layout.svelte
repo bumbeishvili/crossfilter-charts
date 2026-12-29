@@ -79,13 +79,13 @@
 <main class="mx-auto max-w-[1500px]">{@render children()}</main>
 
 <footer class="mx-auto max-w-[1500px] px-4 pt-6 pb-10 text-sm text-muted sm:px-6">
-	The library is free to use, under the
+	The library is free, under the
 	<a class="underline" href="{data.code}/blob/main/LICENSE">{data.license} license</a>. The food
-	data comes from
+	data is from
 	<a class="underline" href="https://openfoodfacts.org">Open Food Facts</a>, under the
 	<a class="underline" href="https://opendatacommons.org/licenses/odbl/1-0/">
 		Open Database License
-	</a>. Volunteers enter it by hand, so some values are wrong. The earthquakes come from the
+	</a>. Volunteers enter it, so some values are wrong. The earthquake data is from the
 	<a class="underline" href="https://earthquake.usgs.gov/fdsnws/event/1/">
 		U.S. Geological Survey
 	</a>.

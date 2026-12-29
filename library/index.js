@@ -1,13 +1,13 @@
 /**
- * crossfilter-charts: linked charts for datasets with up to millions of rows.
+ * crossfilter-charts: charts that filter each other, for datasets with up to millions of rows.
  *
  *   const board = await crossfilterCharts('#app', {
  *     data: 'sales.csv',
  *     charts: [{ type: 'donut', field: 'region' }, { type: 'histogram', field: 'price' }, { type: 'table' }]
  *   });
  *
- * A page only downloads what its config uses: the chart types, and the code for dates, CSV files, packed files,
- * icons and custom charts. `crossfilter-charts/charts` has the classes of all charts, and
+ * A page downloads the code that its config uses. Each chart type has a separate file. Dates, CSV files, packed
+ * files, icons and custom charts have one too. `crossfilter-charts/charts` has the classes of all charts, and
  * `crossfilter-charts/map` has the country shapes.
  */
 import { Board } from './board/board.js';

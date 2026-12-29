@@ -1,7 +1,7 @@
 import * as d3 from 'd3';
 import { readableOn } from '../themes.js';
 
-/** Places the names of the colors on the marks or next to them, so that readers don't have to look for a legend. */
+/** Places the names of the colors on the marks or next to them. Readers then don't need a legend. */
 
 const LINE = 14; // pixels from a circle to the names around it
 const LINE_GAP = 3; // between the end of a line and its name
@@ -11,7 +11,7 @@ const PART_NAME_SIZE = 12;
 /** The space that a name needs in a part: [width around the text, height], in pixels. */
 const PART_ROOM = [4, 11];
 
-/** The path of a line between a mark and its name: [x, y, x, y]. `d3.line` would add more code to a page. */
+/** The path of a line between a mark and its name: [x, y, x, y]. `d3.line` would add code to the page. */
 export const lineShape = ([x0, y0, x1, y1]) => `M${x0},${y0}L${x1},${y1}`;
 
 /** Moves labels until none overlap: first down from `top`, then up again from `bottom`. `y` is their middle. */
@@ -34,9 +34,11 @@ export function spread(labels, { top = -Infinity, bottom }) {
 export const roomAround = (width) => LINE + width;
 
 /**
- * Places labels around a circle, each one next to its slice. A label has a `width`, a `height` and the `angle` of the
- * middle of its slice, clockwise from the top. The center of the circle is the origin. Returns the labels with `x`
- * and `y`, the `anchor` of their text, and the `line` from the slice to the text, for `lineShape`.
+ * Places labels around a circle, each one next to its slice. A label has a `width`, a `height` and an `angle`.
+ * This is the angle of the middle of its slice, clockwise from the top. The center of the circle is the origin.
+ *
+ * Returns the labels with `x` and `y`, the `anchor` of their text, and the `line` from the slice to the text,
+ * for `lineShape`.
  */
 export function placeAround(labels, { radius, top, bottom }) {
 	const reach = radius + LINE;
@@ -47,7 +49,7 @@ export function placeAround(labels, { radius, top, bottom }) {
 				.map((d) => ({ ...d, side, y: -Math.cos(d.angle) * (reach + d.height / 2) })),
 			{ top, bottom }
 		).map((d) => {
-			// The closer a label is to the top or the bottom of the circle, the closer it can be to the middle.
+			// A label at the top or the bottom of the circle can be closer to the middle.
 			const nearest = Math.max(0, Math.abs(d.y) - d.height / 2);
 			return { ...d, beside: Math.sqrt(Math.max(0, reach ** 2 - nearest ** 2)) };
 		})
@@ -75,9 +77,11 @@ export function placeAround(labels, { radius, top, bottom }) {
 }
 
 /**
- * Writes the name of each color once. The mark with room for the most names gets them, such as the highest column. The
- * others get the names that don't fit there. `spots` are the parts with room for their name: { id, name, color, mark, x, y,
- * room }, where `x` and `y` are the middle, and `room` is the height.
+ * Writes the name of each color once. The mark with room for the most names gets them, such as the highest
+ * column. The others get the names that don't fit there.
+ *
+ * `spots` are the parts with room for their name: { id, name, color, mark, x, y, room }. `x` and `y` are the
+ * middle, and `room` is the height.
  */
 export function nameParts(chart, layer, spots) {
 	const marks = d3.sort(

@@ -5,7 +5,7 @@
 @import '@fontsource-variable/nunito/wght.css';
 @import '@fontsource-variable/sora/wght.css';
 
-/* The site wears the theme of its charts: these are the variables that applyTheme sets. */
+/* The site has the theme of its charts. applyTheme sets these variables. */
 @theme static inline {
 	--font-sans: var(--cfc-font, 'Archivo Variable', sans-serif);
 	--font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
@@ -24,7 +24,7 @@ body {
 	font-family: var(--cfc-font, 'Archivo Variable', sans-serif);
 }
 
-/* Browsers show an arrow on buttons, which looks as if they can't be clicked. */
+/* Browsers show an arrow on buttons. The hand shows that they can be clicked. */
 @layer base {
 	button:not(:disabled) {
 		cursor: pointer;

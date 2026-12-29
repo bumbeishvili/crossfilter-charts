@@ -15,8 +15,8 @@ const SAMPLE = 40; // the number of names to look up when the config is checked
 const FEW_PLACES = 0.3; // if a smaller share of them is on the map, the config is probably wrong
 
 /**
- * A world map with a bubble for each country, or with filled countries: `show: 'fill'`. Zooming spreads
- * the bubbles without enlarging them, so that small countries are no longer hidden by large ones.
+ * A world map with a bubble for each country, or with filled countries: `show: 'fill'`. Zooming moves the
+ * bubbles apart and keeps their size. Large ones then no longer cover small countries.
  */
 export class WorldMap extends Chart {
 	constructor(ownAttrs) {
@@ -154,7 +154,7 @@ export class WorldMap extends Chart {
 		});
 	}
 
-	/** The country with the largest value, because the center of the map is ocean. Selected countries come first. */
+	/** The country with the largest value. The center of the map is ocean. Selected countries come first. */
 	largestPlace() {
 		const { data, field, map } = this.getState();
 		const picks = this.picksOf(field);
@@ -195,15 +195,15 @@ export const types = {
 			hasZoom: { type: 'boolean', default: true }
 		},
 		heading: '{field}',
-		about:
-			'Larger bubbles have more {rows}. Click one or more countries to filter by them. To zoom, use the + and − buttons, pinch, or hold Ctrl or ⌘ and scroll. Drag to move the map once you have zoomed in.',
+		about: ({ show, hasZoom = true }) =>
+			`${show === 'fill' ? 'A darker country has {more}' : 'A larger bubble means {more}'}. Click one or more countries to filter by them.${hasZoom ? ' To zoom, use the + and − buttons, pinch, or hold Ctrl or ⌘ and scroll. After you zoom in, drag to move the map.' : ''}`,
 		check: ({ field }, path, store) => {
 			const names = store.field(field).names.slice(0, SAMPLE);
 			const found = names.filter(placeOf);
 			return found.length >= names.length * FEW_PLACES
 				? []
 				: [
-						`${path}.field is "${field}", but only ${found.length} of its ${names.length} most common values were recognized as countries. Use English names or two-letter codes.`
+						`${path}.field is "${field}", but only ${found.length} of its ${names.length} most common values are countries that the map knows. Use English names or two-letter codes.`
 					];
 		}
 	}

@@ -3,7 +3,7 @@ import { binCodes } from './bins.js';
 import { arrayFor, categoryOf } from './fields.js';
 import { isEmpty } from './infer.js';
 
-/** Date fields. This file is only loaded when the data has a date. */
+/** Date fields. This file loads when the data has a date. */
 
 const MOST_DATE_BINS = 160;
 const DAY = 86_400_000;
@@ -32,7 +32,7 @@ function dateBins(values, { step } = {}) {
 	return { edges: [...starts, end].map(Number), format: d3.utcFormat(chosen.format) };
 }
 
-// The first unit that a date is at the start of sets how its tick is written: 1 January as the year, noon as "12 PM".
+// A tick shows the largest unit that starts there. 1 January shows the year, and noon shows "12 PM".
 const TICK_FORMATS = [
 	[d3.utcYear, '%Y'],
 	[d3.utcMonth, '%B'],
@@ -125,7 +125,7 @@ function datePart(values, part) {
 
 const CLOCK_WITHOUT_ZONE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
 
-/** Milliseconds. A time without a time zone is read and shown as UTC, so it appears as written. */
+/** Milliseconds. A time without a time zone counts as UTC, so charts show it as written. */
 export function toTime(value) {
 	if (isEmpty(value)) return NaN;
 	if (typeof value === 'string' && CLOCK_WITHOUT_ZONE.test(value))

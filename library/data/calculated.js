@@ -2,13 +2,13 @@ import { toTime } from './dates.js';
 import { inferType, isEmpty } from './infer.js';
 import { nearest } from './nearest.js';
 
-/** Calculated fields, whose `from` is a function of a row. This file is only loaded when a config has one. */
+/** Calculated fields, whose `from` is a function of a row. This file loads when a config has one. */
 
 const READERS = { number: Number, date: (value) => new Date(toTime(value)) };
 
 /**
- * Functions that read a cell of each column by its row number. Numbers and dates are converted, because a CSV file
- * has them as text. Empty cells are undefined, so that a calculation with one gives NaN and not a wrong number.
+ * Functions that read a cell of each column by its row number. A CSV file has numbers and dates as text, so
+ * they are converted. Empty cells are undefined. A calculation with one gives NaN, which is no value.
  */
 const cellsOfColumns = (columns, fields) =>
 	Object.fromEntries(
@@ -21,7 +21,7 @@ const cellsOfColumns = (columns, fields) =>
 		})
 	);
 
-/** The same for a packed file. A field is only unpacked when a function reads it. */
+/** The same for a packed file. A field is unpacked when a function reads it. */
 const cellsOfPacked = (packed) =>
 	Object.fromEntries(
 		packed.map(({ name, make }) => {
@@ -40,7 +40,7 @@ const cellsOfPacked = (packed) =>
 		})
 	);
 
-/** The prototype of a row, which is only asked for names that the row doesn't have. */
+/** The prototype of a row. JavaScript asks it for the names that the row doesn't have. */
 const strangerTo = (field, names) =>
 	new Proxy(Object.prototype, {
 		get: (target, name) => {
@@ -61,7 +61,7 @@ function calculate(field, write, count, cells) {
 	const column = new Array(count);
 	for (; i < count; i++) {
 		const value = write(row);
-		// Dividing by zero gives Infinity, which has no place on an axis.
+		// A division by zero gives Infinity, which can't be on an axis.
 		column[i] = typeof value === 'number' && !Number.isFinite(value) ? null : value;
 	}
 	if (column.every(isEmpty))

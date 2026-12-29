@@ -159,7 +159,6 @@ export const types = {
 			search: { type: 'boolean', default: null }
 		},
 		heading: '{field}',
-		about:
-			'The most common values, ranked by number of {rows}. Click one or more rows to filter by them.'
+		about: 'A longer bar means {more}. Click one or more bars to filter by them.'
 	}
 };

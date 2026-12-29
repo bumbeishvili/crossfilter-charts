@@ -17,19 +17,19 @@ const rows = [
 const fields = { name: 'text' };
 const valuesOf = (items) => Object.fromEntries(items.map(({ name, value }) => [name, value]));
 
-test('a link follows the filters of others and sets its own', async () => {
+test('a link follows the other filters and sets a filter', async () => {
 	const store = await loadStore(rows, { fields });
 	const seen = [];
 	const link = openLink(store, ['kind'], (now) => seen.push(now));
 	const other = openLink(store, ['color'], () => {});
 	assert.deepEqual(valuesOf(seen.at(-1).items), { Fruit: 2, Vegetable: 2 });
 	assert.equal(seen.at(-1).items[0].share, 0.5);
-	// The clean theme does not name this colour, and a chart of one's own needs it all the same.
+	// The clean theme leaves this color out, and a custom chart needs it.
 	assert.ok(seen.at(-1).theme.land);
 
 	link.pick(seen.at(-1).items[0]);
 	assert.equal(store.passing, 2);
-	// Its own filter does not change its counts, it only says which items are kept.
+	// The filter of the chart doesn't change its counts. It marks the items that are kept.
 	assert.deepEqual(valuesOf(seen.at(-1).items), { Fruit: 2, Vegetable: 2 });
 	assert.deepEqual(
 		seen.at(-1).items.map(({ isOn }) => isOn),
@@ -49,7 +49,7 @@ test('a link follows the filters of others and sets its own', async () => {
 	assert.equal(store.views.size, 0);
 });
 
-test('a link counts two fields, sums and colours', async () => {
+test('a link counts two fields, sums and colors', async () => {
 	const store = await loadStore(rows, { fields });
 	let now;
 	const link = openLink(store, ['kind', 'color'], (next) => (now = next), { sum: 'price' });
@@ -72,7 +72,7 @@ test('a link counts two fields, sums and colours', async () => {
 	);
 });
 
-test('pairs inside a list are counted, and filter by both values', async () => {
+test('pairs of list values are counted, and filter by both values', async () => {
 	const baskets = [['milk', 'eggs'], ['milk', 'eggs', 'nuts'], ['milk'], ['nuts'], []];
 	const store = await loadStore(baskets.map((tags, id) => ({ id, tags })));
 	addChartType('pairs', {
@@ -95,7 +95,7 @@ test('pairs inside a list are counted, and filter by both values', async () => {
 		['milk', 'milk + eggs', 'eggs + milk', 'nuts + milk'].map((name) => itemOf(name).value),
 		[3, 2, 2, 1]
 	);
-	assert.equal(now.total, 7); // values in the rows, and not pairs
+	assert.equal(now.total, 7); // values in the rows, not pairs
 
 	link.pick(itemOf('milk + eggs'));
 	assert.equal(store.passing, 2);
@@ -117,7 +117,7 @@ test('pairs inside a list are counted, and filter by both values', async () => {
 	assert.equal(store.passing, 5);
 });
 
-test('a list can be filtered by all of some values, in words that can be saved', async () => {
+test('a list can be filtered by rows with all of some values, and the filter can be saved', async () => {
 	const store = await loadStore([
 		{ tags: ['a', 'b'], size: 'S' },
 		{ tags: ['b'], size: 'M' }
@@ -131,7 +131,7 @@ test('a list can be filtered by all of some values, in words that can be saved',
 	assert.throws(() => selectionOf(store.field('size'), { all: ['S'] }), /one value per row/);
 });
 
-test('rows can be filtered by a test of one’s own', async () => {
+test('rows can be filtered by a custom test', async () => {
 	const store = await loadStore(rows, { fields });
 	await store.filterRows('Has an e', (get) => get('name').includes('e'));
 	assert.equal(store.passing, 4);
@@ -154,7 +154,7 @@ test('rows can be filtered by a test of one’s own', async () => {
 	);
 });
 
-test('a type of one’s own is checked like the others', async () => {
+test('a custom type is checked like a built-in one', async () => {
 	const store = await loadStore(rows, { fields });
 	addChartType('waffle', { fields: { field: { accepts: ['category'] } }, draw() {} });
 	assert.deepEqual(await checkConfig({ charts: [{ type: 'waffle', field: 'kind' }] }, store), []);
@@ -172,7 +172,7 @@ test('a type of one’s own is checked like the others', async () => {
 	assert.throws(() => addChartType('list', { draw() {}, options: { store: {} } }), /"store"/);
 });
 
-test('a link can be used and stopped before its code is loaded', async () => {
+test('a link can be used and stopped before its code has loaded', async () => {
 	const store = await loadStore(rows, { fields });
 	const seen = [];
 	const link = linkTo(store, 'kind', (now) => seen.push(now));

@@ -38,6 +38,6 @@ export const types = {
 		options: {},
 		heading: '{field}',
 		about:
-			'Taller bars have more {rows}. Drag to select a range, or click a single bar. Click the selection to clear it.'
+			'A taller bar means {more}. Drag to select a range, or click a bar. Click the selection to clear it.'
 	}
 };

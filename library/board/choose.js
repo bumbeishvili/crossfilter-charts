@@ -36,7 +36,7 @@ const chooseColor = (store) =>
 	[...store.fields.values()].find(({ type, size }) => type === 'category' && size > 1 && size <= 6)
 		?.name ?? null;
 
-/** Chooses the charts for a config that has none, and the color field unless the config sets it. */
+/** Chooses the charts if the config has none. If it has no color field, this chooses one too. */
 export const choose = ({ color }, store) => ({
 	charts: chooseCharts(store),
 	color: color === undefined ? chooseColor(store) : color

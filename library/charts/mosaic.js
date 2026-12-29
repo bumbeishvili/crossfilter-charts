@@ -185,6 +185,6 @@ export const types = {
 		options: { limit: { type: 'number', default: 10 } },
 		heading: '{y} by {x}',
 		about:
-			'Wider columns have more {rows}, and the cells show how each column splits by {y}. Click a cell to filter by both values, or click a column name to filter by one.'
+			'A wider column means {more}. Its cells show how it splits by {y}. Click a cell to filter by both values, or the name of a column to filter by one.'
 	}
 };

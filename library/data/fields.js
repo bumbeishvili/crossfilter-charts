@@ -200,7 +200,7 @@ const ENCODERS = {
 };
 export const FIELD_TYPES = [...Object.keys(ENCODERS), 'date', 'tree'];
 
-/** The column that a field is made from. A calculated field, whose `from` is a function, has a column of its own. */
+/** The column that a field is made from. A calculated field has a separate column. */
 export const sourceOf = (name, { from }) => (typeof from === 'string' ? from : name);
 
 export const titleOf = (name) => {
@@ -213,8 +213,8 @@ export const titleOf = (name) => {
 };
 
 /**
- * Turns a column into a field. `spec` contains the type and optional settings such as a label, colors or a
- * format. The code for dates is large, so it is only loaded when the data has a date.
+ * Turns a column into a field. `spec` has the type and optional settings, such as a label, colors or a format.
+ * The code for dates is large, so it loads when the data has a date.
  */
 export async function makeField(name, spec, columnOf) {
 	if (spec.type === 'tree') return finishField(name, spec, treeField(spec.levels.map(columnOf)));
@@ -254,7 +254,7 @@ export function treeLevel({ codes, paths, icons, colors, label }, name, level) {
 	);
 }
 
-/** A category with only its first values, and the rest grouped into "Other". Charts use it for their colors. */
+/** A category with its first values. The rest are grouped into "Other". Charts use it for their colors. */
 export function firstValues(field, limit) {
 	if (field.size <= limit) return field;
 	const codes = new Uint8Array(field.codes.length);
@@ -278,7 +278,7 @@ export const inParts = (field, parts) => {
 
 const FINE_STEPS = 10_000;
 
-/** A number field with many equal bins from its smallest to its largest value, for selecting an area on a map. */
+/** A number field with many equal bins, to select a small area on a map. */
 export function inFineSteps({ name, label, values }) {
 	const [low = 0, high = low] = d3.extent(values);
 	const top = high > low ? high : low + 1;

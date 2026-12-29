@@ -39,7 +39,7 @@ export class Board {
 					make('div.cfc-progress', {}, progress)
 				)
 			);
-			// The code of the charts loads while the data is on its way.
+			// The code of the charts loads at the same time as the data.
 			[this.store] = await Promise.all([
 				loadStore(config.data, {
 					fields: config.fields,
@@ -63,7 +63,7 @@ export class Board {
 		return this;
 	}
 
-	/** Shows the error on the page as well, so that nobody has to open the console to see it. */
+	/** Shows the error on the page. Otherwise it would only be in the console. */
 	showError({ message }) {
 		const lines = message.replace('crossfilter-charts: ', '').split('\n');
 		this.element.replaceChildren(
@@ -159,8 +159,8 @@ export class Board {
 	}
 
 	/**
-	 * When a filter is added, the sticky bar can grow by a line. Browsers then keep the scroll position,
-	 * except Safari, where the chart would move away from the finger.
+	 * A new filter can make the sticky bar one line higher. Safari doesn't correct the scroll position then, so
+	 * the chart would move away from the finger.
 	 */
 	withoutJump(change) {
 		const before = this.bar.offsetHeight;
@@ -207,7 +207,7 @@ export class Board {
 			store.version > 0 &&
 			make(
 				'span.cfc-speed',
-				{ title: 'Time taken to update the counts of all visible charts' },
+				{ title: 'The time it took to count the rows again for all visible charts' },
 				`filtered in ${Math.max(1, Math.round(store.lastMs))} ms`
 			);
 		this.bar.replaceChildren(
@@ -268,9 +268,9 @@ export class Board {
 	}
 
 	/**
-	 * Connects something outside the board to the filters, such as a chart from another library. The
-	 * listener gets `{ items, pick, filter, theme, … }` now and after every change, like `draw` does.
-	 * Returns `{ pick, filter, stop }`.
+	 * Connects something outside the board to the filters, such as a chart from another library. The listener
+	 * gets `{ items, pick, filter, theme, … }` now and after every change, like `draw`. Returns `{ pick, filter,
+	 * stop }`.
 	 */
 	link(fields, listener, settings = {}) {
 		const link = linkTo(this.store, fields, listener, {
@@ -315,7 +315,7 @@ export class Board {
 		return () => this.listeners.delete(listener);
 	}
 
-	/** The current state of the board as plain data, for tests and for tools that can't see the page. */
+	/** The state of the board as plain data. Tests and AI tools read it, because they can't see the page. */
 	report() {
 		const { store, cards } = this;
 		return {

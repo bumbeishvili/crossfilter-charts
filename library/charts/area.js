@@ -50,7 +50,7 @@ class LayerChart extends RangeChart {
 		return this.getState().share ? { ...tip, value: super.formatValue(d.total) } : tip;
 	}
 
-	/** Each count is drawn at the center of its bin. The first and last also extend to the edges of the chart. */
+	/** Each count is at the center of its bin. The first and the last also reach the edges of the chart. */
 	places() {
 		const { data, along } = this.getState();
 		return [0, ...data.map((d) => d.id + 0.5), data.length].map(along);
@@ -74,8 +74,8 @@ class LayerChart extends RangeChart {
 	}
 
 	/**
-	 * Animates layers by their pixel positions: [x, low, high] for each edge. Animating the values would
-	 * draw the old ones on the new scale, far outside the chart.
+	 * Animates layers by their pixel positions: [x, low, high] for each edge. With the values, the old layers
+	 * would be on the new scale, far outside the chart.
 	 */
 	drawLayers(paths, shape) {
 		const places = this.places();
@@ -179,7 +179,7 @@ class LayerChart extends RangeChart {
 		this.showLast(texts);
 	}
 
-	/** A click on a name inside a layer. The brush is above the names, so they don't get the click themselves. */
+	/** A click on a name inside a layer. The brush is above the names, so they don't get the click. */
 	clickMark(event) {
 		const { chart, insideNames } = this.getState();
 		const [x, y] = d3.pointer(event, chart.node());
@@ -198,8 +198,8 @@ const layerShape = d3.area(xOf, lowOf, highOf).curve(d3.curveMonotoneX);
 const edgeShape = d3.line(xOf, highOf).curve(d3.curveMonotoneX);
 
 /**
- * A line for all rows, above areas stacked by color. With `log`, the height is logarithmic, and the colors split it by
- * their shares. Stacked logarithms would give the first color nearly all of the height.
+ * A line for all rows, above areas split by color. With `log`, the height is logarithmic, and the colors split
+ * it by their shares. With a logarithm for each color, the first color would get nearly all of the height.
  */
 export class Area extends LayerChart {
 	constructor(ownAttrs) {
@@ -348,8 +348,8 @@ export const types = {
 		},
 		switches: ({ share }) => (share ? {} : { log: 'Log scale' }),
 		heading: '{field}',
-		about:
-			'The number of {rows} at each point of {field}. Drag to select a range, then drag the selection to move it or click it to clear it. The log scale makes low points visible: each line of the grid is several times higher than the one below, and the colors still show their shares of the total.'
+		about: ({ share }) =>
+			`${share ? 'The colors show shares of the {amount}' : 'A higher area means {more}'}. Drag across the chart to select a range. Drag the selection to move it, or click it to clear it.${share ? '' : ' The log scale makes low points easier to see. The colors still show shares of the total.'}`
 	},
 	stream: {
 		Chart: Stream,
@@ -361,7 +361,7 @@ export const types = {
 		options: {},
 		heading: alongHeading,
 		about:
-			'Each layer is a value of {color}, and thicker layers have more {rows}. Drag to select a range, or click a name to filter by it.'
+			'Each color is a value of {color}. A thicker layer means {more}. Drag to select a range, or click a name to filter by it.'
 	},
 	lines: {
 		Chart: Lines,
@@ -372,7 +372,7 @@ export const types = {
 		fields: { field: { accepts: RANGE } },
 		options: { share: { type: 'boolean', default: false } },
 		heading: alongHeading,
-		about:
-			'Each line is a value of {color}. Drag to select a range, or click a name to filter by it.'
+		about: ({ share }) =>
+			`Each line is a value of {color}. A higher line means ${share ? 'a larger share of the {amount}' : '{more}'}. Drag to select a range, or click a name to filter by it.`
 	}
 };

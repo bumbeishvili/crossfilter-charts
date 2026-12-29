@@ -16,8 +16,8 @@ const STEPS = 220; // of the first layout
 const LATER_STEPS = 60; // of a layout that starts from the previous one
 
 /**
- * The values of a list as circles, linked if rows have both. Every value is linked to the few values that it
- * appears with most often, because in most lists nearly all values appear together at least once.
+ * The values of a list as circles, linked if rows have both. In most lists, nearly all values appear together
+ * at least once. So each value is linked to the few values that it appears with most often.
  */
 export class Network extends Chart {
 	constructor(ownAttrs) {
@@ -145,7 +145,7 @@ export class Network extends Chart {
 		this.drawNames(circles, nodes);
 	}
 
-	/** Shows only the links of one value while the pointer is on it. */
+	/** While the pointer is on a value, only its links are visible. */
 	light(id) {
 		this.getState()
 			.chart.selectAll('.link-line')
@@ -193,8 +193,8 @@ export class Network extends Chart {
 	}
 
 	/**
-	 * Writes the names, starting with the largest circle: below it, or else above or beside it. A name that would
-	 * cover another name or circle is left out.
+	 * Writes the names, starting with the largest circle. A name is below its circle, or else above or next to
+	 * it. A name that would cover another name or circle is left out.
 	 */
 	drawNames(groups, nodes) {
 		const { chartWidth, chartHeight } = this.getState();
@@ -245,8 +245,8 @@ export class Network extends Chart {
 	}
 
 	/**
-	 * Positions the circles, so that linked ones are close to each other. The layout starts from the previous
-	 * positions, so that a filter moves them only a little.
+	 * Positions the circles, so that linked ones are close to each other. The layout starts from the last
+	 * positions, so a filter moves them only a little.
 	 */
 	layOut(items) {
 		const { data, chartWidth: width, chartHeight: height, layout } = this.getState();
@@ -257,7 +257,7 @@ export class Network extends Chart {
 			const places = new Map(
 				spread(items, data.links, width, height, before).map(({ id, x, y }) => [id, { x, y }])
 			);
-			// Keep the positions of removed circles, in case they come back.
+			// Keep the positions of removed circles, because a filter can bring them back.
 			this.setState({ layout: { key, size, places: new Map([...before, ...places]) } });
 		}
 		return items.map((d) => ({ ...d, ...this.getState().layout.places.get(d.id) }));
@@ -328,6 +328,6 @@ export const types = {
 		},
 		heading: '{field}',
 		about:
-			'Larger circles have more {rows}, and thicker lines connect values that appear together more often. Click a circle to filter by its value, or a line to filter by both values.'
+			'A larger circle has more {rows}. A thicker line joins values that appear together more often. Click a circle to filter by its value, or a line to filter by both values.'
 	}
 };

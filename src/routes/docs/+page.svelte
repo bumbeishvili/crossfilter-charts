@@ -6,7 +6,7 @@
 	<title>Docs: crossfilter-charts</title>
 	<meta
 		name="description"
-		content="How to set up linked charts with crossfilter-charts: config, data, chart types, themes, JavaScript API and custom charts."
+		content="How to use crossfilter-charts: settings, data, chart types, themes, the JavaScript API and custom charts."
 	/>
 </svelte:head>
 

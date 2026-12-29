@@ -8,8 +8,8 @@ import { fitText } from './text.js';
 const MOST_LABEL_WIDTH = 0.3; // of the chart
 
 /**
- * Two fields, one on each axis. If both are ordered, dragging selects a box, and clicking selects a cell
- * or clears the box. Subclasses implement `drawMarks()`.
+ * Two fields, one on each axis. If both have an order, a drag selects a box. A click selects a cell or clears
+ * the box. Subclasses implement `drawMarks()`.
  */
 export class GridChart extends Chart {
 	constructor(ownAttrs) {
@@ -25,14 +25,14 @@ export class GridChart extends Chart {
 		});
 	}
 
-	/** The field of an axis, and the number of values to show, which is all of them for an ordered field. */
+	/** The field of an axis, and the number of values to show. An ordered field shows all of them. */
 	side(name) {
 		const { limit } = this.getState();
 		const field = this.fieldOf(this.getState()[name]);
 		return { field, size: field.isOrdered ? field.size : Math.min(limit, field.size) };
 	}
 
-	/** Whether dragging can select a box. */
+	/** Whether a drag can select a box. */
 	canDrag() {
 		return this.side('x').field.isOrdered && this.side('y').field.isOrdered;
 	}
@@ -62,7 +62,7 @@ export class GridChart extends Chart {
 		const [x, y] = [this.side('x'), this.side('y')];
 		this.setState({
 			alongX: d3.scaleLinear().domain([0, x.size]).range([0, chartWidth]).clamp(true),
-			// Numbers increase upwards. Names are listed from top to bottom.
+			// Numbers go up. Names go from top to bottom.
 			alongY: d3
 				.scaleLinear()
 				.domain([0, y.size])
@@ -152,7 +152,10 @@ export class GridChart extends Chart {
 			._add('g.cfc-brush')
 			.attr('tabindex', 0)
 			.attr('role', 'group')
-			.attr('aria-label', `${title}. Use the arrow keys to select a cell, and Escape to clear it.`)
+			.attr(
+				'aria-label',
+				`${title}. Use the arrow keys to select a cell. Press Escape to clear it.`
+			)
 			.on('mousemove', (event) => this.showTip(event, this.itemAt(this.cellAt(event))))
 			.on('mouseleave', (event) => this.showTip(event, null))
 			.on('keydown', (event) => this.moveByKey(event));

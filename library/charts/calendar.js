@@ -12,15 +12,18 @@ const LARGEST = 18; // pixels, the size of a day
 const GAP = 0.16; // between two days, as a share of their size
 const PALEST = 0.12;
 const LABEL_SIZE = 11.5;
-const BUSIEST = 0.98; // days above this share all get the darkest color, or a few of them would make the rest pale
+const BUSIEST = 0.98; // days above this share all get the darkest color. Otherwise a few of them would make the rest pale
 
-/** One square for each day, with a column for each week and a row for each year. Darker days have more rows. */
+/** One square for each day, with a column for each week and a row for each year. A darker day has more rows. */
 export class Calendar extends Chart {
 	constructor(ownAttrs) {
 		super({ field: null, years: 3, marginTop: 2, marginLeft: YEAR_ROOM, ...ownAttrs });
 	}
 
-	/** The field with one bin for each day. If the bins of the field are longer or shorter, it is a derived one. */
+	/**
+	 * The field with one bin for each day. If the bins of the field are longer or shorter, this is a derived
+	 * field.
+	 */
 	dayField() {
 		const { field: name } = this.getState();
 		const { edges } = this.fieldOf(name);
@@ -165,7 +168,7 @@ export class Calendar extends Chart {
 		this.getState().store.filter(this.dayField().name, isPicked ? null : { range });
 	}
 
-	/** Lets the pointer select one day, or several by dragging, and the arrow keys move the selected day. */
+	/** Selects one day with a click, or several with a drag. The arrow keys move the selected day. */
 	asRange(layer) {
 		const { title, store } = this.getState();
 		const { name, size } = this.dayField();
@@ -173,7 +176,7 @@ export class Calendar extends Chart {
 		return layer
 			.attr('tabindex', 0)
 			.attr('role', 'group')
-			.attr('aria-label', `${title}. Use the arrow keys to select a day, and Escape to clear it.`)
+			.attr('aria-label', `${title}. Use the arrow keys to select a day. Press Escape to clear it.`)
 			.style('cursor', 'pointer')
 			.on('mousemove', (event) => {
 				const day = this.getState().data.find(({ id }) => id === dayAt(event));
@@ -235,6 +238,6 @@ export const types = {
 		options: { years: { type: 'number', default: 3 } },
 		heading: '{field}',
 		about:
-			'Darker days have more {rows}. Click a day, or drag across several days. Click the name of a month or a year to select all of its days.'
+			'A darker day has {more}. Click a day, or drag across several days. Click the name of a month or a year to select all its days.'
 	}
 };

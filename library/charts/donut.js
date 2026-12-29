@@ -55,6 +55,6 @@ export const types = {
 		},
 		heading: '{field}',
 		about:
-			'Each slice is a share of the {rows}. Click a slice or its name to filter by it. Click it again to clear the filter.'
+			'Each slice is a share of the {amount}. Click a slice or its name to filter by it. Click it again to clear the filter.'
 	}
 };

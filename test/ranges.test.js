@@ -5,7 +5,7 @@ import { storeOfColumns } from '../library/data/load.js';
 
 const press = (key, shiftKey = false) => ({ key, shiftKey, preventDefault: () => {} });
 
-test('a dragged range has whole bins, at least one of them, inside the field', () => {
+test('a dragged range has one or more whole bins of the field', () => {
 	assert.deepEqual(wholeBins([2.4, 5.6], 10), [2, 6]);
 	assert.deepEqual(wholeBins([5.6, 2.4], 10), [2, 6]);
 	assert.deepEqual(wholeBins([3.1, 3.2], 10), [3, 4]);
@@ -20,7 +20,7 @@ test('a click selects a bin or clears the range, and a second tap extends it', (
 	assert.deepEqual(rangeAfterClick([2, 5], 7, true), [2, 8]);
 });
 
-test('keys move, extend and clear a range', () => {
+test('the arrow keys move and extend a range, and Escape clears it', () => {
 	assert.deepEqual(rangeAfterKey(press('ArrowRight'), [2, 3], 10), [3, 4]);
 	assert.deepEqual(rangeAfterKey(press('ArrowUp'), [9, 10], 10), [9, 10]);
 	assert.deepEqual(rangeAfterKey(press('ArrowUp'), [2, 3], 10, { isDown: true }), [1, 2]);
@@ -29,7 +29,7 @@ test('keys move, extend and clear a range', () => {
 	assert.equal(rangeAfterKey(press('a'), [2, 3], 10), undefined);
 });
 
-test('a number in fine steps selects a small area', async () => {
+test('a number in fine steps can select a small area', async () => {
 	const latitude = [41.7151, 41.7152, 41.7251, -36.8, 64.1, null];
 	const store = await storeOfColumns({ latitude }, { latitude: 'number' });
 	const { edges, size } = store.field('latitude.fine');

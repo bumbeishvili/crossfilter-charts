@@ -1,6 +1,5 @@
 /**
- * Generates the docs from the lists of charts, settings and themes in the library, so that they are
- * always up to date:
+ * Writes the docs from the lists of charts, settings and themes in the library:
  *
  *   static/llms.txt                     the guide, also shown on /docs
  *   skills/crossfilter-charts/SKILL.md  the guide as a skill for Claude Code and others
@@ -68,7 +67,7 @@ function chartText([type, { title, use, fields, options, shared, needsColor, exa
 		),
 		...(shared.length
 			? [
-					`- Shared settings: ${shared.map(code).join(', ')}.${needsColor ? ' `color` is required, either on the chart or on the board.' : ''}`
+					`- Shared settings: ${shared.map(code).join(', ')}.${needsColor ? ' This chart needs `color`, on the chart or on the board.' : ''}`
 				]
 			: [])
 	];
@@ -111,12 +110,14 @@ export function makeDocs() {
 	const template = readFileSync(new URL('docs/guide.md', root), 'utf8');
 	const guide = template.replace(/\{\{(\w+)\}\}/g, (_, name) => {
 		if (!(name in parts))
-			throw new Error(`docs/guide.md asks for {{${name}}}, which nobody makes.`);
+			throw new Error(
+				`docs/guide.md asks for {{${name}}}, which scripts/make-docs.js doesn't make.`
+			);
 		return parts[name];
 	});
 	const skill = `---
 name: crossfilter-charts
-description: Build a dashboard, data explorer or interactive report in JavaScript where the charts filter each other (cross-filtering, linked charts, brushing), from a CSV, JSON or row data, with up to millions of rows and no backend. Use it when the user wants several charts of the same data on one page, asks to click or drag on a chart to filter the rest, or wants to replace dc.js, Crossfilter or a Tableau-style page. It has ${Object.keys(CHART_TYPES).length} chart types, among them maps, treemap, sankey, scatter, heatmap and table, and it can connect custom charts or charts from another library to the same filters.
+description: Build a dashboard, data explorer or interactive report in JavaScript where the charts filter each other (cross-filtering, linked charts, brushing). It reads CSV, JSON or rows, works with millions of rows and needs no backend. Use it when the user wants several charts of the same data on one page, asks to click or drag on a chart to filter the rest, or wants to replace dc.js, Crossfilter or a Tableau-style page. It has ${Object.keys(CHART_TYPES).length} chart types, such as maps, treemap, sankey, scatter, heatmap and table. Custom charts and charts from other libraries can use the same filters.
 license: ${license}
 ---
 `;

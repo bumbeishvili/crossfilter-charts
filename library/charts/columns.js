@@ -14,7 +14,7 @@ const PART_GAP = 1.5;
 const NAME_SIZE = 12;
 const NAME_LINE = 14;
 
-/** One column for each value, stacked by color, or with the colors side by side: `isGrouped`. */
+/** One column for each value, split by color. With `isGrouped`, the colors are next to each other. */
 export class Columns extends RankedChart {
 	constructor(ownAttrs) {
 		super({
@@ -66,7 +66,7 @@ export class Columns extends RankedChart {
 
 	draw() {
 		const { share, field: name, across: lastAcross, hasEntered } = this.getState();
-		// Before the entrance animation all columns are empty, but the scale already fits their real values.
+		// Before the entrance animation, all columns are empty. The scale already fits their real values.
 		const real = hasEntered ? this.getState().data : this.read();
 		const tallest = d3.max(real, ({ parts }) => d3.max(parts, ({ high }) => high)) || 1;
 		const levels = levelsOf(0, tallest);
@@ -194,6 +194,7 @@ export const types = {
 			limit: { type: 'number', default: 12 }
 		},
 		heading: '{field}',
-		about: 'Taller columns have more {rows}. Click one or more columns to filter by them.'
+		about: ({ share }) =>
+			`${share ? 'Each column shows shares of the {amount}' : 'A taller column means {more}'}. Click one or more columns to filter by them.`
 	}
 };

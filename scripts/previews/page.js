@@ -25,7 +25,7 @@ window.say = (index) => {
 };
 window.say(null);
 
-/** Takes back every filter, zoom and search. */
+/** Clears every filter, zoom and search. */
 window.startOver = () => {
 	window.say(null);
 	window.board.clear();
