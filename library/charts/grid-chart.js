@@ -2,6 +2,7 @@ import * as d3 from 'd3';
 import { LABEL_SIZE, ticksOf, withRoom } from './axis.js';
 import { Chart } from './chart.js';
 import { styleBrush } from './range-chart.js';
+import { pickedRangeOf, wholeBins } from './ranges.js';
 import { fitText } from './text.js';
 
 const MOST_LABEL_WIDTH = 0.3; // of the chart
@@ -48,9 +49,11 @@ export class GridChart extends Chart {
 	measure() {
 		super.measure();
 		const { svgWidth, chartHeight } = this.getState();
-		const widest =
-			d3.max(this.rowTicks(chartHeight), ({ label }) => this.widthOf(label, LABEL_SIZE)) ?? 0;
-		this.setState({ marginLeft: Math.ceil(Math.min(svgWidth * MOST_LABEL_WIDTH, widest)) + 10 });
+		const widest = d3.max(this.rowTicks(chartHeight), ({ label }) =>
+			this.widthOf(label, LABEL_SIZE)
+		);
+		const room = Math.ceil(Math.min(svgWidth * MOST_LABEL_WIDTH, widest ?? 0)) + 10;
+		this.setState({ marginLeft: widest ? room : 0 });
 		this.setSize();
 	}
 
@@ -129,24 +132,19 @@ export class GridChart extends Chart {
 	/** The selected box: the range on both axes, or null if neither is filtered. */
 	pickedBox() {
 		const { store } = this.getState();
-		const rangeOf = ({ field }) => {
-			const picks = this.picksOf(field.name).filter((code) => code < field.size);
-			return picks.length ? [d3.min(picks), d3.max(picks) + 1] : null;
-		};
 		const [x, y] = [this.side('x'), this.side('y')];
 		if (!store.selection(x.field.name) && !store.selection(y.field.name)) return null;
-		return { x: rangeOf(x) ?? [0, x.size], y: rangeOf(y) ?? [0, y.size] };
+		const rangeOf = ({ field, size }) => pickedRangeOf(store, field) ?? [0, size];
+		return { x: rangeOf(x), y: rangeOf(y) };
 	}
 
 	drawBrush() {
-		const { chart, alongX, alongY, chartWidth, chartHeight, title } = this.getState();
+		const { chart, alongX, alongY, title } = this.getState();
 		const brush = d3
 			.brush()
-			.extent([
-				[0, 0],
-				[chartWidth, chartHeight]
-			])
+			.extent(this.brushArea())
 			.touchable(false)
+			.filter((event) => this.canBrush(event))
 			.on('start', (event) => event.sourceEvent && this.startBrush(event.sourceEvent))
 			.on('brush', (event) => event.sourceEvent && this.pickBox(event.selection))
 			.on('end', (event) => event.sourceEvent && this.endBrush(event));
@@ -192,15 +190,7 @@ export class GridChart extends Chart {
 		if (!selection) return;
 		const { alongX, alongY, store, lastBox } = this.getState();
 		const [[left, top], [right, bottom]] = selection;
-		const snap = (scale, edges, { size }) => {
-			const [from, to] = d3.sort(edges.map((edge) => Math.round(scale.invert(edge))));
-			const first = Math.min(from, size - 1);
-			return [first, Math.max(to, first + 1)];
-		};
-		const box = {
-			x: snap(alongX, [left, right], this.side('x')),
-			y: snap(alongY, [top, bottom], this.side('y'))
-		};
+		const box = this.boxBetween([left, right].map(alongX.invert), [top, bottom].map(alongY.invert));
 		if (JSON.stringify(box) === JSON.stringify(lastBox)) return;
 		this.setState({ lastBox: box });
 		store.soon(this.changesFor(box));
@@ -214,7 +204,31 @@ export class GridChart extends Chart {
 		const box = this.pickedBox();
 		if (!isPress) return store.batch(this.changesFor(lastBox ?? box));
 		const isInside = box && x >= box.x[0] && x < box.x[1] && y >= box.y[0] && y < box.y[1];
-		return store.batch(this.changesFor(isInside ? null : { x: [x, x + 1], y: [y, y + 1] }));
+		return store.batch(this.changesFor(isInside ? null : this.boxAround([x, y])));
+	}
+
+	/** The corners of the area where a box can be. */
+	brushArea() {
+		const { chartWidth, chartHeight } = this.getState();
+		return [
+			[0, 0],
+			[chartWidth, chartHeight]
+		];
+	}
+
+	/** Whether a mouse event starts a selection. */
+	canBrush(event) {
+		return !event.button && !event.ctrlKey;
+	}
+
+	/** The whole bins between two positions on each axis. */
+	boxBetween(x, y) {
+		return { x: wholeBins(x, this.side('x').size), y: wholeBins(y, this.side('y').size) };
+	}
+
+	/** The box that a click on a cell selects. */
+	boxAround([x, y]) {
+		return { x: [x, x + 1], y: [y, y + 1] };
 	}
 
 	moveByKey(event) {

@@ -4,11 +4,9 @@ import radarCode from './own/radar.js?raw';
 import voronoiCode from './own/voronoi.js?raw';
 import waffleCode from './own/waffle.js?raw';
 
-/**
- * The charts on the front page: every type once, all with the same dataset of Open Food Facts products
- * that have a Nutri-Score. `span` is the width of the section, in columns, out of 12.
- */
+/** The dataset of the front page: the products from Open Food Facts that have a Nutri-Score. */
 export const FOODS = '/data/foods.cfc';
+export const FOOD_COUNT = 1_282_505;
 
 export const foodFields = {
 	added: { step: 'month' },
@@ -30,6 +28,7 @@ export const foodFields = {
 
 export const shared = { rows: 'foods', color: 'grade' };
 
+/** The charts on the front page, each type once. `span` is the width of the section, in columns, out of 12. */
 export const gallery = [
 	{ span: 8, chart: { type: 'area', field: 'added' } },
 	{ span: 4, chart: { type: 'donut', field: 'processing' } },
@@ -49,6 +48,14 @@ export const gallery = [
 	{ span: 12, chart: { type: 'stream', field: 'kcal', color: 'kind' } },
 	{ span: 6, chart: { type: 'box', x: 'protein', y: 'kind.1' } },
 	{ span: 6, chart: { type: 'ridgeline', x: 'kcal', y: 'grade' } },
+	{
+		span: 12,
+		chart: {
+			type: 'parallel',
+			title: 'Nutrients in each food',
+			fields: ['kcal', 'fat', 'saturated', 'sugar', 'protein', 'salt']
+		}
+	},
 	{ span: 6, chart: { type: 'sankey', from: 'kind.1', to: 'grade' } },
 	{ span: 6, chart: { type: 'mosaic', x: 'processing', y: 'grade' } },
 	{ span: 6, chart: { type: 'sunburst', field: 'kind' } },
@@ -65,6 +72,17 @@ export const gallery = [
 		}
 	}
 ];
+
+/** The dot map has a dataset of its own, because the foods have no coordinates. */
+export const EARTHQUAKES = '/data/earthquakes.cfc';
+export const EARTHQUAKE_COUNT = 87_864;
+export const dotMap = {
+	rows: 'earthquakes',
+	chart: { type: 'dotmap', latitude: 'latitude', longitude: 'longitude', color: 'depth_class' }
+};
+
+/** The number of built-in chart types. */
+export const TYPE_COUNT = gallery.length + 1;
 
 /** Custom chart types: one without a library, three with D3 and one with Chart.js. */
 export const own = [

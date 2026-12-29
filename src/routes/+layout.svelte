@@ -37,5 +37,8 @@
 	<a class="underline" href="https://openfoodfacts.org">Open Food Facts</a>, under the
 	<a class="underline" href="https://opendatacommons.org/licenses/odbl/1-0/">
 		Open Database License
-	</a>. Volunteers enter it by hand, so some values are wrong.
+	</a>. Volunteers enter it by hand, so some values are wrong. The earthquakes come from the
+	<a class="underline" href="https://earthquake.usgs.gov/fdsnws/event/1/">
+		U.S. Geological Survey
+	</a>.
 </footer>

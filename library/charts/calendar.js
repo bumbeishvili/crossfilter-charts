@@ -27,6 +27,10 @@ export class Calendar extends Chart {
 		return edges[1] - edges[0] === DAY ? this.fieldOf(name) : this.fieldOf(`${name}.day`);
 	}
 
+	filteredFields() {
+		return [this.dayField()];
+	}
+
 	openViews() {
 		return [this.openView([this.dayField()], { split: null })];
 	}

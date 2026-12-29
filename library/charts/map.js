@@ -1,9 +1,9 @@
 import * as d3 from 'd3';
-import { Globe, Minus, Plus } from 'lucide';
+import { Globe } from 'lucide';
 import { flatMap } from '../geo/flat.js';
 import { allCountries, placeOf } from '../geo/places.js';
-import { injectStyle } from '../style.js';
-import { Chart, isStill, PRESS_REACH } from './chart.js';
+import { Chart } from './chart.js';
+import { Zoom } from './zoom.js';
 
 const LARGEST = 0.07; // the radius of the largest bubble, as a share of the map width
 const SMALLEST = 2.5;
@@ -11,20 +11,8 @@ const FINGER = 9;
 const PALEST = 0.1;
 const SHAPE = 0.5; // the height of the map, as a share of its width
 const CLOSEST = 8; // the maximum zoom factor
-const ZOOM_STEP = 2;
-const ZOOM_MS = 350;
-const ZOOM_ICON = 16;
 const SAMPLE = 40; // the number of names to look up when the config is checked
 const FEW_PLACES = 0.3; // if a smaller share of them is on the map, the config is probably wrong
-
-const CSS = `
-.cfc-chart .cfc-zoom { position: absolute; z-index: 1; bottom: 0; left: 0; display: flex; overflow: hidden; color: var(--cfc-ink); background: var(--cfc-panel); border: 1px solid var(--cfc-frame); border-radius: var(--cfc-small-radius); }
-.cfc-chart .cfc-zoom button { display: grid; place-items: center; min-width: 32px; height: 32px; margin: 0; padding: 0 8px; font: inherit; font-size: 12.5px; color: inherit; background: none; border: 0; cursor: pointer; }
-.cfc-chart .cfc-zoom button + button { border-left: 1px solid var(--cfc-line); }
-.cfc-chart .cfc-zoom button:hover:enabled { background: var(--cfc-raised); }
-.cfc-chart .cfc-zoom button:disabled { color: var(--cfc-muted); opacity: 0.5; cursor: default; }
-.cfc-chart .cfc-zoom button:focus-visible { outline-offset: -3px; }
-`;
 
 /**
  * A world map with a bubble for each country, or with filled countries: `show: 'fill'`. Zooming spreads
@@ -148,56 +136,33 @@ export class WorldMap extends Chart {
 	// ---- zooming ----
 
 	drawZoom(map) {
-		injectStyle('zoom', CSS);
-		const { svg, chartWidth, chartHeight, zoomer = this.makeZoomer() } = this.getState();
-		const { map: oldMap, middle: oldMiddle } = this.getState();
-		const corners = [
-			[0, 0],
-			[chartWidth, chartHeight]
-		];
-		zoomer.extent(corners).translateExtent(corners);
-		this.setState({ zoomer, map, middle: [chartWidth / 2, chartHeight / 2] });
-		svg.call(zoomer).on(
-			'wheel.page',
-			(event) => hasZoomKey(event) && event.preventDefault(), // or the page would zoom at the minimum and maximum
-			{ passive: false }
-		);
-		const hasNewSize = oldMiddle && String(oldMiddle) !== String(this.getState().middle);
-		if (hasNewSize) this.keepPlace(oldMap, oldMiddle);
-		else this.placeMap(d3.zoomTransform(svg.node()));
+		const { zoom = this.makeZoom() } = this.getState();
+		this.setState({ zoom, map });
+		zoom.draw(map);
 	}
 
-	/** Created once for each chart, so that a redraw doesn't end a drag. */
-	makeZoomer() {
-		return d3
-			.zoom()
-			.scaleExtent([1, CLOSEST])
-			.clickDistance(PRESS_REACH)
-			.duration(isStill() ? 0 : ZOOM_MS)
-			.filter((event) => {
-				const isWhole = this.zoomedTo().k === 1;
-				const isOnMark = event.target.closest('[role=button]');
-				// The wheel and one finger scroll the page. The map can only be dragged when it is zoomed in.
-				if (event.type === 'wheel') return hasZoomKey(event);
-				if (event.type === 'dblclick' || event.type === 'touchend') return !isOnMark;
-				if (event.touches) return !isWhole || event.touches.length > 1;
-				return !isWhole && !event.button && !event.ctrlKey;
-			})
-			.on('start', (event) => this.showTip(event, null))
-			.on('zoom', ({ transform, sourceEvent }) => {
-				if (sourceEvent) this.setState({ zoomGoal: null });
-				this.placeMap(transform);
-			});
+	makeZoom() {
+		return new Zoom(this, {
+			closest: CLOSEST,
+			place: (transform) => this.placeMap(transform),
+			goal: () => this.largestPlace()
+		});
+	}
+
+	/** The country with the largest value, because the center of the map is ocean. Selected countries come first. */
+	largestPlace() {
+		const { data, field, map } = this.getState();
+		const picks = this.picksOf(field);
+		const picked = data.filter(({ id }) => picks.includes(id));
+		const largest = d3.greatest(picked.length ? picked : data, (d) => d.value);
+		return largest && map.at(largest.place.point);
 	}
 
 	/** Applies the current zoom to everything on the map. */
 	placeMap(transform) {
 		const { svg, chart, chartWidth, chartHeight } = this.getState();
 		const isWhole = transform.k === 1;
-		svg
-			.style('overflow', isWhole ? null : 'hidden')
-			.style('cursor', isWhole ? null : 'grab')
-			.style('touch-action', isWhole ? 'pan-x pan-y' : 'none');
+		svg.style('overflow', isWhole ? null : 'hidden').style('cursor', isWhole ? null : 'grab');
 		chart.selectAll('.land-layer, .fill-layer').attr('transform', transform);
 		chart.selectAll('.bubble').attr('transform', (d) => `translate(${transform.apply(d.at)})`);
 		// Marks outside the visible area can't get keyboard focus.
@@ -210,90 +175,8 @@ export class WorldMap extends Chart {
 				top - reach < chartHeight;
 			return isInView ? null : 'hidden';
 		});
-		this.drawZoomButtons(transform.k);
-	}
-
-	drawZoomButtons(k) {
-		const buttons = [
-			{ id: 'plus', icon: Plus, name: 'Zoom in', press: () => this.zoomIn(), isOff: k >= CLOSEST },
-			{
-				id: 'minus',
-				icon: Minus,
-				name: 'Zoom out',
-				press: () => this.zoomBy(1 / ZOOM_STEP),
-				isOff: k <= 1
-			}
-		];
-		const box = this.getState()
-			.d3Container._add('div.cfc-zoom')
-			.attr('role', 'group')
-			.attr('aria-label', 'Zoom');
-		const steps = box
-			._add('button.zoom-step', buttons)
-			.attr('type', 'button')
-			.attr('title', (d) => d.name)
-			.attr('aria-label', (d) => d.name)
-			.property('disabled', (d) => d.isOff)
-			.on('click', (event, d) => d.press());
-		const drawings = steps
-			._add('svg.zoom-icon', (d) => [d])
-			.attr('width', ZOOM_ICON)
-			.attr('height', ZOOM_ICON)
-			.attr('stroke', 'currentColor');
-		this.drawIcons(drawings, (d) => d.icon, ZOOM_ICON);
-		box
-			._add('button.zoom-all', k > 1 ? [k] : [])
-			.attr('type', 'button')
-			.text('Reset zoom')
-			.on('click', () => this.zoomTo(d3.zoomIdentity));
-	}
-
-	/** The current zoom, or the target of a running zoom animation, so that quick clicks add up. */
-	zoomedTo() {
-		const { svg, zoomGoal } = this.getState();
-		return zoomGoal ?? d3.zoomTransform(svg.node());
-	}
-
-	/** The center of the map is ocean, so the first zoom step goes to the country with the largest value. */
-	zoomIn() {
-		const { data, field, map } = this.getState();
-		const picks = this.picksOf(field);
-		const picked = data.filter(({ id }) => picks.includes(id));
-		const largest = d3.greatest(picked.length ? picked : data, (d) => d.value);
-		if (this.zoomedTo().k > 1 || !largest) return this.zoomBy(ZOOM_STEP);
-		return this.zoomTo(this.zoomAround(map.at(largest.place.point), ZOOM_STEP));
-	}
-
-	zoomBy(factor) {
-		const zoomed = this.zoomedTo();
-		const k = Math.max(1, Math.min(CLOSEST, zoomed.k * factor));
-		this.zoomTo(this.zoomAround(zoomed.invert(this.getState().middle), k));
-	}
-
-	/** The zoom that centers a point, as far as the edges of the map allow. */
-	zoomAround([x, y], k) {
-		const { zoomer, middle } = this.getState();
-		const zoom = d3.zoomIdentity.translate(middle[0] - k * x, middle[1] - k * y).scale(k);
-		return zoomer.constrain()(zoom, zoomer.extent()(), zoomer.translateExtent());
-	}
-
-	zoomTo(zoom) {
-		const { svg, zoomer, isInstant } = this.getState();
-		this.setState({ zoomGoal: zoom });
-		const isMoving = !isInstant && !isStill();
-		(isMoving ? svg.transition().duration(ZOOM_MS) : svg).call(zoomer.transform, zoom);
-	}
-
-	/** Keeps the same point in the center when the size changes. */
-	keepPlace(oldMap, oldMiddle) {
-		const zoomed = this.zoomedTo();
-		const place = this.getState().map.toPixels(oldMap.fromPixels(zoomed.invert(oldMiddle)));
-		this.withoutMotion(() => this.zoomTo(this.zoomAround(place, zoomed.k)));
 	}
 }
-
-/** Whether the wheel should zoom. A pinch on a trackpad arrives as a wheel with Ctrl. */
-const hasZoomKey = (event) => event.ctrlKey || event.metaKey;
 
 export const types = {
 	map: {

@@ -177,9 +177,10 @@ export class Chart {
 	}
 
 	withoutMotion(action) {
+		const { isInstant } = this.getState();
 		this.setState({ isInstant: true });
 		action();
-		this.setState({ isInstant: false });
+		this.setState({ isInstant });
 	}
 
 	destroy() {
@@ -333,6 +334,11 @@ export class Chart {
 	}
 
 	// ---- filtering ----
+
+	/** The fields that the chart filters, or null if they are the ones in its config. */
+	filteredFields() {
+		return null;
+	}
 
 	/** The selected values of a field, as codes, or as node ids for a tree. */
 	picksOf(name) {
@@ -596,8 +602,11 @@ export class Chart {
 
 	showTip(event, d) {
 		const { d3Container } = this.getState();
+		this.setState({ tipItem: d });
 		if (!d) return d3Container.selectAll('.cfc-tip').remove();
-		const { title, value, rows = [], note } = this.tipOf(d);
+		const { title, value, rows = [], note, loading } = this.tipOf(d);
+		// Write the tooltip again when its text has loaded, if it still shows the same item.
+		loading?.then(() => this.getState().tipItem === d && this.showTip(event, d));
 		const [x, y] = d3.pointer(event, d3Container.node());
 		const tip = d3Container._add('div.cfc-tip').style('width', `${TIP_WIDTH}px`);
 		const head = tip._add('div.cfc-tip-head');

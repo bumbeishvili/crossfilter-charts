@@ -33,7 +33,6 @@ export class Card {
 				: config.color;
 		const settings = { ...config, color };
 		Object.assign(this, { config, store, theme, rows, type, boardColor });
-		this.fields = roles.filter((role) => config[role]).map((role) => store.field(config[role]));
 		const labels = Object.fromEntries(
 			[...roles, 'color']
 				.filter((role) => settings[role])
@@ -44,7 +43,7 @@ export class Card {
 			typeof type.heading === 'function'
 				? type.heading(
 						{ ...config, show: config.show ?? type.options.show?.default },
-						this.fields[0]
+						store.field(config[roles[0]])
 					)
 				: type.heading;
 		this.title = config.title ?? fillIn(heading, names);
@@ -54,6 +53,10 @@ export class Card {
 			([name, value]) => !OWN.includes(name) && value !== undefined
 		);
 		given.map(([name, value]) => this.chart[name]?.(value));
+		this.chart.store(store);
+		this.fields =
+			this.chart.filteredFields?.() ?? // the table has none
+			roles.filter((role) => config[role]).map((role) => store.field(config[role]));
 		// The board has a legend for its color field. Other color fields need a legend in the card.
 		this.hasLegend = Boolean(color) && color !== boardColor && !NAMED.includes(config.type);
 		// The table marks the values of the color field, although it has no `color` setting.
@@ -133,10 +136,9 @@ export class Card {
 
 	/** Draws the chart. The card has to be in the DOM. */
 	start() {
-		const { chart, store, theme, title, rows } = this;
+		const { chart, theme, title, rows } = this;
 		chart
 			.container(this.body)
-			.store(store)
 			.theme(theme)
 			.title(title)
 			.rowsName(rows)

@@ -9,6 +9,7 @@ import {
 	withRoom
 } from './axis.js';
 import { Chart } from './chart.js';
+import { pickedRangeOf, rangeAfterClick, rangeAfterKey, wholeBins } from './ranges.js';
 
 /**
  * Ordered bins with a brush. Drag to select a range, click a bin to select it, click the selection
@@ -114,12 +115,7 @@ export class RangeChart extends Chart {
 
 	/** The selected range: [first bin, bin after the last], or null. */
 	pickedRange() {
-		const { store } = this.getState();
-		const { name, size } = this.rangeField();
-		const selection = store.selection(name);
-		if (!selection || selection.range) return selection?.range ?? null;
-		const picks = selection.picks.filter((code) => code < size);
-		return picks.length ? [d3.min(picks), d3.max(picks) + 1] : null;
+		return pickedRangeOf(this.getState().store, this.rangeField());
 	}
 
 	/** Fades the bins outside the filter. */
@@ -216,9 +212,10 @@ export class RangeChart extends Chart {
 		if (!selection) return;
 		const { along } = this.getState();
 		const { size, name } = this.rangeField();
-		const [from, to] = selection.map((edge) => Math.round(along.invert(edge)));
-		const first = Math.min(from, size - 1);
-		const range = [first, Math.max(to, first + 1)];
+		const range = wholeBins(
+			selection.map((edge) => along.invert(edge)),
+			size
+		);
 		if (String(range) === String(this.getState().lastRange)) return;
 		this.setState({ lastRange: range });
 		this.getState().store.soon([[name, { range }]]);
@@ -231,24 +228,13 @@ export class RangeChart extends Chart {
 		this.setState({ lastRange: null });
 		const range = this.pickedRange();
 		if (!isPress) return this.pick(lastRange ?? range);
-		// Use the position of the click instead of its target, because a finger easily hits the edge of the range.
-		if (range && bin >= range[0] && bin < range[1]) return this.pick(null);
-		return this.pick(
-			range && isTouch ? [Math.min(range[0], bin), Math.max(range[1], bin + 1)] : [bin, bin + 1]
-		);
+		// The position of the click matters and not its target, because a finger easily hits the edge of the range.
+		return this.pick(rangeAfterClick(range, bin, isTouch));
 	}
 
 	moveByKey(event) {
-		const { size } = this.rangeField();
-		const range = this.pickedRange();
-		if (event.key === 'Escape') return this.pick(null);
-		const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
-		if (!step) return undefined;
-		event.preventDefault();
-		if (range && event.shiftKey)
-			return this.pick([range[0], Math.min(size, Math.max(range[0] + 1, range[1] + step))]);
-		const bin = Math.min(size - 1, Math.max(0, range ? range[0] + step : 0));
-		return this.pick([bin, bin + 1]);
+		const range = rangeAfterKey(event, this.pickedRange(), this.rangeField().size);
+		if (range !== undefined) this.pick(range);
 	}
 
 	pick(range) {

@@ -84,10 +84,11 @@ fields: {
 
 {{fields}}
 
-Dates and trees also give you extra fields:
+Some fields also give you extra fields:
 
 - Every date has `date.hour`, `date.weekday`, `date.month` and `date.year`. They are ordered categories. `date.day` is the same date in steps of one day.
 - Every tree has one field per level. `place.1` is the top level.
+- Every number has `price.fine`, the same number in 10,000 steps. A dot map filters by `latitude.fine` and `longitude.fine`, so that readers can select a small area.
 
 Times without a time zone are shown as written. Times with a time zone are converted to UTC.
 

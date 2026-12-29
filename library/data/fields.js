@@ -271,6 +271,21 @@ export const inParts = (field, parts) => {
 	return { ...field, edges, codes: binCodes(field.values, edges), size: edges.length - 1 };
 };
 
+const FINE_STEPS = 10_000;
+
+/** A number field with many equal bins from its smallest to its largest value, for selecting an area on a map. */
+export function inFineSteps({ name, label, values }) {
+	const [low = 0, high = low] = d3.extent(values);
+	const top = high > low ? high : low + 1;
+	const digits = Math.max(0, 3 - Math.floor(Math.log10(top - low)));
+	const edges = d3.range(FINE_STEPS).map((i) => low + (i * (top - low)) / FINE_STEPS);
+	return finishField(
+		name,
+		{ type: 'number', label },
+		numberOf(values, { bins: [...edges, top], format: `,.${digits}~f` })
+	);
+}
+
 /** The position of a value among the bins: 2.5 is the middle of the third bin. */
 export function placeAmongBins({ edges, size }, value) {
 	const bin = Math.min(size - 1, Math.max(0, d3.bisectRight(edges, value) - 1));

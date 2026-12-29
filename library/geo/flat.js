@@ -40,19 +40,28 @@ function cut(ring) {
 		.filter((part) => part.length);
 }
 
-/** The outlines of a GeoJSON shape on the flat map. They are kept, because every redraw needs them. */
-const known = new WeakMap();
-function outlinesOf(shape) {
-	if (!known.has(shape)) {
-		const { type, coordinates } = shape.geometry;
-		const rings = type === 'Polygon' ? coordinates : coordinates.flat();
-		known.set(
-			shape,
-			rings.flatMap(cut).map((ring) => ring.map(project))
-		);
-	}
-	return known.get(shape);
+/** Calls a function once for each geometry and keeps the result, because every redraw needs it. */
+function onceFor(make) {
+	const known = new WeakMap();
+	return (geometry) => {
+		if (!known.has(geometry)) known.set(geometry, make(geometry));
+		return known.get(geometry);
+	};
 }
+
+/** The outlines of a GeoJSON geometry, as lists of [longitude, latitude]. */
+const ringsOf = onceFor(({ type, coordinates }) =>
+	(type === 'Polygon' ? coordinates : coordinates.flat()).flatMap(cut)
+);
+
+/** The outlines of a GeoJSON geometry on the flat map. */
+const outlinesOf = onceFor((geometry) => ringsOf(geometry).map((ring) => ring.map(project)));
+
+const pathOfRings = (rings, toPixels) =>
+	rings.map((ring) => `M${ring.map((point) => toPixels(point).map(round)).join('L')}Z`).join('');
+
+/** Draws a GeoJSON geometry on a map where `toPixels` places a [longitude, latitude]. */
+export const pathOn = (geometry, toPixels) => pathOfRings(ringsOf(geometry), toPixels);
 
 /**
  * The largest flat map of some shapes that fits a size in pixels. `at` places a [longitude, latitude],
@@ -63,17 +72,14 @@ export function flatMap(shapes, size) {
 		const sides = [0, 1].map((side) => d3.extent(points, (point) => point[side]));
 		return [0, 1].map((end) => sides.map((side) => side[end]));
 	};
-	const [start, end] = cornersOf(shapes.flatMap((shape) => outlinesOf(shape).flat()));
+	const [start, end] = cornersOf(shapes.flatMap((shape) => outlinesOf(shape.geometry).flat()));
 	const scale = d3.min(size, (pixels, side) => pixels / (end[side] - start[side]));
 	const shift = size.map((pixels, side) => (pixels - scale * (start[side] + end[side])) / 2);
 	const toPixels = (point) => point.map((value, side) => value * scale + shift[side]);
 	return {
 		at: (place) => toPixels(project(place)),
-		pathOf: (shape) =>
-			outlinesOf(shape)
-				.map((ring) => `M${ring.map((point) => toPixels(point).map(round)).join('L')}Z`)
-				.join(''),
-		boxOf: (shape) => cornersOf(outlinesOf(shape).flat()).map(toPixels),
+		pathOf: (shape) => pathOfRings(outlinesOf(shape.geometry), toPixels),
+		boxOf: (shape) => cornersOf(outlinesOf(shape.geometry).flat()).map(toPixels),
 		toPixels,
 		fromPixels: (pixels) => pixels.map((value, side) => (value - shift[side]) / scale)
 	};

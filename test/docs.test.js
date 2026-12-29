@@ -30,7 +30,9 @@ const foods = await storeOfColumns(
 		kcal: [100, 200, 300],
 		sugar: [1, 2, 3],
 		fat: [4, 5, 6],
-		protein: [7, 8, 9]
+		protein: [7, 8, 9],
+		latitude: [48.9, 40.4, 45.8],
+		longitude: [2.4, -3.7, 4.8]
 	},
 	{
 		name: 'text',
@@ -53,7 +55,7 @@ test('the docs, the schema and the types are current: run "npm run docs"', async
 
 test('the example of every chart type is right', async () => {
 	const examples = Object.values(CHART_TYPES).map(({ example }) => example);
-	assert.equal(examples.length, 23);
+	assert.equal(examples.length, 25);
 	assert.deepEqual(await checkConfig({ charts: examples }, foods), []);
 });
 
@@ -107,6 +109,9 @@ test('mistakes in a config are named with what was probably meant', async () => 
 		[{ charts: [{ type: 'map', field: 'brand' }] }, /countries/],
 		[{ charts: [{ type: 'bars', field: 'brand', sum: 'kcal', average: 'fat' }] }, /Use only one/],
 		[{ charts: [{ type: 'table', sort: '-prise' }] }, /sort/],
+		[{ charts: [{ type: 'parallel', fields: ['kcal'] }] }, /at least two/],
+		[{ charts: [{ type: 'parallel', fields: ['kcal', 'brand'] }] }, /fields\[1\].*no order/],
+		[{ charts: [{ type: 'dotmap', latitude: 'kcal', longitude: 'fat' }] }, /between -90 and 90/],
 		[{ filters: { grad: ['A'] } }, /filters\.grad.*"grade"/]
 	];
 	for (const [config, pattern] of expected) assert.match(await problemsOf(config), pattern);

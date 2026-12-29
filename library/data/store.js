@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { MISSING, finishField, firstValues, treeLevel } from './fields.js';
+import { MISSING, finishField, firstValues, inFineSteps, treeLevel } from './fields.js';
 import { orderBy } from './order.js';
 
 const MOST_FILTERS = 31; // each filter uses one bit of a 32-bit integer
@@ -31,8 +31,8 @@ export class Store {
 	}
 
 	/**
-	 * Returns a field by name. Two kinds are created on first use: parts of a date, such as
-	 * `added.weekday`, and levels of a tree, such as `kind.1`.
+	 * Returns a field by name. Three kinds are created on first use: parts of a date, such as `added.weekday`,
+	 * levels of a tree, such as `kind.1`, and a number in fine steps, `latitude.fine`.
 	 */
 	field(name) {
 		if (this.fields.has(name)) return this.fields.get(name);
@@ -55,6 +55,7 @@ export class Store {
 			);
 		if (base?.nodes && base.nodes.some(({ level }) => level === +part))
 			return unsaved(treeLevel(base, name, +part));
+		if (part === 'fine' && base?.type === 'number') return unsaved(inFineSteps({ ...base, name }));
 		return undefined;
 	}
 

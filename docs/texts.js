@@ -164,6 +164,19 @@ export const TYPES = {
 		},
 		example: { type: 'map', field: 'countries' }
 	},
+	dotmap: {
+		title: 'Dot map',
+		use: 'Shows places on a zoomable map of the countries, with one dot per row. Large datasets are sampled evenly, and zooming in shows more of the rows.',
+		fields: {
+			latitude: 'The degrees north, from -90 to 90.',
+			longitude: 'The degrees east, from -180 to 180.'
+		},
+		options: {
+			limit: 'The maximum number of dots.',
+			name: 'The field to use as the tooltip title. Defaults to the first text field.'
+		},
+		example: { type: 'dotmap', latitude: 'latitude', longitude: 'longitude' }
+	},
 	sankey: {
 		title: 'Flow',
 		use: 'Shows how two categories relate, with bands between their values.',
@@ -189,6 +202,18 @@ export const TYPES = {
 			name: 'The field to use as the tooltip title. Defaults to the first text field.'
 		},
 		example: { type: 'scatter', x: 'fat', y: 'kcal' }
+	},
+	parallel: {
+		title: 'Parallel coordinates',
+		use: 'Compares several numbers at once, with one line per row that crosses an axis for each number. Drag along one or more axes to filter. Large datasets are sampled evenly.',
+		fields: {},
+		options: {
+			fields:
+				'The axes, from left to right: numbers, dates or ordered categories. Defaults to the first six number fields.',
+			limit: 'The maximum number of lines.',
+			name: 'The field to use as the tooltip title. Defaults to the first text field.'
+		},
+		example: { type: 'parallel', fields: ['kcal', 'fat', 'sugar', 'protein'] }
 	},
 	table: {
 		title: 'Table',

@@ -38,9 +38,11 @@ const FILES = {
 	pack: () => import('./charts/pack.js'),
 	network: () => import('./charts/network.js'),
 	map: () => import('./charts/map.js'),
+	dotmap: () => import('./charts/dotmap.js'),
 	sankey: () => import('./charts/sankey.js'),
 	mosaic: () => import('./charts/mosaic.js'),
 	scatter: () => import('./charts/scatter.js'),
+	parallel: () => import('./charts/parallel.js'),
 	table: () => import('./board/table.js')
 };
 

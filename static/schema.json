@@ -2586,6 +2586,139 @@
 						"additionalProperties": false
 					},
 					{
+						"title": "Dot map",
+						"description": "Shows places on a zoomable map of the countries, with one dot per row. Large datasets are sampled evenly, and zooming in shows more of the rows.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "dotmap"
+							},
+							"latitude": {
+								"type": "string",
+								"description": "The name of a number field. The degrees north, from -90 to 90."
+							},
+							"longitude": {
+								"type": "string",
+								"description": "The name of a number field. The degrees east, from -180 to 180."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The maximum number of dots."
+							},
+							"name": {
+								"type": "string",
+								"description": "The field to use as the tooltip title. Defaults to the first text field."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The card title. Defaults to the field label."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. Every chart type has a default."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"minus",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"plus",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon next to the title."
+							},
+							"width": {
+								"type": "number",
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The minimum height of the chart, in pixels."
+							}
+						},
+						"required": [
+							"type",
+							"latitude",
+							"longitude"
+						],
+						"additionalProperties": false
+					},
+					{
 						"title": "Flow",
 						"description": "Shows how two categories relate, with bands between their values.",
 						"type": "object",
@@ -2971,6 +3104,136 @@
 						"additionalProperties": false
 					},
 					{
+						"title": "Parallel coordinates",
+						"description": "Compares several numbers at once, with one line per row that crosses an axis for each number. Drag along one or more axes to filter. Large datasets are sampled evenly.",
+						"type": "object",
+						"properties": {
+							"type": {
+								"const": "parallel"
+							},
+							"fields": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "The axes, from left to right: numbers, dates or ordered categories. Defaults to the first six number fields."
+							},
+							"limit": {
+								"type": "number",
+								"description": "The maximum number of lines."
+							},
+							"name": {
+								"type": "string",
+								"description": "The field to use as the tooltip title. Defaults to the first text field."
+							},
+							"color": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart."
+							},
+							"title": {
+								"type": "string",
+								"description": "The card title. Defaults to the field label."
+							},
+							"about": {
+								"type": "string",
+								"description": "The text behind the info button. Every chart type has a default."
+							},
+							"icon": {
+								"enum": [
+									"activity",
+									"alert",
+									"apple",
+									"area",
+									"bars",
+									"beef",
+									"boxes",
+									"briefcase",
+									"building",
+									"calendar",
+									"candy",
+									"car",
+									"cart",
+									"check",
+									"clock",
+									"columns",
+									"cookie",
+									"croissant",
+									"donut",
+									"drink",
+									"drop",
+									"factory",
+									"film",
+									"fish",
+									"flame",
+									"flow",
+									"gauge",
+									"globe",
+									"grid",
+									"hash",
+									"heart",
+									"home",
+									"info",
+									"layout",
+									"leaf",
+									"line",
+									"list",
+									"map",
+									"milk",
+									"minus",
+									"money",
+									"mountain",
+									"music",
+									"package",
+									"palette",
+									"percent",
+									"pin",
+									"pizza",
+									"plane",
+									"plus",
+									"popcorn",
+									"range",
+									"salad",
+									"save",
+									"scatter",
+									"search",
+									"sparkles",
+									"star",
+									"sun",
+									"swap",
+									"table",
+									"tag",
+									"thermometer",
+									"trophy",
+									"truck",
+									"user",
+									"users",
+									"utensils",
+									"waves",
+									"wheat",
+									"wine",
+									"x",
+									"zap"
+								],
+								"description": "The icon next to the title."
+							},
+							"width": {
+								"type": "number",
+								"description": "The width of the card, out of 12 columns. By default, cards stretch to fill each row."
+							},
+							"height": {
+								"type": "number",
+								"description": "The minimum height of the chart, in pixels."
+							}
+						},
+						"required": [
+							"type"
+						],
+						"additionalProperties": false
+					},
+					{
 						"title": "Table",
 						"description": "Lists the filtered rows. You can sort by any column, click a value to filter by it, and export the rows as CSV.",
 						"type": "object",
@@ -3116,9 +3379,11 @@
 										"pack",
 										"network",
 										"map",
+										"dotmap",
 										"sankey",
 										"mosaic",
 										"scatter",
+										"parallel",
 										"table"
 									]
 								}

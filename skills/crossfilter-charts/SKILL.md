@@ -122,10 +122,11 @@ fields: {
 | `step` | date | The length of each time step. By default it depends on the date range. One of `hour`, `6 hours`, `day`, `week`, `month`, `quarter`, `year`. |
 | `link` | text | Links the text in the table to a URL. `"https://example.com/{id}"` inserts the `id` field of the row, and `"{value}"` inserts the text itself. |
 
-Dates and trees also give you extra fields:
+Some fields also give you extra fields:
 
 - Every date has `date.hour`, `date.weekday`, `date.month` and `date.year`. They are ordered categories. `date.day` is the same date in steps of one day.
 - Every tree has one field per level. `place.1` is the top level.
+- Every number has `price.fine`, the same number in 10,000 steps. A dot map filters by `latitude.fine` and `longitude.fine`, so that readers can select a small area.
 
 Times without a time zone are shown as written. Times with a time zone are converted to UTC.
 
@@ -373,6 +374,20 @@ Shows countries on a zoomable map. It recognizes English names and two-letter co
 - `hasZoom`: Shows zoom buttons, and lets readers pinch and drag the map. Default: `true`.
 - Shared settings: `color`, `sum`, `average`.
 
+### Dot map: `dotmap`
+
+Shows places on a zoomable map of the countries, with one dot per row. Large datasets are sampled evenly, and zooming in shows more of the rows.
+
+```js
+{ type: 'dotmap', latitude: 'latitude', longitude: 'longitude' }
+```
+
+- `latitude` (a number): The degrees north, from -90 to 90.
+- `longitude` (a number): The degrees east, from -180 to 180.
+- `limit`: The maximum number of dots. Default: `20000`.
+- `name`: The field to use as the tooltip title. Defaults to the first text field.
+- Shared settings: `color`.
+
 ### Flow: `sankey`
 
 Shows how two categories relate, with bands between their values.
@@ -410,6 +425,19 @@ Plots two numbers against each other, with one dot per row. Large datasets are s
 - `x` (a number): The x axis.
 - `y` (a number): The y axis.
 - `limit`: The maximum number of dots. Default: `20000`.
+- `name`: The field to use as the tooltip title. Defaults to the first text field.
+- Shared settings: `color`.
+
+### Parallel coordinates: `parallel`
+
+Compares several numbers at once, with one line per row that crosses an axis for each number. Drag along one or more axes to filter. Large datasets are sampled evenly.
+
+```js
+{ type: 'parallel', fields: ['kcal', 'fat', 'sugar', 'protein'] }
+```
+
+- `fields`: The axes, from left to right: numbers, dates or ordered categories. Defaults to the first six number fields.
+- `limit`: The maximum number of lines. Default: `1500`.
 - `name`: The field to use as the tooltip title. Defaults to the first text field.
 - Shared settings: `color`.
 

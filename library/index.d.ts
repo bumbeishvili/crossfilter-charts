@@ -459,6 +459,21 @@ export interface MapChart extends CardOptions {
 	average?: string;
 }
 
+/** Shows places on a zoomable map of the countries, with one dot per row. Large datasets are sampled evenly, and zooming in shows more of the rows. */
+export interface DotmapChart extends CardOptions {
+	type: 'dotmap';
+	/** The name of a number field. The degrees north, from -90 to 90. */
+	latitude: string;
+	/** The name of a number field. The degrees east, from -180 to 180. */
+	longitude: string;
+	/** The maximum number of dots. */
+	limit?: number;
+	/** The field to use as the tooltip title. Defaults to the first text field. */
+	name?: string;
+	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	color?: string | null;
+}
+
 /** Shows how two categories relate, with bands between their values. */
 export interface SankeyChart extends CardOptions {
 	type: 'sankey';
@@ -493,6 +508,19 @@ export interface ScatterChart extends CardOptions {
 	/** The name of a number field. The y axis. */
 	y: string;
 	/** The maximum number of dots. */
+	limit?: number;
+	/** The field to use as the tooltip title. Defaults to the first text field. */
+	name?: string;
+	/** The category that colors the marks. Set it once on the board for all charts, or set it to null to turn color off for one chart. */
+	color?: string | null;
+}
+
+/** Compares several numbers at once, with one line per row that crosses an axis for each number. Drag along one or more axes to filter. Large datasets are sampled evenly. */
+export interface ParallelChart extends CardOptions {
+	type: 'parallel';
+	/** The axes, from left to right: numbers, dates or ordered categories. Defaults to the first six number fields. */
+	fields?: string[];
+	/** The maximum number of lines. */
 	limit?: number;
 	/** The field to use as the tooltip title. Defaults to the first text field. */
 	name?: string;
@@ -536,9 +564,11 @@ export type ChartConfig =
 	| PackChart
 	| NetworkChart
 	| MapChart
+	| DotmapChart
 	| SankeyChart
 	| MosaicChart
 	| ScatterChart
+	| ParallelChart
 	| TableChart;
 
 export interface BoardConfig {

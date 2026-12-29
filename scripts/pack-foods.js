@@ -3,8 +3,10 @@
  *
  *   curl -o food.tsv.gz https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz
  *   gunzip -c food.tsv.gz | cut -f1,4,11,19,32,42,47,54,59,60,61,62,82,90,93,94,131,151,155 \
- *     | grep -E $'^([^\t]*\t){8}[a-e]\t' > graded.tsv
+ *     | awk -F '\t' '$9 ~ /^[a-e]$/' > graded.tsv
  *   node scripts/pack-foods.js graded.tsv
+ *
+ * If you use another tool than awk to filter the lines, check their number. One version of grep left out a third.
  *
  * The data is under the Open Database License: see static/data/LICENSE.md.
  */

@@ -4,7 +4,20 @@
 	import { loadStore } from 'crossfilter-charts';
 	import Board from '$lib/Board.svelte';
 	import Code from '$lib/Code.svelte';
-	import { FOODS, addOwnTypes, asCode, foodFields, gallery, own, shared } from '$lib/gallery.js';
+	import {
+		EARTHQUAKES,
+		EARTHQUAKE_COUNT,
+		FOODS,
+		FOOD_COUNT,
+		TYPE_COUNT,
+		addOwnTypes,
+		asCode,
+		dotMap,
+		foodFields,
+		gallery,
+		own,
+		shared
+	} from '$lib/gallery.js';
 
 	const EXAMPLE = `import { crossfilterCharts } from 'crossfilter-charts';
 
@@ -25,14 +38,18 @@ crossfilterCharts('#app', {
 
 	let { data } = $props();
 
+	const formatCount = (count) => count.toLocaleString('en');
+
 	let store = $state.raw(null);
+	let earthquakes = $state.raw(null);
 	let loaded = $state(0);
 	let problem = $state('');
 
 	onMount(async () => {
 		try {
-			[store] = await Promise.all([
+			[store, earthquakes] = await Promise.all([
 				loadStore(asset(FOODS), { fields: foodFields, onProgress: (share) => (loaded = share) }),
+				loadStore(asset(EARTHQUAKES)),
 				addOwnTypes(),
 				// Each section has a board of its own, which would load its chart after the page is drawn.
 				import('crossfilter-charts/charts')
@@ -45,6 +62,11 @@ crossfilterCharts('#app', {
 
 	const barConfig = $derived({ ...shared, data: store, charts: [], hasSpeed: true });
 	const configFor = (chart) => ({ ...shared, data: store, charts: [chart], hasBar: false });
+	const dotMapConfig = $derived({
+		data: earthquakes,
+		rows: dotMap.rows,
+		charts: [dotMap.chart]
+	});
 	/** The browser console can try the board: board.filter('grade', ['A']). */
 	const expose = (board) => (window.board = board);
 </script>
@@ -53,7 +75,7 @@ crossfilterCharts('#app', {
 	<title>crossfilter-charts: linked charts for JavaScript dashboards</title>
 	<meta
 		name="description"
-		content="A JavaScript library with {gallery.length} linked chart types. Click or drag on one chart to filter all the others, with datasets of a million rows or more."
+		content="A JavaScript library with {TYPE_COUNT} linked chart types. Click or drag on one chart to filter all the others, with datasets of a million rows or more."
 	/>
 </svelte:head>
 
@@ -65,8 +87,9 @@ crossfilterCharts('#app', {
 			Charts that filter each other
 		</h1>
 		<p class="mt-4 max-w-[52ch] text-lg text-muted">
-			A JavaScript library with {gallery.length} chart types, set up with one config object. Click or
-			drag on any chart below to filter the others. The demo uses 854,837 products from Open Food Facts.
+			A JavaScript library with {TYPE_COUNT} chart types, set up with one config object. Click or drag
+			on any chart below to filter the others. The demo uses {formatCount(FOOD_COUNT)} products from Open
+			Food Facts.
 		</p>
 	</div>
 	<Code code={EXAMPLE} />
@@ -76,7 +99,7 @@ crossfilterCharts('#app', {
 	<p class="px-4 py-10 sm:px-6" role="alert">{problem}</p>
 {:else if !store}
 	<div class="px-4 py-16 sm:px-6" role="status">
-		<p>Loading 854,837 foods…</p>
+		<p>Loading {formatCount(FOOD_COUNT)} foods…</p>
 		<div class="mt-3 h-1.5 w-72 max-w-full overflow-hidden rounded-full bg-raised">
 			<div class="h-full bg-accent" style:width="{loaded * 100}%"></div>
 		</div>
@@ -97,6 +120,20 @@ crossfilterCharts('#app', {
 				<Board config={configFor(chart)} />
 			</section>
 		{/each}
+		<section
+			id={dotMap.chart.type}
+			class="grid min-w-0 scroll-mt-20 grid-cols-1 gap-x-5 gap-y-4 lg:col-span-12 lg:grid-cols-[1fr_2fr]"
+		>
+			<div class="flex min-w-0 flex-col gap-3">
+				{@render heading(data.texts.dotmap.title, data.texts.dotmap.use)}
+				<p class="max-w-[90ch] text-sm text-muted">
+					The foods have no coordinates, so this chart has its own dataset and filters:
+					{formatCount(EARTHQUAKE_COUNT)} earthquakes of magnitude 5 or more, from 1973 to 2025.
+				</p>
+				<Code code={asCode(dotMap.chart)} />
+			</div>
+			<Board config={dotMapConfig} />
+		</section>
 		<div class="lg:col-span-12">
 			<h2 id="own" class="scroll-mt-20 text-3xl font-bold tracking-tight">Custom charts</h2>
 			<p class="mt-2 max-w-[70ch] text-muted">

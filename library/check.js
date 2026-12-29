@@ -70,7 +70,7 @@ function checkOption(store, path, value, { type, values, accepts }) {
 	if (type === 'field') return checkField(store, path, value, accepts);
 	if (type === 'fields')
 		return Array.isArray(value)
-			? value.flatMap((name, i) => checkField(store, `${path}[${i}]`, name))
+			? value.flatMap((name, i) => checkField(store, `${path}[${i}]`, name, accepts))
 			: [`${path} must be a list of fields.`];
 	if (type === 'icon')
 		return iconOf(value) ? [] : [`${path} is "${value}". ${nearest(value, iconNames())}`];
