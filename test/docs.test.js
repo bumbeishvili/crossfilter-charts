@@ -131,8 +131,12 @@ test('the README shows every chart type in an animated preview', () => {
 	const shown = new Set(
 		Object.values(SCENES).flatMap(({ charts }) => charts.map(({ type }) => type))
 	);
+	const headings = readme
+		.match(/^### .+/gm)
+		.join('\n')
+		.toLowerCase();
 	const missing = Object.entries(TYPES).filter(
-		([type, { title }]) => !shown.has(type) || !readme.includes(`- **${title}** `)
+		([type, { title }]) => !shown.has(type) || !headings.includes(title.toLowerCase())
 	);
 	assert.deepEqual(missing, []);
 	const files = Object.keys(SCENES).flatMap((name) => [`${name}.webp`, `${name}-still.webp`]);
