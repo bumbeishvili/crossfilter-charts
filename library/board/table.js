@@ -363,7 +363,7 @@ export class Table {
 		rows.style.transform = `translateY(${-(top - first * ROW_HEIGHT)}px)`;
 		if (!order.length)
 			return rows.replaceChildren(
-				make('div.cfc-nothing', {}, `No ${this.getState().rowsName} pass these filters.`)
+				make('div.cfc-nothing', {}, `No ${this.getState().rowsName} match these filters.`)
 			);
 		const shown = Array.from(order.subarray(first, last));
 		return rows.replaceChildren(
