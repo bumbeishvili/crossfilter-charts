@@ -148,7 +148,13 @@ Available icons: {{icons}}.
 
 ## Themes
 
-Set `theme` to one of the built-in themes ({{themes}}), or customize one with an object:
+A board is light by default, so most pages don't need `theme`. These are the built-in themes:
+
+{{looks}}
+
+Keep one theme for all readers. The library doesn't react to a device in dark mode, and a page that switches themes with `prefers-color-scheme` shows some readers a look that its author never checked. If the page has its own background, give it the color of the board, such as `#ffffff` for `clean`.
+
+To use another theme, set `theme` to its name, or customize one with an object:
 
 ```js
 theme: { base: 'clean', accent: '#7c3aed', radius: 4, font: "'Inter', sans-serif" }
@@ -338,6 +344,7 @@ To check a config without drawing anything, call `await checkConfig(config, stor
    - three or more numbers: `parallel`
    - two categories: `sankey` or `mosaic`
    - a number for each category: `box`
-7. Run the page and fix any error it shows. Then check `board.report()`. Every chart should have more than 0 marks.
+7. Leave out `theme`, so that the board is light for every reader, also on a device in dark mode. Set it only if the user asked for another look, or if the page that you add the board to already has one.
+8. Run the page and fix any error it shows. Then check `board.report()`. Every chart should have more than 0 marks.
 
 This guide is also available as a text file at {{site}}/llms.txt. The JSON schema of the config is at {{site}}/schema.json. The package includes TypeScript types.

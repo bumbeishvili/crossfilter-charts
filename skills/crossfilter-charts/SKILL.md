@@ -83,7 +83,7 @@ The page only downloads the code that your config needs. The first file holds wh
 | `title` | string | The page title. |
 | `subtitle` | string | A line of text below the title. |
 | `rows` | string | What the rows are called, in the plural: "orders". |
-| `theme` | theme | One of clean, midnight, paper, candy, swiss, or an object that customizes one: { base: "paper", accent: "#00f" }. |
+| `theme` | theme | Leave it out for the default, the light theme "clean". Otherwise one of clean, midnight, paper, candy, swiss, or an object that customizes one: { base: "paper", accent: "#00f" }. |
 | `themes` | boolean | Shows a theme switcher. |
 | `filters` | object | The initial filters: { grade: ["A"], kcal: [100, 300] }. |
 | `hasBar` | boolean | Shows the bar with the row count and active filters. Set it to false when you embed charts in an existing page. |
@@ -509,7 +509,19 @@ Available icons: `activity`, `alert`, `apple`, `area`, `bars`, `beef`, `boxes`, 
 
 ## Themes
 
-Set `theme` to one of the built-in themes (`clean`, `midnight`, `paper`, `candy`, `swiss`), or customize one with an object:
+A board is light by default, so most pages don't need `theme`. These are the built-in themes:
+
+| Theme | Look |
+| --- | --- |
+| `clean` | White, with a green accent. This is the default, and the right choice unless someone asked for another look. |
+| `midnight` | Dark gray, with the colors of `clean`. Use it if someone asked for a dark page, or if the page around the board is always dark. |
+| `paper` | Warm paper tones and a serif font. |
+| `candy` | Yellow and pink, with thick outlines. |
+| `swiss` | Black, white and red, with square corners. |
+
+Keep one theme for all readers. The library doesn't react to a device in dark mode, and a page that switches themes with `prefers-color-scheme` shows some readers a look that its author never checked. If the page has its own background, give it the color of the board, such as `#ffffff` for `clean`.
+
+To use another theme, set `theme` to its name, or customize one with an object:
 
 ```js
 theme: { base: 'clean', accent: '#7c3aed', radius: 4, font: "'Inter', sans-serif" }
@@ -725,6 +737,7 @@ To check a config without drawing anything, call `await checkConfig(config, stor
    - three or more numbers: `parallel`
    - two categories: `sankey` or `mosaic`
    - a number for each category: `box`
-7. Run the page and fix any error it shows. Then check `board.report()`. Every chart should have more than 0 marks.
+7. Leave out `theme`, so that the board is light for every reader, also on a device in dark mode. Set it only if the user asked for another look, or if the page that you add the board to already has one.
+8. Run the page and fix any error it shows. Then check `board.report()`. Every chart should have more than 0 marks.
 
 This guide is also available as a text file at https://crossfilter-charts.infoicy.com/llms.txt. The JSON schema of the config is at https://crossfilter-charts.infoicy.com/schema.json. The package includes TypeScript types.

@@ -8,6 +8,7 @@ const LINE_HEIGHT = 1.22;
 const WIDER = 1.7; // the approximate ratio of width to height, so that names fit
 const NARROW = 560; // below this width the last level is left out, so that the names fit
 const FILL_OPACITY = 0.42; // light enough for text on every color
+const DARK_FILL_OPACITY = 0.92; // on a dark theme, paler colors would look muddy, so the text is dark instead
 const FADED = 0.22;
 const SMALL = 0.7; // the initial scale of a box in the entrance animation
 const SMALLEST = 3; // pixels, smaller tiles are not drawn
@@ -166,7 +167,7 @@ export class Treemap extends TreeChart {
 	}
 
 	drawTiles(tiles) {
-		const { chart, color } = this.getState();
+		const { chart, color, theme } = this.getState();
 		const topColors = this.topColors();
 		const groups = this.placeGroups(chart._add('g.tile-layer'), 'g.tile', tiles);
 		const layers = groups
@@ -194,7 +195,7 @@ export class Treemap extends TreeChart {
 				}));
 			})
 			.attr('fill', (d) => d.color)
-			.attr('fill-opacity', FILL_OPACITY);
+			.attr('fill-opacity', theme.isDark ? DARK_FILL_OPACITY : FILL_OPACITY);
 		this.move(layers, (places) =>
 			places
 				.attr('y', (d) => d.y)
@@ -204,7 +205,7 @@ export class Treemap extends TreeChart {
 		groups
 			._add('text.tile-name', (d) => [d])
 			.attr('font-size', TILE.fontSize)
-			.attr('fill', (d) => (d.isRest ? 'var(--cfc-muted)' : 'var(--cfc-ink)'))
+			.attr('fill', (d) => (theme.isDark ? theme.page : `var(--cfc-${d.isRest ? 'muted' : 'ink'})`))
 			.attr('transform', `translate(${TILE.padding},${TILE.padding - 1})`)
 			._add('tspan.tile-line', (d) => this.linesFor(d).map((line, id) => ({ ...line, id })))
 			.attr('x', 0)

@@ -586,7 +586,7 @@ export interface BoardConfig {
 	subtitle?: string;
 	/** What the rows are called, in the plural: "orders". */
 	rows?: string;
-	/** One of clean, midnight, paper, candy, swiss, or an object that customizes one: { base: "paper", accent: "#00f" }. */
+	/** Leave it out for the default, the light theme "clean". Otherwise one of clean, midnight, paper, candy, swiss, or an object that customizes one: { base: "paper", accent: "#00f" }. */
 	theme?: Theme;
 	/** Shows a theme switcher. */
 	themes?: boolean;

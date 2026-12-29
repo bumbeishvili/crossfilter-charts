@@ -161,7 +161,7 @@ If you work on the library itself, read `AGENTS.md` and [Development](#developme
 - Custom charts with `addChartType`. The demo has five: a waffle, a globe, a chord diagram, a Voronoi treemap and a Chart.js radar.
 - `board.link` connects a chart that already exists elsewhere on the page.
 - Field types are detected from the data: number, date, category, list and text. You can also define trees, and calculate fields with a function: `revenue: { from: (row) => row.price * row.quantity }`.
-- Five themes, which you can customize with an object.
+- Five themes, which you can customize with an object. The default is light.
 - Changes are animated, except for people who prefer reduced motion.
 - Config errors say what is wrong and suggest the closest valid name.
 

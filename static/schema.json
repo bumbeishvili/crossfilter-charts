@@ -3508,7 +3508,7 @@
 					"additionalProperties": false
 				}
 			],
-			"description": "One of clean, midnight, paper, candy, swiss, or an object that customizes one: { base: \"paper\", accent: \"#00f\" }."
+			"description": "Leave it out for the default, the light theme \"clean\". Otherwise one of clean, midnight, paper, candy, swiss, or an object that customizes one: { base: \"paper\", accent: \"#00f\" }."
 		},
 		"themes": {
 			"type": "boolean",

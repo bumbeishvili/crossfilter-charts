@@ -271,7 +271,8 @@ export const BOARD = {
 	rows: { type: 'string', about: 'What the rows are called, in the plural: "orders".' },
 	theme: {
 		type: 'theme',
-		about: 'One of {themes}, or an object that customizes one: { base: "paper", accent: "#00f" }.'
+		about:
+			'Leave it out for the default, the light theme "clean". Otherwise one of {themes}, or an object that customizes one: { base: "paper", accent: "#00f" }.'
 	},
 	themes: { type: 'boolean', about: 'Shows a theme switcher.' },
 	filters: { type: 'object', about: 'The initial filters: { grade: ["A"], kcal: [100, 300] }.' },
@@ -363,6 +364,17 @@ export const FIELDS = {
 		about:
 			'Links the text in the table to a URL. `"https://example.com/{id}"` inserts the `id` field of the row, and `"{value}"` inserts the text itself.'
 	}
+};
+
+/** The look of each theme, and when to use it. */
+export const LOOKS = {
+	clean:
+		'White, with a green accent. This is the default, and the right choice unless someone asked for another look.',
+	midnight:
+		'Dark gray, with the colors of `clean`. Use it if someone asked for a dark page, or if the page around the board is always dark.',
+	paper: 'Warm paper tones and a serif font.',
+	candy: 'Yellow and pink, with thick outlines.',
+	swiss: 'Black, white and red, with square corners.'
 };
 
 /** The keys of a theme. */

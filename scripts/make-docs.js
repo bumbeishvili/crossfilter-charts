@@ -11,13 +11,13 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { ICONS } from '../library/icon-names.js';
-import { THEME_NAMES } from '../library/themes.js';
 import { KINDS, KIND_WORDS, wordsFor } from '../library/types.js';
 import {
 	BOARD_OPTIONS,
 	CARD_OPTIONS,
 	CHART_TYPES,
 	FIELD_OPTIONS,
+	LOOKS,
 	SHARED_OPTIONS,
 	THEME_OPTIONS
 } from './docs/described.js';
@@ -95,7 +95,10 @@ const parts = {
 	shared: tableOf(OPTION_HEAD, optionRows(SHARED_OPTIONS)),
 	card: tableOf(OPTION_HEAD, optionRows(CARD_OPTIONS)),
 	icons: Object.keys(ICONS).map(code).join(', '),
-	themes: THEME_NAMES.map(code).join(', '),
+	looks: tableOf(
+		['Theme', 'Look'],
+		Object.entries(LOOKS).map(([name, about]) => [code(name), about])
+	),
 	theme: tableOf(
 		['Key', 'Description'],
 		Object.entries(THEME_OPTIONS).map(([name, about]) => [code(name), about])
