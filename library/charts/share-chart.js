@@ -192,7 +192,7 @@ export class ShareChart extends Chart {
 		this.writeNumbers(
 			numbers,
 			(d) => d.value,
-			(value) => this.formatValue(Math.round(value))
+			(value) => this.formatValue(value)
 		);
 	}
 

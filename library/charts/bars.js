@@ -100,11 +100,10 @@ export class Bars extends RankedChart {
 			.attr('x', chartWidth)
 			.attr('text-anchor', 'end')
 			.attr('font-weight', 600);
-		const { sum, average } = this.getState();
 		this.writeNumbers(
 			numbers,
 			(d) => d.value,
-			(value) => this.formatValue(sum || average ? value : Math.round(value))
+			(value) => this.formatValue(value)
 		);
 
 		rows

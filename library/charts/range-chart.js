@@ -221,6 +221,7 @@ export class RangeChart extends Chart {
 		);
 		if (String(range) === String(this.getState().lastRange)) return;
 		this.setState({ lastRange: range });
+		this.clearHover();
 		this.getState().store.soon([[name, { range }]]);
 	}
 

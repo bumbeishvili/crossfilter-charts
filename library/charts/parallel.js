@@ -301,6 +301,7 @@ export class Parallel extends Chart {
 		const range = wholeBins(selection.map(along.invert), field.size);
 		if (String(range) === String(this.getState().lastRange)) return;
 		this.setState({ lastRange: range });
+		this.clearHover();
 		this.getState().store.soon([[field.name, { range }]]);
 	}
 

@@ -46,3 +46,16 @@ export function wrapText(text, width, style) {
 	}, []);
 	return lines.every(fits) ? lines : [];
 }
+
+const decimalsOf = (text) => /\.(\d+)/.exec(text)?.[1].length ?? 0;
+
+/** Writes a number that counts up or down to `end`, with no more decimals than `end` has. */
+export function writeOnTheWay(value, end, format) {
+	const most = decimalsOf(format(end));
+	const isShort = (text) => decimalsOf(text) <= most;
+	const text = format(value);
+	if (isShort(text)) return text;
+	// 23.4% is the number 0.234, so a percentage needs two more decimals than its text has.
+	const rounded = [most + 2, most].map((digits) => format(+value.toFixed(digits)));
+	return rounded.find(isShort) ?? text;
+}

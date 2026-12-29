@@ -60,10 +60,7 @@ export class Figure extends Chart {
 	draw() {
 		const { data, field, show, store, rowsName, chartWidth, chartHeight, theme } = this.getState();
 		const [figure] = data;
-		const format =
-			show === 'count'
-				? (value) => formatCount(Math.round(value))
-				: (value) => this.fieldOf(field).format(value);
+		const format = show === 'count' ? formatCount : (value) => this.fieldOf(field).format(value);
 		const caption =
 			show === 'count'
 				? `${formatShare(store.passing / store.count)} of ${formatCount(store.count)} ${rowsName}`

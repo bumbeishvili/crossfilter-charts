@@ -159,6 +159,7 @@ export class Stream extends LayerChart {
 			.attr('font-size', LABEL_SIZE)
 			.attr('font-weight', 600)
 			.attr('class', 'layer-name cfc-halo')
+			.attr('pointer-events', 'none') // a drag can start on a name
 			.text((d) => d.name);
 		this.move(texts, (places) => places.attr('x', (d) => d.x).attr('y', (d) => d.y));
 		this.showLast(texts);

@@ -193,6 +193,7 @@ export class GridChart extends Chart {
 		const box = this.boxBetween([left, right].map(alongX.invert), [top, bottom].map(alongY.invert));
 		if (JSON.stringify(box) === JSON.stringify(lastBox)) return;
 		this.setState({ lastBox: box });
+		this.clearHover();
 		store.soon(this.changesFor(box));
 	}
 

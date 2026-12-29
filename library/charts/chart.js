@@ -4,7 +4,7 @@ import { injectStyle } from '../style.js';
 import { applyTheme, colorsOf, themeOf } from '../themes.js';
 import { MISSING } from '../data/fields.js';
 import { iconOf } from '../icons.js';
-import { forgetWidths, textWidth } from './text.js';
+import { forgetWidths, textWidth, writeOnTheWay } from './text.js';
 
 const TRANSITION_MS = 400;
 const LEAVE_MS = 240; // marks that leave are gone before new marks are fully visible
@@ -496,19 +496,19 @@ export class Chart {
 	/** Animates numbers in text elements, starting from the previous number, or from 0 in the entrance animation. */
 	writeNumbers(texts, valueOf, format) {
 		const isMoving = this.isMoving();
-		const show = (text, value) => {
+		const show = (text, value, end) => {
 			text.shown = value;
-			return format(value);
+			return writeOnTheWay(value, end, format);
 		};
 		texts.interrupt('count');
 		if (!isMoving)
 			return texts.text(function (d) {
-				return show(this, valueOf(d));
+				return show(this, valueOf(d), valueOf(d));
 			});
 		return this.animate(texts, 'count').textTween(function (d) {
 			const next = valueOf(d);
 			const between = d3.interpolateNumber(this.shown ?? next, next);
-			return (t) => show(this, t === 1 ? next : between(t));
+			return (t) => show(this, t === 1 ? next : between(t), next);
 		});
 	}
 
@@ -702,6 +702,15 @@ export class Chart {
 	startBrush({ clientX, clientY }) {
 		this.setState({ brushing: true, brushStart: { clientX, clientY } });
 		this.getState().store.isLive = true;
+	}
+
+	/**
+	 * Removes the tooltip and the mark below the pointer. During a drag, d3 keeps the mouse events from the chart, so
+	 * both would stay where the drag started.
+	 */
+	clearHover() {
+		const { svg } = this.getState();
+		[svg, svg.selectAll('.cfc-brush')].map((part) => part.dispatch('mouseleave'));
 	}
 
 	/** Ends the drag, and returns whether it was only a click. */
