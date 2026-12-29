@@ -37,7 +37,7 @@ test('a number in fine steps selects a small area', async () => {
 	assert.equal(edges[0], -36.8);
 	assert.equal(edges.at(-1), 64.1);
 	const binOf = (value) => Math.floor(((value - edges[0]) / (edges.at(-1) - edges[0])) * size);
-	store.filter('latitude.fine', { range: [binOf(41.71), binOf(41.72)] });
+	store.filter('latitude.fine', { range: [binOf(41.7151), binOf(41.7152) + 1] });
 	assert.deepEqual([...store.rows()], [0, 1]);
 	store.filter('latitude.fine', { range: [size - 1, size] });
 	assert.deepEqual([...store.rows()], [4]);
