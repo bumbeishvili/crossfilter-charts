@@ -2,6 +2,7 @@
  * Gives both prompts of the comparison to Claude Code, several times each, all at the same time:
  *
  *   node scripts/compare/run.js <empty folder> <foods.csv> 3
+ *   node scripts/compare/run.js <empty folder> <foods.csv> 3 library    one of the prompts
  *
  * Each run is a new Claude in a folder of its own, with only foods.csv in it. `--safe-mode` starts it without the
  * notes, skills and settings of this computer. The folder gets the whole transcript, in log.jsonl.
@@ -14,7 +15,7 @@ import { randomUUID } from 'node:crypto';
 import * as d3 from 'd3';
 import { PROMPTS } from './prompts.js';
 
-const [folder, data, runs] = process.argv.slice(2);
+const [folder, data, runs, only] = process.argv.slice(2);
 const MODEL = 'claude-opus-5-6';
 const { HOME, PATH, USER, TMPDIR, CLAUDE_CONFIG_DIR } = process.env;
 const ENVIRONMENT = { HOME, PATH, USER, TMPDIR, CLAUDE_CONFIG_DIR, LANG: 'en_US.UTF-8' };
@@ -54,6 +55,6 @@ function run([prompt, number]) {
 	);
 }
 
-const jobs = d3.cross(Object.keys(PROMPTS), d3.range(1, Number(runs) + 1));
+const jobs = d3.cross(only ? [only] : Object.keys(PROMPTS), d3.range(1, Number(runs) + 1));
 const results = await Promise.all(jobs.map(run));
 writeFileSync(join(folder, 'results.json'), JSON.stringify(results, null, '\t'));

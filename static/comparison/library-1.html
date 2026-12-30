@@ -1,77 +1,85 @@
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Food explorer</title>
-	</head>
-	<body style="margin: 0; background: #ffffff">
-		<div id="app"></div>
-		<script type="module">
-			import { crossfilterCharts } from 'https://crossfilter-charts.infoicy.com/crossfilter-charts.js';
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width" />
+	<title>Foods</title>
+	<link rel="icon" href="data:," />
+	<style>
+		body { margin: 0; background: #ffffff; }
+		footer { padding: 0 24px 24px; font: 13px system-ui, sans-serif; color: #5b6470; }
+		footer a { color: inherit; }
+	</style>
+</head>
+<body>
+	<div id="app"></div>
+	<footer>
+		Data: <a href="https://world.openfoodfacts.org">Open Food Facts</a>, available under the
+		<a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>
+	</footer>
+	<script type="module">
+		import { crossfilterCharts } from 'https://crossfilter-charts.infoicy.com/crossfilter-charts.js';
 
-			window.board = await crossfilterCharts('#app', {
-				title: 'Food explorer',
-				subtitle: '50,000 products from Open Food Facts. Nutrition values are per 100 g. Click or drag on a chart to filter all the others.',
-				rows: 'foods',
-				data: 'foods.csv',
-				color: 'grade',
-				fields: {
-					// Barcodes start with zeros, so they must stay text.
-					code: { type: 'text', label: 'Barcode' },
-					name: { type: 'text', label: 'Name', link: 'https://world.openfoodfacts.org/product/{code}' },
-					brand: { type: 'category', label: 'Brand' },
-					grade: { type: 'category', label: 'Nutri-Score', order: ['A', 'B', 'C', 'D', 'E'] },
-					processing: {
-						type: 'category',
-						label: 'Processing',
-						order: ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed'],
-						// The space lets the label wrap in a narrow column.
-						labels: { 'Ultra-processed': 'Ultra processed' }
-					},
-					kind: { type: 'tree', label: 'Food group', levels: ['group', 'subgroup'] },
-					category: { type: 'category', label: 'Category' },
-					// Nutrients are per 100 g. Most values are small, so three of them have a log scale.
-					kcal: { type: 'number', label: 'Energy', suffix: ' kcal' },
-					fat: { type: 'number', label: 'Fat', suffix: ' g' },
-					saturated: { type: 'number', scale: 'log', domain: [0, 100], label: 'Saturated fat', suffix: ' g' },
-					sugar: { type: 'number', scale: 'log', domain: [0, 100], label: 'Sugar', suffix: ' g' },
-					protein: { type: 'number', label: 'Protein', suffix: ' g' },
-					salt: { type: 'number', scale: 'log', domain: [0, 100], label: 'Salt', suffix: ' g' },
-					additives: { type: 'number', label: 'Additives' },
-					countries: { type: 'list', separator: '|', label: 'Countries' },
-					labels: { type: 'list', separator: '|', label: 'Labels' },
-					allergens: { type: 'list', separator: '|', label: 'Allergens' },
-					added: { type: 'date', label: 'Added', step: 'month' }
+		window.board = await crossfilterCharts('#app', {
+			title: 'Foods',
+			rows: 'foods',
+			data: 'foods.csv',
+			color: 'grade',
+			fields: {
+				code: { type: 'text', label: 'Barcode' },
+				name: { type: 'text', label: 'Name', link: 'https://world.openfoodfacts.org/product/{code}' },
+				brand: { type: 'category', label: 'Brand' },
+				kind: { type: 'tree', label: 'Kind of food', levels: ['group', 'subgroup', 'category'] },
+				grade: { type: 'category', label: 'Nutri-Score', order: ['A', 'B', 'C', 'D', 'E'] },
+				processing: {
+					type: 'category',
+					label: 'Processing',
+					order: ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed']
 				},
-				charts: [
-					{ type: 'donut', field: 'grade', width: 3, height: 360 },
-					{ type: 'treemap', field: 'kind', width: 5, height: 360 },
-					{ type: 'columns', field: 'processing', width: 4, height: 360 },
-					{ type: 'histogram', field: 'kcal', width: 3 },
-					{ type: 'histogram', field: 'sugar', width: 3 },
-					{ type: 'histogram', field: 'saturated', width: 3 },
-					{ type: 'histogram', field: 'salt', width: 3 },
-					{ type: 'bars', field: 'brand', width: 4 },
-					{ type: 'bars', field: 'labels', width: 4 },
-					{ type: 'bars', field: 'allergens', width: 4 },
-					{ type: 'map', field: 'countries', color: null, width: 6 },
-					{
-						type: 'area',
-						field: 'added',
-						title: 'Date added',
-						about:
-							'How many foods were added each month. Most of the foods in the peaks of March 2017 and April 2020 are from the United States, and were added within a few days. The log scale makes the other months easier to see. Drag across the chart to select a range, and click the selection to clear it.',
-						width: 6
-					},
-					{
-						type: 'table',
-						columns: ['name', 'brand', 'category', 'grade', 'kcal', 'fat', 'saturated', 'sugar', 'protein', 'salt', 'countries', 'added'],
-						sort: '-added',
-						width: 12
-					}
-				]
-			});
-		</script>
-	</body>
+				kcal: { type: 'number', label: 'Energy', suffix: ' kcal' },
+				fat: { type: 'number', label: 'Fat', suffix: ' g', domain: [0, 60] },
+				saturated: { type: 'number', label: 'Saturated fat', suffix: ' g' },
+				sugar: { type: 'number', label: 'Sugar', suffix: ' g', domain: [0, 80] },
+				protein: { type: 'number', label: 'Protein', suffix: ' g' },
+				salt: { type: 'number', label: 'Salt', suffix: ' g', domain: [0, 5] },
+				additives: { type: 'number', label: 'Additives' },
+				countries: { type: 'list', label: 'Countries', separator: '|' },
+				labels: { type: 'list', label: 'Labels', separator: '|' },
+				allergens: {
+					type: 'list',
+					label: 'Allergens',
+					separator: '|',
+					labels: Object.fromEntries(
+						[
+							'milk', 'gluten', 'soybeans', 'eggs', 'nuts', 'mustard', 'fish', 'peanuts', 'celery',
+							'sesame seeds', 'sulphur dioxide and sulphites', 'pork', 'beef', 'crustaceans', 'gelatin',
+							'apple', 'molluscs', 'orange', 'none', 'chicken', 'lupin', 'banana', 'kiwi', 'peach'
+						].map((name) => [name, name[0].toUpperCase() + name.slice(1)])
+					)
+				},
+				added: { type: 'date', label: 'Added', step: 'quarter' }
+			},
+			charts: [
+				{ type: 'donut', field: 'grade', width: 3, height: 260 },
+				{ type: 'treemap', field: 'kind', levels: 2, width: 6, height: 260 },
+				{ type: 'bars', field: 'processing', width: 3, height: 260 },
+				{ type: 'histogram', field: 'kcal', title: 'Energy per 100\u00a0g', width: 3 },
+				{ type: 'histogram', field: 'sugar', title: 'Sugar per 100\u00a0g', width: 3 },
+				{ type: 'histogram', field: 'fat', title: 'Fat per 100\u00a0g', width: 3 },
+				{ type: 'histogram', field: 'salt', title: 'Salt per 100\u00a0g', width: 3 },
+				{ type: 'map', field: 'countries', width: 6 },
+				{ type: 'bars', field: 'allergens', width: 3 },
+				{ type: 'bars', field: 'labels', width: 3 },
+				{ type: 'bars', field: 'brand', width: 4 },
+				{ type: 'histogram', field: 'added', title: 'Added to Open Food Facts', width: 8 },
+				{
+					type: 'table',
+					// Columns that do not fit the window are left out, starting from the last one.
+					columns: ['name', 'added', 'brand', 'grade', 'processing', 'countries', 'kcal', 'sugar', 'fat', 'salt', 'protein', 'additives', 'saturated'],
+					sort: '-added'
+				}
+			]
+		});
+	</script>
+</body>
 </html>

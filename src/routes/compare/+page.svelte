@@ -79,8 +79,10 @@
 			<h2 class="mb-2 font-semibold">The test</h2>
 			<p class="max-w-[75ch] text-muted">
 				Claude Opus 5.6 got each prompt three times, on 30 December 2026. It had only the data, and
-				no notes from us. We tried three clicks on each page, and all counts were right. Three runs
-				are few, so another test can give other numbers. We made the library and this test.
+				no notes from us. We then changed the library to show fewer texts, and made the three pages
+				with it again. We clicked on two or three values on each page, and all counts were right.
+				Three runs are few, so another test can give other numbers. We made the library and this
+				test.
 			</p>
 		</section>
 	</div>

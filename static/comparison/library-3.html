@@ -1,113 +1,73 @@
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<title>Food explorer</title>
-	</head>
-	<body style="margin: 0; background: #ffffff">
-		<div id="app"></div>
-		<script type="module">
-			import { crossfilterCharts } from 'https://crossfilter-charts.infoicy.com/crossfilter-charts.js';
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width" />
+	<title>Foods</title>
+	<style>
+		body { margin: 0; background: #ffffff; }
+		footer { padding: 0 24px 24px; font: 13px/1.5 system-ui, sans-serif; color: #5b6470; }
+		footer a { color: inherit; }
+	</style>
+</head>
+<body>
+	<div id="app"></div>
+	<footer>
+		Data: <a href="https://world.openfoodfacts.org">Open Food Facts</a>,
+		<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>
+	</footer>
+	<script type="module">
+		import { crossfilterCharts } from 'https://crossfilter-charts.infoicy.com/crossfilter-charts.js';
 
-			await crossfilterCharts('#app', {
-				title: 'Food explorer',
-				subtitle:
-					'Foods from Open Food Facts. Click or drag in any chart to filter all the others. Calories and nutrients are per 100 g.',
-				rows: 'foods',
-				data: 'foods.csv',
-				color: 'grade',
-
-				fields: {
-					// Barcodes start with zeros, so they have to stay text.
-					code: { type: 'text', label: 'Barcode' },
-					name: {
-						type: 'text',
-						label: 'Name',
-						link: 'https://world.openfoodfacts.org/product/{code}'
-					},
-					brand: { type: 'category', label: 'Brand' },
-					kind: { type: 'tree', label: 'Kind of food', levels: ['group', 'subgroup'] },
-					category: { type: 'category', label: 'Category' },
-					grade: { label: 'Nutri-Score', order: ['A', 'B', 'C', 'D', 'E'] },
-					processing: {
-						label: 'Processing',
-						order: ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed']
-					},
-					kcal: { label: 'Calories', suffix: ' kcal' },
-					fat: { label: 'Fat', suffix: ' g' },
-					saturated: { label: 'Saturated fat', suffix: ' g' },
-					sugar: { label: 'Sugar', suffix: ' g' },
-					protein: { label: 'Protein', suffix: ' g' },
-					salt: { label: 'Salt', suffix: ' g' },
-					additives: { type: 'number', label: 'Additives' },
-					// The separator has to be set here. Without it, "gluten|milk" counts as one value.
-					countries: { type: 'list', separator: '|', label: 'Countries' },
-					labels: { type: 'list', separator: '|', label: 'Labels' },
-					allergens: {
-						type: 'list',
-						separator: '|',
-						label: 'Allergens',
-						labels: {
-							milk: 'Milk',
-							gluten: 'Gluten',
-							soybeans: 'Soybeans',
-							eggs: 'Eggs',
-							nuts: 'Nuts',
-							mustard: 'Mustard',
-							fish: 'Fish',
-							peanuts: 'Peanuts',
-							celery: 'Celery',
-							'sesame seeds': 'Sesame seeds',
-							'sulphur dioxide and sulphites': 'Sulphites',
-							pork: 'Pork',
-							beef: 'Beef',
-							crustaceans: 'Crustaceans',
-							gelatin: 'Gelatin',
-							apple: 'Apple',
-							molluscs: 'Molluscs',
-							orange: 'Orange',
-							none: 'None',
-							chicken: 'Chicken',
-							lupin: 'Lupin',
-							banana: 'Banana',
-							kiwi: 'Kiwi',
-							peach: 'Peach'
-						}
-					},
-					added: { type: 'date', label: 'Added', step: 'month' }
+		await crossfilterCharts('#app', {
+			title: 'Foods',
+			rows: 'foods',
+			data: 'foods.csv',
+			color: 'grade',
+			fields: {
+				// Text, so that barcodes keep their leading zeros. The food links use them.
+				code: 'text',
+				name: { type: 'text', label: 'Food', link: 'https://world.openfoodfacts.org/product/{code}' },
+				brand: { type: 'category', label: 'Brand' },
+				kind: { type: 'tree', label: 'Food group', levels: ['group', 'subgroup'] },
+				grade: { label: 'Nutri-Score', order: ['A', 'B', 'C', 'D', 'E'] },
+				processing: {
+					label: 'Processing',
+					order: ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed']
 				},
-
-				charts: [
-					{ type: 'donut', field: 'grade', width: 4 },
-					{ type: 'treemap', field: 'kind', title: 'Kinds of food', width: 8 },
-					{ type: 'histogram', field: 'kcal', title: 'Calories per 100 g', width: 6 },
-					{
-						type: 'columns',
-						field: 'processing',
-						title: 'Level of processing',
-						about:
-							'How much each food is processed, in the four NOVA groups. About 4 in 10 foods have no value. Click a column to filter.',
-						width: 6
-					},
-					{ type: 'scatter', x: 'sugar', y: 'fat', title: 'Sugar and fat per 100 g', width: 6 },
-					{
-						type: 'bars',
-						field: 'allergens',
-						about:
-							'The allergens that are listed for each food. A food can have several. "No value" means that nobody entered any, not that the food has none. Click a row to filter.',
-						width: 6
-					},
-					{ type: 'map', field: 'countries', title: 'Countries where they are sold', width: 8 },
-					{ type: 'bars', field: 'brand', title: 'Brands', width: 4 },
-					{
-						type: 'table',
-						// Columns that don't fit are left out, starting from the end.
-						columns: ['name', 'grade', 'brand', 'category', 'kcal', 'fat', 'sugar', 'protein', 'salt', 'added', 'labels', 'additives', 'saturated'],
-						sort: '-added'
-					}
-				]
-			});
-		</script>
-	</body>
+				kcal: { label: 'Calories', suffix: ' kcal' },
+				fat: { label: 'Fat', suffix: ' g' },
+				sugar: { label: 'Sugar', suffix: ' g' },
+				protein: { label: 'Protein', suffix: ' g' },
+				salt: { label: 'Salt', suffix: ' g' },
+				countries: { type: 'list', separator: '|', label: 'Countries' },
+				labels: { type: 'list', separator: '|', label: 'Labels' },
+				allergens: {
+					type: 'list',
+					separator: '|',
+					label: 'Allergens',
+					// "sesame seeds" becomes "Sesame seeds".
+					from: (row) => row.allergens?.replace(/(^|\|)[a-z]/g, (start) => start.toUpperCase())
+				},
+				added: { type: 'date', label: 'Added' }
+			},
+			charts: [
+				{ type: 'donut', field: 'grade', width: 4 },
+				{ type: 'columns', field: 'processing', width: 4 },
+				{ type: 'histogram', field: 'kcal', title: 'Calories per 100 g', width: 4 },
+				{ type: 'treemap', field: 'kind', width: 8, height: 460 },
+				{ type: 'scatter', x: 'sugar', y: 'fat', title: 'Sugar and fat per 100 g', width: 4 },
+				{ type: 'map', field: 'countries', width: 8 },
+				{ type: 'bars', field: 'brand', width: 4 },
+				{ type: 'bars', field: 'labels', width: 6 },
+				{ type: 'bars', field: 'allergens', width: 6 },
+				{
+					type: 'table',
+					columns: ['name', 'brand', 'grade', 'kind', 'processing', 'kcal', 'fat', 'sugar', 'protein', 'salt', 'added'],
+					sort: '-added'
+				}
+			]
+		});
+	</script>
+</body>
 </html>
