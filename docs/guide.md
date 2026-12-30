@@ -192,6 +192,16 @@ The value for `board.filter` depends on the type of the field:
 - For a category, a list or a tree, pass a list of values. Rows with any of them match.
 - For a list, you can also pass `{ all: ['milk', 'gluten'] }`. Only rows with all of these values match.
 
+`board.filterRows` can filter text, which has no chart. This search box filters by name:
+
+```js
+search.oninput = () => {
+	const text = search.value.toLowerCase();
+	const hasText = (get) => (get('name') ?? '').toLowerCase().includes(text);
+	board.filterRows('Name', text ? hasText : null);
+};
+```
+
 Boards with the same store have the same filters, in any place on the page:
 
 ```js
@@ -332,22 +342,28 @@ To check a config without drawing it, call `await checkConfig(config, store)`. I
 3. If the data has no field for what the reader needs, such as revenue, [calculate one](#data).
 4. Check if the first or the last date is in an incomplete week. That point looks like a drop. Set `step: 'month'`, or leave out the incomplete week.
 5. Choose `color` before the charts, because every chart uses it. Pick a category with 2 to 6 values that matters to the reader.
-6. Use 4 to 9 charts, each for a different question. End with a table. Show each field once.
-7. Choose the chart type by field:
+6. Plan the page before you think about this library. Write down the fields that a reader looks for, the groups they belong to, and the charts and controls that show them. Then build that plan. The library changes how you make the charts, and the page still shows everything in your plan.
+7. Give each field that a reader may look for a chart of its own. In a list of houses, the price, the area and the age each get a `histogram`. Leave out only fields such as ids and links. If the page gets long, make the cards smaller and keep the charts. End with a table.
+8. Put the charts of one group next to each other. `width: 3` and `height: 150` fit four histograms in a row. A card needs at least 3 of the 12 columns. Set the same `height` for all charts in a row, because the tallest one sets the height of the row.
+9. Choose the chart type by field:
    - a date: `area`
    - a number: `histogram`
-   - a category with up to 8 values: `donut`
+   - a category with up to 8 values: `donut` or `bars`
    - a category with more values: `bars`
    - a list: `bars`, or `network` to show which values appear together
    - countries: `map`
    - a latitude and a longitude: `dotmap`
    - a tree: `treemap`
-   - two numbers: `scatter`
+
+   These charts show how fields relate. Add them to the charts above:
+   - two numbers: `scatter` or `heatmap`
    - three or more numbers: `parallel`
    - two categories: `sankey` or `mosaic`
    - a number for each category: `box`
-8. Leave out `theme`. The board is then light for every reader, also on a device in dark mode. Set it if the user asked for another look, or if your page already has one.
-9. Keep texts to a minimum, because the charts are the main thing. Set a short `title` and leave out `subtitle`. Add no text about how to click or drag. If the data needs a credit, put it in one line below the charts. Set `about` only if the default text is wrong for your data.
-10. Run the page and fix each error that it shows. Then check `board.report()`. Every chart should have more than 0 marks.
+
+10. If your plan has a part that the library doesn't have, make that part yourself and connect it. A search box for names calls [`board.filterRows`](#javascript-api). A chart of another kind is a [custom chart](#custom-charts).
+11. Leave out `theme`. The board is then light for every reader, also on a device in dark mode. Set it if the user asked for another look, or if your page already has one.
+12. Keep texts to a minimum, because the charts are the main thing. Set a short `title` and leave out `subtitle`. Add no text about how to click or drag. If the data needs a credit, put it in one line below the charts. Set `about` only if the default text is wrong for your data.
+13. Run the page and fix each error that it shows. Then check `board.report()`. Every chart should have more than 0 marks.
 
 This guide is also a text file at {{site}}/llms.txt. The JSON schema of the config is at {{site}}/schema.json. The package includes TypeScript types.
