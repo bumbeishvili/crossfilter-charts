@@ -81,7 +81,7 @@ The page downloads only the code that your config needs. Each chart type is in a
 | `charts` | array | The charts, in order. Without it, the board chooses charts for your data. |
 | `color` | field | The category that sets the colors of all charts. |
 | `title` | string | The page title. |
-| `subtitle` | string | A line of text below the title. |
+| `subtitle` | string | A line of text below the title. Most pages do not need it. |
 | `rows` | string | What the rows are, in the plural: "orders". |
 | `theme` | theme | The default is the light theme "clean". You can set one of clean, midnight, paper, candy, swiss, or an object that changes one: { base: "paper", accent: "#00f" }. |
 | `themes` | boolean | Shows buttons for the themes. |
@@ -741,6 +741,7 @@ To check a config without drawing it, call `await checkConfig(config, store)`. I
    - two categories: `sankey` or `mosaic`
    - a number for each category: `box`
 8. Leave out `theme`. The board is then light for every reader, also on a device in dark mode. Set it if the user asked for another look, or if your page already has one.
-9. Run the page and fix each error that it shows. Then check `board.report()`. Every chart should have more than 0 marks.
+9. Keep texts to a minimum, because the charts are the main thing. Set a short `title` and leave out `subtitle`. Add no text about how to click or drag. If the data needs a credit, put it in one line below the charts. Set `about` only if the default text is wrong for your data.
+10. Run the page and fix each error that it shows. Then check `board.report()`. Every chart should have more than 0 marks.
 
 This guide is also a text file at https://crossfilter-charts.infoicy.com/llms.txt. The JSON schema of the config is at https://crossfilter-charts.infoicy.com/schema.json. The package includes TypeScript types.

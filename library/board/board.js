@@ -333,12 +333,13 @@ export class Board {
 					values: size,
 					first: names?.slice(0, 5)
 				})),
-			charts: cards.map(({ config, title, element, fact }) => {
+			charts: cards.map((card) => {
+				const { config, title, element } = card;
 				const { width, height } = element.getBoundingClientRect();
 				return {
 					type: config.type,
 					title,
-					fact: fact.textContent,
+					fact: card.fact() ?? '',
 					width: Math.round(width),
 					height: Math.round(height),
 					marks: element.querySelectorAll(

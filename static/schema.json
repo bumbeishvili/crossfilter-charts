@@ -3413,7 +3413,7 @@
 		},
 		"subtitle": {
 			"type": "string",
-			"description": "A line of text below the title."
+			"description": "A line of text below the title. Most pages do not need it."
 		},
 		"rows": {
 			"type": "string",

@@ -21,28 +21,22 @@ function largest(store, field, rowsName, { sum, average }) {
 	// A share needs a total. Averages have none, and sums with negative numbers have none.
 	const share = average || d3.min(amounts) < 0 ? 0 : amount / all;
 	const text = measured ? measured.format(amount) : `${formatCount(amount)} ${rowsName}`;
-	return {
-		before: measured ? `Highest ${sum ? 'sum of' : 'average'} ${measured.label}:` : 'Most common:',
-		value: field.names[code],
-		after: `(${share >= 0.01 ? formatShare(share) : text})`
-	};
+	const name = measured ? `Highest ${sum ? 'sum of' : 'average'} ${measured.label}` : 'Most common';
+	return `${name}: ${field.names[code]} (${share >= 0.01 ? formatShare(share) : text})`;
 }
 
-/**
- * The summary line of a field, for the rows that pass every filter. Returns { before, value, after }, and the
- * page shows `value` in bold. `measure` has the `sum` or `average` of the chart.
- */
+/** A fact about a field, for the rows that pass every filter. `measure` has the `sum` or `average` of the chart. */
 export function factOf(store, field, rowsName, measure = {}) {
 	if (!field || !store.passing) return null;
 	if (field.type === 'number') {
 		const middle = store.measure(field.name, 'median');
-		return middle === null ? null : { before: 'Median:', value: field.format(middle) };
+		return middle === null ? null : `Median: ${field.format(middle)}`;
 	}
 	if (field.isDate) {
 		const [first, last] = [store.measure(field.name, 'min'), store.measure(field.name, 'max')];
 		return first === null
 			? null
-			: { value: `${field.format(new Date(first))} to ${field.format(new Date(last))}` };
+			: `${field.format(new Date(first))} to ${field.format(new Date(last))}`;
 	}
 	if (!field.size || field.nodes) return null;
 	return largest(store, field, rowsName, measure);

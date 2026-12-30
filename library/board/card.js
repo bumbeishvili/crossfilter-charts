@@ -8,8 +8,10 @@ import { icon, make } from './elements.js';
 import { legendOf } from './legend.js';
 
 const OWN = ['type', 'title', 'about', 'icon', 'width'];
-const SELF_EVIDENT = ['number', 'donut', 'sunburst']; // these charts don't need a summary line
-const FACT_MS = 120; // the summary line updates when a drag pauses
+const SELF_EVIDENT = ['number', 'donut', 'sunburst', 'table']; // these charts don't need a fact
+const SHOWS_MISSING = ['table', 'number', 'sankey']; // these charts include the rows without a value
+/** From this share of the rows, a button shows how many have no value. Otherwise the number is in the info text. */
+const MANY_MISSING = 0.05;
 
 /**
  * What the size or the color of a mark means: "orders", "sum of Revenue" or "average Price". `more` is the text for a
@@ -30,7 +32,7 @@ function fillIn(text, names) {
 	});
 }
 
-/** A card with a title, an info text, a summary line, the chart and a button to clear its filter. */
+/** A card with a title, an info text, the chart and a button to clear its filter. */
 export class Card {
 	constructor({ config, store, theme, rows, boardColor }) {
 		const type = CHART_TYPES[config.type];
@@ -83,7 +85,6 @@ export class Card {
 			icon(X),
 			'Clear'
 		);
-		this.fact = make('p.cfc-fact');
 		this.legend = make('div.cfc-card-legend');
 		this.body = make('div.cfc-body');
 		this.foot = make('div.cfc-foot');
@@ -114,20 +115,11 @@ export class Card {
 				'header.cfc-card-head',
 				{},
 				make('span.cfc-badge', {}, icon(config.icon ?? type.icon)),
-				make(
-					'div.cfc-card-text',
-					{},
-					make(
-						'div.cfc-card-line',
-						{},
-						make('h2.cfc-card-title', {}, title),
-						info,
-						this.fields.length > 0 && this.clearButton,
-						...switches,
-						save
-					),
-					this.fact
-				)
+				make('h2.cfc-card-title', {}, title),
+				info,
+				this.fields.length > 0 && this.clearButton,
+				...switches,
+				save
 			),
 			this.legend,
 			this.body,
@@ -154,7 +146,15 @@ export class Card {
 
 	showAbout(isOpen) {
 		this.aboutBox?.remove();
-		this.aboutBox = isOpen ? make('div.cfc-about', { role: 'tooltip' }, this.about) : null;
+		this.aboutBox = isOpen
+			? make(
+					'div.cfc-about',
+					{ role: 'tooltip' },
+					...[this.about, this.fact(), ...this.missingFacts()]
+						.filter(Boolean)
+						.map((text) => make('p', {}, text))
+				)
+			: null;
 		if (isOpen) this.element.append(this.aboutBox);
 	}
 
@@ -189,8 +189,6 @@ export class Card {
 		if (this.chart.getState().isActive === false) return; // it updates when it becomes visible
 		this.updateFoot();
 		this.updateLegend();
-		clearTimeout(this.timer);
-		this.timer = setTimeout(() => this.updateFact(), this.store.isLive ? FACT_MS : 0);
 	}
 
 	/** The colors of the marks. Many charts have the names on the marks and need no legend. The table has none. */
@@ -202,33 +200,36 @@ export class Card {
 		this.legend.replaceChildren(legendOf(this.store, field, this.chart.colorsOf(field)));
 	}
 
-	updateFact() {
+	/** A fact about the rows that pass the filters, such as "Median: 260 kcal", or null. */
+	fact() {
 		const { store, rows, fields, config } = this;
-		const isTable = config.type === 'table';
-		const fact = isTable
-			? { value: formatCount(store.passing), after: 'match the filters' }
-			: !SELF_EVIDENT.includes(config.type) && fields.length === 1
-				? factOf(store, fields[0], rows, config)
-				: null;
-		const { before = '', value = '', after = '' } = fact ?? {};
-		this.fact.replaceChildren(
-			`${before} `.trimStart(),
-			make('b', {}, value),
-			` ${after}`.trimEnd()
-		);
-		this.fact.style.display = fact ? '' : 'none';
+		if (SELF_EVIDENT.includes(config.type) || fields.length !== 1) return null;
+		return factOf(store, fields[0], rows, config);
 	}
 
-	/** Rows without a value aren't in the chart. This button shows how many there are and filters by them. */
+	/** How many rows have no value: "No value for Sugar: 572 foods". */
+	missingFacts() {
+		if (SHOWS_MISSING.includes(this.config.type)) return [];
+		return this.fields
+			.map((field) => ({ field, count: this.countMissing(field) }))
+			.filter(({ count }) => count)
+			.map(
+				({ field, count }) => `${MISSING} for ${field.label}: ${formatCount(count)} ${this.rows}`
+			);
+	}
+
+	/** Rows without a value aren't in the chart. If there are many, a button shows how many and filters by them. */
 	updateFoot() {
 		const { fields, store, config } = this;
-		if (['table', 'number', 'sankey'].includes(config.type)) return;
+		if (SHOWS_MISSING.includes(config.type)) return;
 		const buttons = fields.flatMap((field) => {
 			const missing = field.nodes ? null : field.size;
-			const count = this.countMissing(field);
-			if (!count) return [];
 			const picks = store.selection(field.name)?.picks ?? [];
 			const isPicked = picks.includes(missing);
+			const share = store.countMissing(field.name) / store.count;
+			if (share < MANY_MISSING && !isPicked) return [];
+			const count = this.countMissing(field);
+			if (!count) return [];
 			const toggle = () => store.filter(field.name, isPicked ? null : { picks: [missing] });
 			const label = fields.length > 1 ? `${field.label}: ${MISSING.toLowerCase()}` : MISSING;
 			return [
@@ -268,7 +269,6 @@ export class Card {
 	}
 
 	destroy() {
-		clearTimeout(this.timer);
 		this.chart.destroy();
 		this.element.remove();
 	}

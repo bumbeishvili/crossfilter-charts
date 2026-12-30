@@ -584,7 +584,7 @@ export interface BoardConfig {
 	color?: string | null;
 	/** The page title. */
 	title?: string;
-	/** A line of text below the title. */
+	/** A line of text below the title. Most pages do not need it. */
 	subtitle?: string;
 	/** What the rows are, in the plural: "orders". */
 	rows?: string;

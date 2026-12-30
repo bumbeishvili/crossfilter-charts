@@ -270,7 +270,10 @@ export const BOARD = {
 	},
 	color: { type: 'field', about: 'The category that sets the colors of all charts.' },
 	title: { type: 'string', about: 'The page title.' },
-	subtitle: { type: 'string', about: 'A line of text below the title.' },
+	subtitle: {
+		type: 'string',
+		about: 'A line of text below the title. Most pages do not need it.'
+	},
 	rows: { type: 'string', about: 'What the rows are, in the plural: "orders".' },
 	theme: {
 		type: 'theme',

@@ -357,15 +357,12 @@ test('an error explains a mistake in a calculated field', async () => {
 	);
 });
 
-test('the line under a title uses the sum or average of the chart', async () => {
+test('the fact in the info text uses the sum or average of the chart', async () => {
 	const store = await storeOfColumns(
 		{ kind: ['a', 'a', 'a', 'b', 'b', 'c'], price: [1, 1, 1, 10, 20, 17] },
 		{ price: { prefix: '$' } }
 	);
-	const lineOf = (measure) => {
-		const { before, value, after } = factOf(store, store.field('kind'), 'orders', measure);
-		return `${before} ${value} ${after}`;
-	};
+	const lineOf = (measure) => factOf(store, store.field('kind'), 'orders', measure);
 	assert.equal(lineOf({}), 'Most common: a (50%)');
 	assert.equal(lineOf({ sum: 'price' }), 'Highest sum of Price: b (60%)');
 	assert.equal(lineOf({ average: 'price' }), 'Highest average Price: c ($17)');
