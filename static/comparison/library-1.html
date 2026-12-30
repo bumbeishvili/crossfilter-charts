@@ -1,85 +1,198 @@
 <!doctype html>
 <html lang="en">
-<head>
-	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width" />
-	<title>Foods</title>
-	<link rel="icon" href="data:," />
-	<style>
-		body { margin: 0; background: #ffffff; }
-		footer { padding: 0 24px 24px; font: 13px system-ui, sans-serif; color: #5b6470; }
-		footer a { color: inherit; }
-	</style>
-</head>
-<body>
-	<div id="app"></div>
-	<footer>
-		Data: <a href="https://world.openfoodfacts.org">Open Food Facts</a>, available under the
-		<a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>
-	</footer>
-	<script type="module">
-		import { crossfilterCharts } from 'https://crossfilter-charts.infoicy.com/crossfilter-charts.js';
-
-		window.board = await crossfilterCharts('#app', {
-			title: 'Foods',
-			rows: 'foods',
-			data: 'foods.csv',
-			color: 'grade',
-			fields: {
-				code: { type: 'text', label: 'Barcode' },
-				name: { type: 'text', label: 'Name', link: 'https://world.openfoodfacts.org/product/{code}' },
-				brand: { type: 'category', label: 'Brand' },
-				kind: { type: 'tree', label: 'Kind of food', levels: ['group', 'subgroup', 'category'] },
-				grade: { type: 'category', label: 'Nutri-Score', order: ['A', 'B', 'C', 'D', 'E'] },
-				processing: {
-					type: 'category',
-					label: 'Processing',
-					order: ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed']
-				},
-				kcal: { type: 'number', label: 'Energy', suffix: ' kcal' },
-				fat: { type: 'number', label: 'Fat', suffix: ' g', domain: [0, 60] },
-				saturated: { type: 'number', label: 'Saturated fat', suffix: ' g' },
-				sugar: { type: 'number', label: 'Sugar', suffix: ' g', domain: [0, 80] },
-				protein: { type: 'number', label: 'Protein', suffix: ' g' },
-				salt: { type: 'number', label: 'Salt', suffix: ' g', domain: [0, 5] },
-				additives: { type: 'number', label: 'Additives' },
-				countries: { type: 'list', label: 'Countries', separator: '|' },
-				labels: { type: 'list', label: 'Labels', separator: '|' },
-				allergens: {
-					type: 'list',
-					label: 'Allergens',
-					separator: '|',
-					labels: Object.fromEntries(
-						[
-							'milk', 'gluten', 'soybeans', 'eggs', 'nuts', 'mustard', 'fish', 'peanuts', 'celery',
-							'sesame seeds', 'sulphur dioxide and sulphites', 'pork', 'beef', 'crustaceans', 'gelatin',
-							'apple', 'molluscs', 'orange', 'none', 'chicken', 'lupin', 'banana', 'kiwi', 'peach'
-						].map((name) => [name, name[0].toUpperCase() + name.slice(1)])
-					)
-				},
-				added: { type: 'date', label: 'Added', step: 'quarter' }
-			},
-			charts: [
-				{ type: 'donut', field: 'grade', width: 3, height: 260 },
-				{ type: 'treemap', field: 'kind', levels: 2, width: 6, height: 260 },
-				{ type: 'bars', field: 'processing', width: 3, height: 260 },
-				{ type: 'histogram', field: 'kcal', title: 'Energy per 100\u00a0g', width: 3 },
-				{ type: 'histogram', field: 'sugar', title: 'Sugar per 100\u00a0g', width: 3 },
-				{ type: 'histogram', field: 'fat', title: 'Fat per 100\u00a0g', width: 3 },
-				{ type: 'histogram', field: 'salt', title: 'Salt per 100\u00a0g', width: 3 },
-				{ type: 'map', field: 'countries', width: 6 },
-				{ type: 'bars', field: 'allergens', width: 3 },
-				{ type: 'bars', field: 'labels', width: 3 },
-				{ type: 'bars', field: 'brand', width: 4 },
-				{ type: 'histogram', field: 'added', title: 'Added to Open Food Facts', width: 8 },
-				{
-					type: 'table',
-					// Columns that do not fit the window are left out, starting from the last one.
-					columns: ['name', 'added', 'brand', 'grade', 'processing', 'countries', 'kcal', 'sugar', 'fat', 'salt', 'protein', 'additives', 'saturated'],
-					sort: '-added'
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>Foods</title>
+		<style>
+			body {
+				margin: 0;
+				background: #ffffff;
+				color: #1b2530;
+				font-family: system-ui, sans-serif;
+			}
+			.top {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 12px 24px;
+				padding: 20px 24px 6px;
+			}
+			.top h1 {
+				margin: 0;
+				font-size: 24px;
+			}
+			#search {
+				box-sizing: border-box;
+				width: min(360px, 100%);
+				padding: 10px 14px;
+				border: 1px solid #c9d1d8;
+				border-radius: 10px;
+				background: #ffffff;
+				color: inherit;
+				font: inherit;
+				font-size: 16px;
+			}
+			#search:focus-visible {
+				outline: 2px solid #17845c;
+				outline-offset: 1px;
+			}
+			.credit {
+				padding: 0 24px 24px;
+				color: #5b6670;
+				font-size: 13px;
+			}
+			.credit a {
+				color: inherit;
+			}
+			@media (max-width: 640px) {
+				.top,
+				.credit {
+					padding-inline: 14px;
 				}
-			]
-		});
-	</script>
-</body>
+			}
+		</style>
+	</head>
+	<body>
+		<header class="top">
+			<h1>Foods</h1>
+			<input id="search" type="search" placeholder="Search names and brands" aria-label="Search names and brands" disabled />
+		</header>
+		<div id="app"></div>
+		<footer class="credit">
+			Data: <a href="https://world.openfoodfacts.org">Open Food Facts</a>,
+			<a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>
+		</footer>
+
+		<script type="module">
+			import { crossfilterCharts } from 'https://crossfilter-charts.infoicy.com/crossfilter-charts.js';
+
+			const board = await crossfilterCharts('#app', {
+				rows: 'foods',
+				data: 'foods.csv',
+				color: 'grade',
+				fields: {
+					code: { type: 'text', label: 'Barcode' },
+					name: { type: 'text', label: 'Name', link: 'https://world.openfoodfacts.org/product/{code}' },
+					brand: { type: 'category', label: 'Brand' },
+					kind: { type: 'tree', label: 'Food group', levels: ['group', 'subgroup', 'category'] },
+					grade: { label: 'Nutri-Score', order: ['A', 'B', 'C', 'D', 'E'] },
+					processing: {
+						label: 'Processing',
+						order: ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed']
+					},
+					kcal: { label: 'Energy', suffix: ' kcal' },
+					fat: { label: 'Fat', suffix: ' g' },
+					saturated: { label: 'Saturated fat', suffix: ' g' },
+					sugar: { label: 'Sugar', suffix: ' g' },
+					protein: { label: 'Protein', suffix: ' g' },
+					salt: { label: 'Salt', suffix: ' g' },
+					additives: { label: 'Additives' },
+					// Most cells have one country, so the library does not detect the lists.
+					countries: { type: 'list', separator: '|', label: 'Countries' },
+					labels: { type: 'list', separator: '|', label: 'Labels' },
+					allergens: { type: 'list', separator: '|', label: 'Allergens' },
+					added: { label: 'Added', step: 'month' }
+				},
+				charts: [
+					// One field per chart
+					{ type: 'donut', field: 'grade', width: 3, height: 280 },
+					{ type: 'bars', field: 'processing', width: 3, height: 280 },
+					{ type: 'treemap', field: 'kind', levels: 2, title: 'Food groups', width: 6, height: 280 },
+
+					{ type: 'histogram', field: 'kcal', title: 'Energy per 100 g', width: 3, height: 150 },
+					{ type: 'histogram', field: 'sugar', title: 'Sugar per 100 g', width: 3, height: 150 },
+					{ type: 'histogram', field: 'fat', title: 'Fat per 100 g', width: 3, height: 150 },
+					{ type: 'histogram', field: 'saturated', title: 'Sat. fat per 100 g', width: 3, height: 150 },
+					{ type: 'histogram', field: 'protein', title: 'Protein per 100 g', width: 3, height: 150 },
+					{ type: 'histogram', field: 'salt', title: 'Salt per 100 g', width: 3, height: 150 },
+					{ type: 'histogram', field: 'additives', title: 'Number of additives', width: 3, height: 150 },
+					{
+						type: 'area',
+						field: 'added',
+						title: 'Added',
+						about: 'The month in which each food was added. The peaks in March 2017 and April 2020 are large imports of foods from the United States. Drag to select a period.',
+						color: null,
+						width: 3,
+						height: 150
+					},
+
+					{ type: 'bars', field: 'brand', title: 'Brands', width: 3, height: 300 },
+					{ type: 'bars', field: 'kind.3', title: 'Categories', width: 3, height: 300 },
+					{ type: 'bars', field: 'labels', width: 3, height: 300 },
+					{
+						type: 'bars',
+						field: 'allergens',
+						about: 'The allergens that each food lists. Click one to filter. “No value” means that nobody entered the allergens. These foods can still contain them.',
+						width: 3,
+						height: 300
+					},
+
+					{ type: 'bars', field: 'countries', title: 'Countries of sale', width: 3, height: 360 },
+					{ type: 'map', field: 'countries', title: 'Map of countries', color: null, width: 9, height: 360 },
+
+					// How the fields relate
+					{ type: 'mosaic', x: 'kind.1', y: 'grade', title: 'Nutri-Score by food group', width: 8, height: 320 },
+					{ type: 'mosaic', x: 'processing', y: 'grade', title: 'Nutri-Score by processing', width: 4, height: 320 },
+					{ type: 'box', x: 'kcal', y: 'kind.1', title: 'Energy by food group', width: 4, height: 320 },
+					{ type: 'box', x: 'sugar', y: 'kind.1', title: 'Sugar by food group', width: 4, height: 320 },
+					{ type: 'box', x: 'protein', y: 'kind.1', title: 'Protein by food group', width: 4, height: 320 },
+					{ type: 'scatter', x: 'fat', y: 'sugar', title: 'Fat and sugar per 100 g', width: 6, height: 340 },
+					{ type: 'heatmap', x: 'additives', y: 'kind.1', title: 'Additives by food group', width: 6, height: 340 },
+					{ type: 'network', field: 'allergens', title: 'Allergens that appear together', width: 5, height: 340 },
+					{
+						type: 'parallel',
+						fields: ['kcal', 'fat', 'saturated', 'sugar', 'protein', 'salt'],
+						title: 'Nutrition profile per 100 g',
+						width: 7,
+						height: 340
+					},
+
+					{
+						type: 'table',
+						// The table hides the last columns if the screen is too narrow.
+						columns: [
+							'name', 'brand', 'kind', 'grade', 'processing', 'kcal', 'sugar', 'fat',
+							'protein', 'salt', 'countries', 'added', 'saturated', 'additives'
+						],
+						sort: '-added',
+						width: 12
+					}
+				]
+			});
+			window.board = board; // for the browser console
+
+			// The search finds foods whose name or brand has all the words. It ignores accents.
+			const search = document.querySelector('#search');
+			const FILTER = 'Search';
+			const PAUSE = 200; // milliseconds without typing before the charts update
+			const fold = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+			let timer;
+			let wasFiltered = false;
+
+			const applySearch = () => {
+				const words = fold(search.value).split(/\s+/).filter(Boolean);
+				const hasWords = (get) => {
+					const text = fold(`${get('name') ?? ''} ${get('brand') ?? ''}`);
+					return words.every((word) => text.includes(word));
+				};
+				board.filterRows(FILTER, words.length ? hasWords : null);
+			};
+			search.oninput = () => {
+				clearTimeout(timer);
+				timer = setTimeout(applySearch, PAUSE);
+			};
+			// Empty the search box when the reader clears its filter in the bar.
+			board.onChange(() => {
+				const isFiltered = board.store.filtered().includes(FILTER);
+				if (wasFiltered && !isFiltered) {
+					clearTimeout(timer);
+					search.value = '';
+				}
+				wasFiltered = isFiltered;
+			});
+			search.disabled = false;
+		</script>
+	</body>
 </html>

@@ -14,14 +14,17 @@ const folders = process.argv.slice(2);
 const ROOT = new URL('../../', import.meta.url);
 const PAGES = new URL('static/comparison/', ROOT);
 
-/** The charts on each page and the number of different kinds, without the table. Counted by hand after the runs. */
+/**
+ * The charts on each page and the number of different kinds, counted by hand after the runs. Tables and single numbers
+ * don't count. A table with columns of bars has one chart for each of these columns.
+ */
 const CHARTS = {
-	'default-1': { charts: 18, kinds: 3 },
-	'default-2': { charts: 18, kinds: 3 },
-	'default-3': { charts: 18, kinds: 3 },
-	'library-1': { charts: 12, kinds: 5 },
-	'library-2': { charts: 9, kinds: 7 },
-	'library-3': { charts: 9, kinds: 7 }
+	'default-1': { charts: 12, kinds: 3 },
+	'default-2': { charts: 11, kinds: 4 },
+	'default-3': { charts: 10, kinds: 3 },
+	'library-1': { charts: 26, kinds: 12 },
+	'library-2': { charts: 23, kinds: 12 },
+	'library-3': { charts: 24, kinds: 10 }
 };
 
 mkdirSync(PAGES, { recursive: true });

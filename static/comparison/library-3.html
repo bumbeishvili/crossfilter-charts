@@ -1,73 +1,208 @@
 <!doctype html>
 <html lang="en">
 <head>
-	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width" />
-	<title>Foods</title>
-	<style>
-		body { margin: 0; background: #ffffff; }
-		footer { padding: 0 24px 24px; font: 13px/1.5 system-ui, sans-serif; color: #5b6470; }
-		footer a { color: inherit; }
-	</style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>Foods</title>
+<style>
+	body {
+		margin: 0;
+		background: #fff;
+		font: 14px/1.5 'Helvetica Neue', Helvetica, Arial, sans-serif;
+		color: #17202a;
+	}
+	.top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 20px;
+		padding: 20px 24px 4px;
+	}
+	.top h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+	.top input, .top button {
+		box-sizing: border-box;
+		height: 40px;
+		border: 1px solid #cfd6dc;
+		border-radius: 10px;
+		background: #fff;
+		color: inherit;
+		font: inherit;
+	}
+	.top input { flex: 0 1 420px; min-width: 0; padding: 0 12px; }
+	.top button { padding: 0 14px; cursor: pointer; }
+	.top button:hover { background: #eff2f5; }
+	.top :focus-visible { outline: 2px solid #17845c; outline-offset: 1px; }
+	.credit { margin: 0; padding: 0 24px 24px; font-size: 12px; color: #5b6670; }
+	.credit a { color: inherit; }
+	@media (max-width: 600px) {
+		.top { padding: 16px 16px 4px; }
+		.top h1 { flex-basis: 100%; }
+		.top input { flex: 1; }
+		.credit { padding: 0 16px 16px; }
+	}
+</style>
 </head>
 <body>
-	<div id="app"></div>
-	<footer>
-		Data: <a href="https://world.openfoodfacts.org">Open Food Facts</a>,
-		<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>
-	</footer>
-	<script type="module">
-		import { crossfilterCharts } from 'https://crossfilter-charts.infoicy.com/crossfilter-charts.js';
+<header class="top">
+	<h1>Foods</h1>
+	<input id="search" type="search" placeholder="Search name, brand or barcode" aria-label="Search name, brand or barcode" autocomplete="off" disabled />
+	<button id="to-table" type="button" disabled>Go to list</button>
+</header>
+<div id="app"></div>
+<p class="credit">Data: <a href="https://world.openfoodfacts.org">Open Food Facts</a>, Open Database License. Nutrition values are per 100 g or 100 ml.</p>
 
-		await crossfilterCharts('#app', {
-			title: 'Foods',
-			rows: 'foods',
-			data: 'foods.csv',
-			color: 'grade',
-			fields: {
-				// Text, so that barcodes keep their leading zeros. The food links use them.
-				code: 'text',
-				name: { type: 'text', label: 'Food', link: 'https://world.openfoodfacts.org/product/{code}' },
-				brand: { type: 'category', label: 'Brand' },
-				kind: { type: 'tree', label: 'Food group', levels: ['group', 'subgroup'] },
-				grade: { label: 'Nutri-Score', order: ['A', 'B', 'C', 'D', 'E'] },
-				processing: {
-					label: 'Processing',
-					order: ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed']
-				},
-				kcal: { label: 'Calories', suffix: ' kcal' },
-				fat: { label: 'Fat', suffix: ' g' },
-				sugar: { label: 'Sugar', suffix: ' g' },
-				protein: { label: 'Protein', suffix: ' g' },
-				salt: { label: 'Salt', suffix: ' g' },
-				countries: { type: 'list', separator: '|', label: 'Countries' },
-				labels: { type: 'list', separator: '|', label: 'Labels' },
-				allergens: {
-					type: 'list',
-					separator: '|',
-					label: 'Allergens',
-					// "sesame seeds" becomes "Sesame seeds".
-					from: (row) => row.allergens?.replace(/(^|\|)[a-z]/g, (start) => start.toUpperCase())
-				},
-				added: { type: 'date', label: 'Added' }
+<script type="module">
+	import { crossfilterCharts } from 'https://crossfilter-charts.infoicy.com/crossfilter-charts.js';
+
+	const product = 'https://world.openfoodfacts.org/product/{code}';
+
+	// Some names in the file still have HTML codes, such as "Lay&#039;s".
+	const decoder = document.createElement('textarea');
+	const decode = (text) => {
+		if (!text?.includes('&')) return text;
+		decoder.innerHTML = text;
+		return decoder.value;
+	};
+
+	const capitalize = (list) => list?.replace(/(^|\|)./g, (start) => start.toUpperCase());
+
+	const board = await crossfilterCharts('#app', {
+		rows: 'foods',
+		data: 'foods.csv',
+		color: 'grade',
+		fields: {
+			code: { type: 'text', label: 'Barcode', link: product },
+			name: { type: 'text', label: 'Name', from: (row) => decode(row.name), link: product },
+			brand: { type: 'category', label: 'Brand', from: (row) => decode(row.brand) },
+			group: { type: 'category', label: 'Food group' },
+			subgroup: { type: 'category', label: 'Subgroup' },
+			category: { type: 'category', label: 'Category' },
+			grade: { type: 'category', label: 'Nutri-Score', order: ['A', 'B', 'C', 'D', 'E'] },
+			processing: {
+				type: 'category',
+				label: 'Processing',
+				order: ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed']
 			},
-			charts: [
-				{ type: 'donut', field: 'grade', width: 4 },
-				{ type: 'columns', field: 'processing', width: 4 },
-				{ type: 'histogram', field: 'kcal', title: 'Calories per 100 g', width: 4 },
-				{ type: 'treemap', field: 'kind', width: 8, height: 460 },
-				{ type: 'scatter', x: 'sugar', y: 'fat', title: 'Sugar and fat per 100 g', width: 4 },
-				{ type: 'map', field: 'countries', width: 8 },
-				{ type: 'bars', field: 'brand', width: 4 },
-				{ type: 'bars', field: 'labels', width: 6 },
-				{ type: 'bars', field: 'allergens', width: 6 },
-				{
-					type: 'table',
-					columns: ['name', 'brand', 'grade', 'kind', 'processing', 'kcal', 'fat', 'sugar', 'protein', 'salt', 'added'],
-					sort: '-added'
-				}
-			]
-		});
-	</script>
+			// The average of 0 and 100 is the share of ultra-processed foods.
+			ultra: {
+				type: 'number',
+				label: 'Ultra-processed',
+				suffix: '%',
+				format: '.0f',
+				from: (row) => (row.processing ? (row.processing === 'Ultra-processed' ? 100 : 0) : undefined)
+			},
+			kcal: { type: 'number', label: 'Energy', suffix: ' kcal' },
+			sugar: { type: 'number', label: 'Sugar', suffix: ' g' },
+			fat: { type: 'number', label: 'Fat', suffix: ' g' },
+			saturated: { type: 'number', label: 'Saturated fat', suffix: ' g', domain: [0, 30] },
+			protein: { type: 'number', label: 'Protein', suffix: ' g' },
+			salt: { type: 'number', label: 'Salt', suffix: ' g', domain: [0, 5] },
+			additives: { type: 'number', label: 'Additives' },
+			countries: { type: 'list', separator: '|', label: 'Countries' },
+			labels: { type: 'list', separator: '|', label: 'Labels' },
+			allergens: { type: 'list', separator: '|', label: 'Allergens', from: (row) => capitalize(row.allergens) },
+			added: { type: 'date', label: 'Date added', step: 'month' }
+		},
+		charts: [
+			{ type: 'number', field: 'kcal', show: 'median', title: 'Energy per 100 g', icon: 'flame', width: 3 },
+			{ type: 'number', field: 'sugar', show: 'median', title: 'Sugar per 100 g', icon: 'candy', width: 3 },
+			{ type: 'number', field: 'salt', show: 'median', title: 'Salt per 100 g', icon: 'drop', width: 3 },
+			{
+				type: 'number',
+				field: 'ultra',
+				show: 'average',
+				title: 'Ultra-processed',
+				icon: 'factory',
+				about: 'The share of ultra-processed foods. Foods without a processing level are left out.',
+				width: 3
+			},
+
+			{ type: 'donut', field: 'grade', width: 4, height: 200 },
+			{ type: 'bars', field: 'processing', width: 4, height: 200 },
+			{ type: 'histogram', field: 'additives', title: 'Number of additives', width: 4, height: 200 },
+
+			{ type: 'histogram', field: 'kcal', title: 'Energy per 100 g', icon: 'flame', width: 4, height: 150 },
+			{ type: 'histogram', field: 'sugar', title: 'Sugar per 100 g', icon: 'candy', width: 4, height: 150 },
+			{ type: 'histogram', field: 'salt', title: 'Salt per 100 g', icon: 'drop', width: 4, height: 150 },
+			{ type: 'histogram', field: 'fat', title: 'Fat per 100 g', width: 4, height: 150 },
+			{ type: 'histogram', field: 'saturated', title: 'Saturated fat per 100 g', width: 4, height: 150 },
+			{ type: 'histogram', field: 'protein', title: 'Protein per 100 g', icon: 'beef', width: 4, height: 150 },
+
+			{ type: 'bars', field: 'group', icon: 'utensils', width: 4, height: 320 },
+			{ type: 'bars', field: 'subgroup', width: 4, height: 320 },
+			{ type: 'bars', field: 'category', width: 4, height: 320 },
+
+			{ type: 'bars', field: 'brand', icon: 'factory', width: 4, height: 320 },
+			{ type: 'bars', field: 'labels', icon: 'tag', width: 4, height: 320 },
+			{ type: 'bars', field: 'allergens', icon: 'alert', width: 4, height: 320 },
+
+			{ type: 'map', field: 'countries', title: 'Countries where sold', color: null, width: 8, height: 360 },
+			{ type: 'bars', field: 'countries', icon: 'globe', width: 4, height: 360 },
+
+			{ type: 'area', field: 'added', title: 'Date added to Open Food Facts', width: 12, height: 180 },
+
+			{ type: 'mosaic', x: 'group', y: 'grade', title: 'Nutri-Score by food group', width: 12, height: 320 },
+
+			{ type: 'columns', field: 'processing', share: true, title: 'Nutri-Score by processing', width: 6, height: 340 },
+			{ type: 'scatter', x: 'fat', y: 'sugar', title: 'Fat and sugar per 100 g', width: 6, height: 340 },
+
+			{ type: 'box', x: 'sugar', y: 'group', title: 'Sugar by food group', width: 4, height: 320 },
+			{ type: 'box', x: 'salt', y: 'group', title: 'Salt by food group', width: 4, height: 320 },
+			{ type: 'network', field: 'allergens', title: 'Allergens that appear together', color: null, limit: 14, width: 4, height: 320 },
+
+			{
+				type: 'table',
+				// The table shows the columns that fit, from the left.
+				columns: [
+					'name', 'grade', 'brand', 'processing', 'kcal', 'sugar', 'fat', 'saturated',
+					'protein', 'salt', 'additives', 'added', 'category', 'countries'
+				],
+				sort: '-added',
+				height: 480
+			}
+		]
+	});
+
+	const search = document.querySelector('#search');
+	const toTable = document.querySelector('#to-table');
+
+	// Splits a text into plain words, so that "creme" finds "Crème" and "lays" finds "Lay's".
+	const plain = (text) =>
+		text
+			.normalize('NFD')
+			.toLowerCase()
+			.replace(/\p{M}/gu, '')
+			.replace(/œ/g, 'oe')
+			.replace(/['’](?=s\b)/g, '')
+			.replace(/[^\p{L}\p{N}]+/gu, ' ');
+
+	let isSearching = false;
+
+	search.oninput = async () => {
+		const words = plain(search.value).split(' ').filter(Boolean);
+		// A word matches the start of a word, so that "cola" doesn't find "chocolate".
+		const hasWords = (get) => {
+			const code = get('code');
+			const text = plain(` ${get('name') ?? ''} ${get('brand') ?? ''} ${code} ${code.replace(/^0+/, '')}`);
+			return words.every((word) => text.includes(` ${word}`));
+		};
+		isSearching = false;
+		await board.filterRows('Search', words.length ? hasWords : null);
+		isSearching = words.length > 0;
+	};
+
+	// Empty the search box when the reader removes the filter in the bar.
+	board.onChange(() => {
+		if (!isSearching || board.store?.filtered?.().includes('Search') !== false) return;
+		isSearching = false;
+		search.value = '';
+	});
+
+	toTable.onclick = () => {
+		document.querySelector('#app section:last-of-type').scrollIntoView({ block: 'end' });
+	};
+
+	search.disabled = toTable.disabled = false;
+</script>
 </body>
 </html>

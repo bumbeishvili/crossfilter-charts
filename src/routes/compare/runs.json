@@ -2,55 +2,55 @@
 	{
 		"prompt": "default",
 		"number": 1,
-		"seconds": 815,
-		"dollars": 3.03,
-		"lines": 1157,
-		"charts": 18,
+		"seconds": 971,
+		"dollars": 3.62,
+		"lines": 866,
+		"charts": 12,
 		"kinds": 3
 	},
 	{
 		"prompt": "default",
 		"number": 2,
-		"seconds": 853,
-		"dollars": 3.35,
-		"lines": 1072,
-		"charts": 18,
-		"kinds": 3
+		"seconds": 854,
+		"dollars": 3.49,
+		"lines": 1047,
+		"charts": 11,
+		"kinds": 4
 	},
 	{
 		"prompt": "default",
 		"number": 3,
-		"seconds": 666,
-		"dollars": 2.77,
-		"lines": 1316,
-		"charts": 18,
+		"seconds": 811,
+		"dollars": 3.44,
+		"lines": 1197,
+		"charts": 10,
 		"kinds": 3
 	},
 	{
 		"prompt": "library",
 		"number": 1,
-		"seconds": 270,
-		"dollars": 1.32,
-		"lines": 85,
-		"charts": 12,
-		"kinds": 5
+		"seconds": 418,
+		"dollars": 2.02,
+		"lines": 198,
+		"charts": 26,
+		"kinds": 12
 	},
 	{
 		"prompt": "library",
 		"number": 2,
-		"seconds": 230,
-		"dollars": 1.3,
-		"lines": 77,
-		"charts": 9,
-		"kinds": 7
+		"seconds": 361,
+		"dollars": 1.92,
+		"lines": 178,
+		"charts": 23,
+		"kinds": 12
 	},
 	{
 		"prompt": "library",
 		"number": 3,
-		"seconds": 363,
-		"dollars": 1.18,
-		"lines": 73,
-		"charts": 9,
-		"kinds": 7
+		"seconds": 359,
+		"dollars": 1.74,
+		"lines": 208,
+		"charts": 24,
+		"kinds": 10
 	}
 ]
