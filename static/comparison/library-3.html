@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>Food explorer</title>
+	</head>
+	<body style="margin: 0; background: #ffffff">
+		<div id="app"></div>
+		<script type="module">
+			import { crossfilterCharts } from 'https://crossfilter-charts.infoicy.com/crossfilter-charts.js';
+
+			await crossfilterCharts('#app', {
+				title: 'Food explorer',
+				subtitle:
+					'Foods from Open Food Facts. Click or drag in any chart to filter all the others. Calories and nutrients are per 100 g.',
+				rows: 'foods',
+				data: 'foods.csv',
+				color: 'grade',
+
+				fields: {
+					// Barcodes start with zeros, so they have to stay text.
+					code: { type: 'text', label: 'Barcode' },
+					name: {
+						type: 'text',
+						label: 'Name',
+						link: 'https://world.openfoodfacts.org/product/{code}'
+					},
+					brand: { type: 'category', label: 'Brand' },
+					kind: { type: 'tree', label: 'Kind of food', levels: ['group', 'subgroup'] },
+					category: { type: 'category', label: 'Category' },
+					grade: { label: 'Nutri-Score', order: ['A', 'B', 'C', 'D', 'E'] },
+					processing: {
+						label: 'Processing',
+						order: ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed']
+					},
+					kcal: { label: 'Calories', suffix: ' kcal' },
+					fat: { label: 'Fat', suffix: ' g' },
+					saturated: { label: 'Saturated fat', suffix: ' g' },
+					sugar: { label: 'Sugar', suffix: ' g' },
+					protein: { label: 'Protein', suffix: ' g' },
+					salt: { label: 'Salt', suffix: ' g' },
+					additives: { type: 'number', label: 'Additives' },
+					// The separator has to be set here. Without it, "gluten|milk" counts as one value.
+					countries: { type: 'list', separator: '|', label: 'Countries' },
+					labels: { type: 'list', separator: '|', label: 'Labels' },
+					allergens: {
+						type: 'list',
+						separator: '|',
+						label: 'Allergens',
+						labels: {
+							milk: 'Milk',
+							gluten: 'Gluten',
+							soybeans: 'Soybeans',
+							eggs: 'Eggs',
+							nuts: 'Nuts',
+							mustard: 'Mustard',
+							fish: 'Fish',
+							peanuts: 'Peanuts',
+							celery: 'Celery',
+							'sesame seeds': 'Sesame seeds',
+							'sulphur dioxide and sulphites': 'Sulphites',
+							pork: 'Pork',
+							beef: 'Beef',
+							crustaceans: 'Crustaceans',
+							gelatin: 'Gelatin',
+							apple: 'Apple',
+							molluscs: 'Molluscs',
+							orange: 'Orange',
+							none: 'None',
+							chicken: 'Chicken',
+							lupin: 'Lupin',
+							banana: 'Banana',
+							kiwi: 'Kiwi',
+							peach: 'Peach'
+						}
+					},
+					added: { type: 'date', label: 'Added', step: 'month' }
+				},
+
+				charts: [
+					{ type: 'donut', field: 'grade', width: 4 },
+					{ type: 'treemap', field: 'kind', title: 'Kinds of food', width: 8 },
+					{ type: 'histogram', field: 'kcal', title: 'Calories per 100 g', width: 6 },
+					{
+						type: 'columns',
+						field: 'processing',
+						title: 'Level of processing',
+						about:
+							'How much each food is processed, in the four NOVA groups. About 4 in 10 foods have no value. Click a column to filter.',
+						width: 6
+					},
+					{ type: 'scatter', x: 'sugar', y: 'fat', title: 'Sugar and fat per 100 g', width: 6 },
+					{
+						type: 'bars',
+						field: 'allergens',
+						about:
+							'The allergens that are listed for each food. A food can have several. "No value" means that nobody entered any, not that the food has none. Click a row to filter.',
+						width: 6
+					},
+					{ type: 'map', field: 'countries', title: 'Countries where they are sold', width: 8 },
+					{ type: 'bars', field: 'brand', title: 'Brands', width: 4 },
+					{
+						type: 'table',
+						// Columns that don't fit are left out, starting from the end.
+						columns: ['name', 'grade', 'brand', 'category', 'kcal', 'fat', 'sugar', 'protein', 'salt', 'added', 'labels', 'additives', 'saturated'],
+						sort: '-added'
+					}
+				]
+			});
+		</script>
+	</body>
+</html>

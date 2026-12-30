@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>Food explorer</title>
+	</head>
+	<body style="margin: 0; background: #ffffff">
+		<div id="app"></div>
+		<script type="module">
+			import { crossfilterCharts } from 'https://crossfilter-charts.infoicy.com/crossfilter-charts.js';
+
+			// Most foods have little sugar, fat, protein or salt. A log scale spreads them out.
+			const grams = { type: 'number', suffix: ' g', scale: 'log', domain: [0, 100] };
+			const aboutGrams =
+				'A taller bar means more foods. The steps get wider from left to right, because most foods have small amounts. Drag to select a range, or click a bar. Click the selection to clear it.';
+
+			window.board = await crossfilterCharts('#app', {
+				title: 'Food explorer',
+				subtitle: 'Nutrition values are per 100 g. Data from Open Food Facts.',
+				rows: 'foods',
+				data: 'foods.csv',
+				color: 'grade',
+				fields: {
+					code: { type: 'text', label: 'Barcode' },
+					name: {
+						type: 'text',
+						label: 'Name',
+						from: (row) => row.name || 'No name',
+						link: 'https://world.openfoodfacts.org/product/{code}'
+					},
+					brand: { type: 'category', label: 'Brand' },
+					kind: { type: 'tree', label: 'Kind of food', levels: ['group', 'subgroup', 'category'] },
+					grade: { type: 'category', label: 'Nutri-Score', order: ['A', 'B', 'C', 'D', 'E'] },
+					processing: {
+						type: 'category',
+						label: 'Processing',
+						order: ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed']
+					},
+					kcal: { type: 'number', label: 'Energy', suffix: ' kcal' },
+					fat: { ...grams, label: 'Fat' },
+					saturated: { type: 'number', label: 'Saturated fat', suffix: ' g' },
+					sugar: { ...grams, label: 'Sugar' },
+					protein: { ...grams, label: 'Protein' },
+					salt: { ...grams, label: 'Salt', domain: [0, 20] },
+					additives: { type: 'number', label: 'Additives' },
+					countries: { type: 'list', separator: '|', label: 'Countries' },
+					labels: { type: 'list', separator: '|', label: 'Labels' },
+					allergens: { type: 'list', separator: '|', label: 'Allergens' },
+					added: { type: 'date', label: 'Added', step: 'month' }
+				},
+				charts: [
+					{
+						type: 'donut',
+						field: 'grade',
+						width: 3,
+						height: 300,
+						about: 'Nutri-Score rates the nutrition of a food from A (best) to E (worst). Click a slice or its name to filter by it. Click it again to clear the filter.'
+					},
+					{ type: 'treemap', field: 'kind', levels: 2, width: 5, height: 340 },
+					{ type: 'columns', field: 'processing', width: 4 },
+					{ type: 'histogram', field: 'kcal', title: 'Energy per 100 g', width: 4, height: 210 },
+					{ type: 'histogram', field: 'sugar', title: 'Sugar per 100 g', about: aboutGrams, width: 4, height: 210 },
+					{ type: 'histogram', field: 'fat', title: 'Fat per 100 g', about: aboutGrams, width: 4, height: 210 },
+					{ type: 'histogram', field: 'protein', title: 'Protein per 100 g', about: aboutGrams, width: 4, height: 210 },
+					{ type: 'histogram', field: 'salt', title: 'Salt per 100 g', about: aboutGrams, width: 4, height: 210 },
+					{
+						type: 'bars',
+						field: 'allergens',
+						width: 4,
+						limit: 6,
+						about: 'A longer bar means more foods. Click one or more bars to filter by them. "No value" means that Open Food Facts lists no allergens. It does not mean that the food has none.'
+					},
+					{ type: 'bars', field: 'brand', width: 4 },
+					{ type: 'bars', field: 'countries', title: 'Countries where the foods are sold', width: 4 },
+					{ type: 'bars', field: 'labels', width: 4 },
+					{
+						type: 'area',
+						field: 'added',
+						title: 'Added to Open Food Facts',
+						width: 12,
+						height: 160,
+						about: 'A higher area means more foods. The peaks in March 2017 and April 2020 are mostly foods from the United States, added within a few days. Drag across the chart to select a range. Click the selection to clear it.'
+					},
+					{
+						type: 'table',
+						columns: ['name', 'brand', 'grade', 'processing', 'kcal', 'sugar', 'fat', 'saturated', 'protein', 'salt', 'additives', 'added'],
+						sort: '-added'
+					}
+				]
+			});
+		</script>
+	</body>
+</html>

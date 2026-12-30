@@ -1,0 +1,56 @@
+[
+	{
+		"prompt": "default",
+		"number": 1,
+		"seconds": 815,
+		"dollars": 3.03,
+		"lines": 1157,
+		"charts": 18,
+		"kinds": 3
+	},
+	{
+		"prompt": "default",
+		"number": 2,
+		"seconds": 853,
+		"dollars": 3.35,
+		"lines": 1072,
+		"charts": 18,
+		"kinds": 3
+	},
+	{
+		"prompt": "default",
+		"number": 3,
+		"seconds": 666,
+		"dollars": 2.77,
+		"lines": 1316,
+		"charts": 18,
+		"kinds": 3
+	},
+	{
+		"prompt": "library",
+		"number": 1,
+		"seconds": 373,
+		"dollars": 1.43,
+		"lines": 77,
+		"charts": 12,
+		"kinds": 7
+	},
+	{
+		"prompt": "library",
+		"number": 2,
+		"seconds": 415,
+		"dollars": 1.98,
+		"lines": 94,
+		"charts": 13,
+		"kinds": 6
+	},
+	{
+		"prompt": "library",
+		"number": 3,
+		"seconds": 326,
+		"dollars": 1.41,
+		"lines": 113,
+		"charts": 8,
+		"kinds": 7
+	}
+]

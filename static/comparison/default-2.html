@@ -1,0 +1,1072 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Food Facts: 50,000 foods</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #ffffff; --ink: #141414; --ink2: #5f5f5c; --line: #e3e3df; --rule: #141414;
+  --mute: #d3d3cd; --wash: rgba(20,20,20,.055); --field: #8a8a86; --focus: #1c5fd0;
+  --gA: #037651; --gB: #3fb182; --gC: #ddb108; --gD: #ec6811; --gE: #ca0022;
+  --p1: #84b9f3; --p2: #519ced; --p3: #2370cd; --p4: #0e3d7e; --unknown: #a3a39d; --plain: #3b3b38;
+  --onA: #fff; --onB: #0b0b0b; --onC: #0b0b0b; --onD: #0b0b0b; --onE: #fff;
+  --tip: #141414; --tipink: #ffffff; --tipink2: #bdbdb8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #161616; --ink: #f0f0ed; --ink2: #a6a6a1; --line: #313130; --rule: #d8d8d4;
+    --mute: #454543; --wash: rgba(255,255,255,.08); --field: #7c7c78; --focus: #7fb0f0;
+    --gA: #077551; --gB: #69ae7e; --gC: #e3b80a; --gD: #d27408; --gE: #ca0e0a;
+    --p1: #1f55a5; --p2: #3f7fd6; --p3: #7fb0f0; --p4: #cfe2fb; --unknown: #6f6f6b; --plain: #c9c9c4;
+    --tip: #f0f0ed; --tipink: #141414; --tipink2: #55554f;
+  }
+}
+:root[data-colour="grade"]      { --c0: var(--gA); --c1: var(--gB); --c2: var(--gC); --c3: var(--gD); --c4: var(--gE); }
+:root[data-colour="processing"] { --c0: var(--p1); --c1: var(--p2); --c2: var(--p3); --c3: var(--p4); --c4: var(--unknown); }
+:root[data-colour="off"]        { --c0: var(--plain); }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.4 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1680px; margin: 0 auto; padding-inline: 24px; }
+
+/* Masthead */
+.mast { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 28px; padding-top: 20px; padding-bottom: 12px; }
+h1 { margin: 0; font-size: 42px; line-height: 1; font-weight: 800; letter-spacing: -.025em; }
+.mast p { margin: 0; color: var(--ink2); flex: 1 1 260px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.tools input[type=search] { width: 230px; height: 34px; padding: 0 10px; background: transparent; border: 1px solid var(--field); border-radius: 0; }
+input::placeholder { color: var(--ink2); opacity: 1; }
+.seg { display: flex; align-items: center; }
+.seg span { margin-right: 10px; color: var(--ink2); }
+.seg label { position: relative; height: 34px; display: grid; place-items: center; padding: 0 12px; border: 1px solid var(--field); margin-left: -1px; cursor: pointer; }
+.seg input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.seg label:has(:checked) { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.seg label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; z-index: 1; }
+
+/* Selection bar */
+.bar { position: sticky; top: 0; z-index: 5; background: var(--page); }
+.bar .wrap::before { content: ""; display: block; height: 8px; background: var(--rule); }
+.barin { display: flex; align-items: center; gap: 20px; height: 56px; border-bottom: 1px solid var(--rule); }
+.count { flex: none; margin: 0; min-width: 250px; white-space: nowrap; color: var(--ink2); }
+.count strong { font-size: 30px; line-height: 1; font-weight: 800; letter-spacing: -.02em; color: var(--ink); margin-right: 3px; }
+.chips { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto; height: 100%; scrollbar-width: thin; }
+.chips p { margin: 0; color: var(--ink2); }
+.chip, .clear { flex: none; height: 30px; white-space: nowrap; border-radius: 0; }
+.chip { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px; border: 1px solid var(--ink); background: var(--page); }
+.chip b { font-weight: 700; }
+.chip:hover { background: var(--wash); }
+.clear { border: 0; background: none; padding: 0 6px; text-decoration: underline; text-underline-offset: 3px; }
+.legend { flex: none; display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; color: var(--ink2); font-size: 13px; white-space: nowrap; }
+.legend li { display: flex; align-items: center; gap: 5px; }
+.legend i { width: 11px; height: 11px; }
+
+/* Panels */
+main { padding-top: 20px; padding-bottom: 60px; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) calc(50% - 14px) minmax(0, 1fr); gap: 24px 28px; }
+.col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.hists { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 28px; margin-top: 28px; }
+.hists .wide { grid-column: span 2; }
+.lists { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 28px; margin-top: 28px; }
+.panel { min-width: 0; border-top: 3px solid var(--rule); }
+.head { display: flex; align-items: center; gap: 8px; height: 36px; }
+h2 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
+h2 small { font-size: 13px; font-weight: 400; color: var(--ink2); margin-left: 3px; }
+.note { margin-left: auto; color: var(--ink2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.maplegend { color: var(--ink2); font-size: 13px; }
+.note strong { color: var(--ink); font-weight: 700; }
+.x { flex: none; border: 0; background: var(--ink); color: var(--page); height: 22px; padding: 0 8px; font-size: 12px; margin-left: auto; }
+.note + .x { margin-left: 0; }
+.x[hidden] { display: none; }
+.find { width: 92px; flex: 0 1 92px; min-width: 50px; margin-left: auto; height: 24px; padding: 0 6px; font-size: 13px; background: transparent; border: 1px solid var(--field); border-radius: 0; }
+.x + .find { margin-left: auto; }
+.x:not([hidden]) + .find { margin-left: 0; }
+
+/* List charts */
+.list { position: relative; overflow-y: auto; overflow-x: hidden; border-top: 1px solid var(--line); scrollbar-width: thin; }
+.list:focus-visible { outline-offset: 0; }
+.list .none { position: absolute; margin: 10px 0; color: var(--ink2); }
+.row { position: absolute; left: 0; right: 0; top: 0; height: 32px; padding: 4px 0 0; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; -webkit-user-select: none; }
+.scroll .row { right: 10px; }
+.row:hover, .row.active, .miss:hover { background: var(--wash); }
+.row .t { display: flex; gap: 8px; line-height: 17px; }
+.row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .ct, .miss .ct { font-variant-numeric: tabular-nums; }
+.row .s { display: flex; height: 6px; margin-top: 1px; }
+.row .s i { flex: none; height: 6px; }
+.row .s i.gap { border-left: 1px solid var(--page); }
+.row.sel .nm, .row.sel .ct, .miss.sel { font-weight: 700; }
+.row.dim, .miss.dim { color: var(--ink2); }
+.miss { display: flex; justify-content: space-between; width: 100%; height: 32px; align-items: center; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink2); text-align: left; }
+.scroll + .miss { padding-right: 10px; border-top: 1px solid var(--rule); }
+.miss.sel { color: var(--ink); }
+.badge { display: inline-grid; place-items: center; width: 22px; height: 15px; font-weight: 800; font-size: 12px; line-height: 1; vertical-align: 1px; background: var(--ink); color: var(--page); }
+[data-colour="grade"] .gA { background: var(--gA); color: var(--onA); }
+[data-colour="grade"] .gB { background: var(--gB); color: var(--onB); }
+[data-colour="grade"] .gC { background: var(--gC); color: var(--onC); }
+[data-colour="grade"] .gD { background: var(--gD); color: var(--onD); }
+[data-colour="grade"] .gE { background: var(--gE); color: var(--onE); }
+
+/* Plots */
+.plot { position: relative; height: 160px; border-top: 1px solid var(--line); }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+svg text { font-size: 12px; fill: var(--ink2); font-variant-numeric: tabular-nums; pointer-events: none; }
+.grid { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
+.base { stroke: var(--field); stroke-width: 1; shape-rendering: crispEdges; }
+.k0 { fill: var(--c0); } .k1 { fill: var(--c1); } .k2 { fill: var(--c2); } .k3 { fill: var(--c3); } .k4 { fill: var(--c4); } .km { fill: var(--mute); }
+.hov { fill: var(--wash); } .cell { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.sel-area { fill: var(--wash); } .sel-line { stroke: var(--ink); stroke-width: 1.5; } .sel-box { fill: var(--wash); stroke: var(--ink); stroke-width: 1.5; }
+.grip { fill: var(--ink); stroke: var(--page); stroke-width: 1; }
+.knob { position: absolute; top: 0; bottom: 20px; width: 14px; margin-left: -7px; pointer-events: none; }
+.scatter { display: flex; flex-direction: column; }
+.scatter .x { margin-left: 4px; }
+.scatter .plot { flex: 1; min-height: 430px; border-top: 0; }
+.scatter select { min-width: 0; height: 28px; padding: 0 4px; border: 1px solid var(--field); border-radius: 0; background: var(--page); font-weight: 700; }
+.axisrow { display: flex; align-items: center; gap: 8px; height: 36px; color: var(--ink2); font-size: 13px; }
+.sizes { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.sizes span { display: flex; align-items: center; gap: 5px; }
+.sizes i { background: var(--ink2); }
+
+/* Table */
+.foods { margin-top: 28px; }
+.foods .head { height: 44px; }
+.pager { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 13px; }
+.pager button { height: 28px; padding: 0 10px; border: 1px solid var(--field); background: none; }
+.pager button:disabled { color: var(--ink2); opacity: .5; cursor: default; }
+.tw { overflow-x: auto; border-top: 1px solid var(--line); }
+table { width: 100%; min-width: 1180px; border-collapse: collapse; table-layout: fixed; }
+th { text-align: left; font-weight: 400; padding: 0; border-bottom: 1px solid var(--rule); }
+th button { width: 100%; border: 0; background: none; padding: 8px 10px 8px 0; text-align: inherit; color: var(--ink2); font-size: 13px; white-space: nowrap; }
+th button:hover { color: var(--ink); } th[aria-sort] button { color: var(--ink); font-weight: 700; }
+td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+td.r + td:not(.r), th.r + th:not(.r) { padding-left: 14px; }
+.r { text-align: right; font-variant-numeric: tabular-nums; }
+td a { color: inherit; font-weight: 700; text-decoration: none; } td a:hover { text-decoration: underline; text-underline-offset: 3px; }
+td.na { color: var(--ink2); }
+.empty { padding: 24px 0; color: var(--ink2); }
+
+/* Tooltip */
+#tip { position: fixed; z-index: 10; left: 0; top: 0; pointer-events: none; background: var(--tip); color: var(--tipink); padding: 9px 11px; max-width: 300px; font-size: 13px; line-height: 1.35; visibility: hidden; }
+#tip .n { font-size: 17px; font-weight: 800; } #tip .l, #tip .p { color: var(--tipink2); } #tip .h { font-weight: 700; overflow-wrap: anywhere; }
+#tip table { min-width: 0; width: auto; margin-top: 6px; table-layout: auto; } #tip td { border: 0; padding: 1px 12px 1px 0 !important; }
+#tip td i { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: 6px; outline: 1px solid var(--tip); }
+#tip td:last-child { padding-right: 0 !important; }
+
+.msg { padding: 60px 0; font-size: 16px; max-width: 60ch; } .msg code { font-size: 15px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 1360px) {
+  .lists { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .lists > * { grid-column: span 2; } .lists > :nth-child(n+4) { grid-column: span 3; }
+}
+@media (max-width: 1120px) {
+  .top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .top .scatter { grid-column: 1 / -1; order: -1; }
+  .scatter .plot { min-height: 600px; }
+  .hists { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .legend { display: none; }
+  .legend.inline { display: flex; }
+}
+@media (min-width: 1121px) { .legend.inline { display: none; } }
+@media (max-width: 680px) {
+  .wrap { padding-inline: 16px; } h1 { font-size: 34px; }
+  .top, .hists, .lists { grid-template-columns: minmax(0, 1fr); }
+  .hists .wide, .lists > *, .lists > :nth-child(n+4), .top .scatter { grid-column: auto; }
+  .tools, .tools input[type=search] { width: 100%; }
+  .barin { flex-wrap: wrap; gap: 0 12px; height: 88px; align-content: center; } .count { min-width: 0; width: 100%; } .chips { flex: 1 0 100%; height: 40px; }
+  .seg span { margin-right: 14px; }
+  .scatter .plot { min-height: 360px; } .sizes { display: none; }
+}
+@media (forced-colors: active) { .row .s i, .legend i, .badge, .bar .wrap::before { forced-color-adjust: none; } }
+</style>
+</head>
+<body>
+<header class="wrap mast">
+  <h1>Open Food Facts</h1>
+  <p>Nutrients are per 100 g, or per 100 ml for drinks.</p>
+  <div class="tools" id="tools" hidden>
+    <input type="search" id="q" placeholder="Search name or brand" aria-label="Search name or brand" autocomplete="off" spellcheck="false">
+    <div class="seg" id="colour" role="radiogroup" aria-labelledby="colour-by">
+      <span id="colour-by">Colour by</span>
+      <label><input type="radio" name="colour" value="grade" checked>Nutri-Score</label>
+      <label><input type="radio" name="colour" value="processing">Processing</label>
+      <label><input type="radio" name="colour" value="off">Off</label>
+    </div>
+  </div>
+</header>
+<div class="bar" id="bar" hidden><div class="wrap"><div class="barin">
+  <p class="count" id="count" role="status"></p>
+  <div class="chips" id="chips"></div>
+  <ul class="legend" aria-label="Colours"></ul>
+</div></div></div>
+<main class="wrap" id="main"><p class="msg" id="msg">Loading foods.csv…</p></main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const fmt = n => n.toLocaleString('en-US');
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const K = 5; // colour classes per food
+
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in attrs) k === 'text' ? e.textContent = attrs[k] : k === 'class' ? e.className = attrs[k] : e.setAttribute(k, attrs[k]);
+  e.append(...kids);
+  return e;
+}
+function svg(tag, attrs) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+/* ---------- Charts to build ---------- */
+
+const CATS = [
+  { key: 'grade', title: 'Nutri-Score grade', order: ['A','B','C','D','E'], none: 'No grade' },
+  { key: 'processing', title: 'Processing level', order: ['Unprocessed','Kitchen ingredient','Processed','Ultra-processed'], none: 'Not stated' },
+  { key: 'group', title: 'Food group', fixed: true, none: 'No food group' },
+  { key: 'subgroup', title: 'Subgroup', none: 'No subgroup' },
+  { key: 'category', title: 'Category', find: true, none: 'No category' },
+  { key: 'brand', title: 'Brand', find: true, none: 'No brand' },
+  { key: 'countries', title: 'Country', find: true, none: 'No country' },
+  { key: 'labels', title: 'Label', find: true, none: 'No labels' },
+  { key: 'allergens', title: 'Allergen', none: 'None stated' },
+];
+// n bins of width `step` from 0. With `over`, the last bin holds everything above.
+const NUMS = [
+  { key: 'additives', title: 'Additives', unit: '', step: 1, n: 14, over: true, discrete: true, ticks: [0,2,4,6,8,10], scale: 1 },
+  { key: 'kcal', title: 'Energy', unit: 'kcal', step: 20, n: 48, ticks: [0,200,400,600,800], scale: 10 },
+  { key: 'fat', title: 'Fat', unit: 'g', step: 2, n: 50, ticks: [0,20,40,60,80,100], scale: 10 },
+  { key: 'saturated', title: 'Saturated fat', unit: 'g', step: 1, n: 41, over: true, ticks: [0,10,20,30], scale: 10 },
+  { key: 'sugar', title: 'Sugar', unit: 'g', step: 2, n: 50, ticks: [0,20,40,60,80,100], scale: 10 },
+  { key: 'protein', title: 'Protein', unit: 'g', step: 1, n: 41, over: true, ticks: [0,10,20,30], scale: 10 },
+  { key: 'salt', title: 'Salt', unit: 'g', step: 0.1, n: 51, over: true, ticks: [0,1,2,3,4], scale: 100 },
+  { key: 'added', title: 'Added to the database', unit: '', date: true, wide: true },
+];
+const AXES = ['kcal','fat','saturated','sugar','protein','salt','additives'];
+const D = {};           // dimension by key
+let N = 0, col = {};    // number of foods, raw columns
+let fail, cls;          // fail[r]: one bit per chart whose selection leaves out food r
+let shown = 0;          // foods that pass every selection
+let sort = { key: 'added', desc: true }, page = 0;
+const PAGE = 25;
+let colourBy = 'grade', haystack = null;
+
+/* ---------- Load ---------- */
+
+function parseCSV(t) {
+  const n = t.length, cols = [];
+  let i = t.charCodeAt(0) === 0xfeff ? 1 : 0, c = 0;
+  const push = v => (cols[c] || (cols[c] = [])).push(v);
+  while (i < n) {
+    if (t.charCodeAt(i) === 34) {
+      let j = i + 1, s = '';
+      for (;;) {
+        const q = t.indexOf('"', j);
+        if (q < 0) { s += t.slice(j); i = n; break; }
+        if (t.charCodeAt(q + 1) === 34) { s += t.slice(j, q + 1); j = q + 2; }
+        else { s += t.slice(j, q); i = q + 1; break; }
+      }
+      push(s);
+    } else {
+      let j = i;
+      for (; j < n; j++) { const k = t.charCodeAt(j); if (k === 44 || k === 10 || k === 13) break; }
+      push(t.slice(i, j)); i = j;
+    }
+    if (t.charCodeAt(i) === 44) { c++; i++; if (i === n) push(''); }
+    else { if (t.charCodeAt(i) === 13) i++; if (t.charCodeAt(i) === 10) i++; c = 0; }
+  }
+  const out = {};
+  for (const a of cols) out[a[0]] = a.slice(1);
+  return out;
+}
+
+const decoder = new DOMParser();
+const decode = s => /&[a-z#0-9]+;/i.test(s) ? decoder.parseFromString(s, 'text/html').documentElement.textContent : s;
+
+function buildCat(d) {
+  const raw = col[d.key], ids = new Map(), off = new Uint32Array(N + 1), val = [];
+  if (d.order) d.order.forEach(v => ids.set(v, ids.size));
+  const multi = ['countries','labels','allergens'].includes(d.key);
+  for (let r = 0; r < N; r++) {
+    off[r] = val.length;
+    if (raw[r] === '') val.push(-1);
+    else for (const v of multi ? new Set(raw[r].split('|')) : [raw[r]]) {
+      let id = ids.get(v);
+      if (id === undefined) ids.set(v, id = ids.size);
+      val.push(id);
+    }
+  }
+  off[N] = val.length;
+  d.names = [...ids.keys()];
+  d.nv = d.names.length;               // id nv means "not stated"
+  d.off = off;
+  d.val = Uint32Array.from(val, v => v < 0 ? d.nv : v);
+  d.counts = new Uint32Array((d.nv + 1) * K);
+  d.tot = new Uint32Array(d.nv + 1);
+  d.all = new Uint32Array(d.nv + 1);
+  for (const v of d.val) d.all[v]++;
+  if (d.fixed) d.fixedOrder = d.names.map((_, i) => i).sort((a, b) => d.all[b] - d.all[a]);
+  if (d.order) d.fixedOrder = d.order.map((_, i) => i);
+  if (d.find) d.folded = d.names.map(fold);
+  d.sel = null;                        // Set of ids, or null
+}
+
+function buildNum(d) {
+  const raw = col[d.key];
+  d.bin = new Uint8Array(N).fill(255);
+  d.v = new Float64Array(N).fill(NaN);
+  if (d.date) {
+    const m = raw.map(s => s ? +s.slice(0, 4) * 12 + +s.slice(5, 7) - 1 : NaN);
+    let lo = Infinity, hi = -Infinity;
+    for (const x of m) { if (x < lo) lo = x; if (x > hi) hi = x; }
+    d.first = lo; d.n = hi - lo + 1; d.step = 1;
+    for (let r = 0; r < N; r++) if (raw[r]) { d.bin[r] = m[r] - lo; d.v[r] = +raw[r].slice(0, 13).replace(/\D/g, ''); }
+  } else {
+    d.q = new Int32Array(N).fill(-1);
+    let max = 0;
+    for (let r = 0; r < N; r++) {
+      if (raw[r] === '') continue;
+      const v = +raw[r];
+      if (!(v >= 0)) continue;
+      d.v[r] = v;
+      d.bin[r] = Math.min(d.n - 1, Math.floor(v / d.step + 1e-9));
+      d.q[r] = Math.round(v * d.scale);
+      if (d.q[r] > max) max = d.q[r];
+    }
+    d.qc = new Uint32Array(max + 1);
+  }
+  d.counts = new Uint32Array(d.n * K);
+  d.tot = new Uint32Array(d.n);
+  d.all = new Uint32Array(d.n);
+  for (const b of d.bin) if (b !== 255) d.all[b]++;
+  d.sel = null;                        // [first bin, bin after last], or null
+}
+
+/* ---------- Cross-filter ---------- */
+
+function mark(d) {
+  const b = d.bit, nb = ~b, s = d.sel;
+  if (!s) { for (let r = 0; r < N; r++) fail[r] &= nb; }
+  else if (d.type === 'cat') {
+    const on = new Uint8Array(d.nv + 1); for (const v of s) on[v] = 1;
+    const { off, val } = d;
+    for (let r = 0; r < N; r++) {
+      let ok = 0;
+      for (let i = off[r]; i < off[r + 1]; i++) ok |= on[val[i]];
+      if (ok) fail[r] &= nb; else fail[r] |= b;
+    }
+  } else if (d.type === 'num') {
+    const [lo, hi] = s, bin = d.bin;
+    for (let r = 0; r < N; r++) if (bin[r] >= lo && bin[r] < hi) fail[r] &= nb; else fail[r] |= b;
+  } else if (d.type === 'xy') {
+    const X = D[d.x].bin, Y = D[d.y].bin, [x0, x1, y0, y1] = s;
+    for (let r = 0; r < N; r++) if (X[r] >= x0 && X[r] < x1 && Y[r] >= y0 && Y[r] < y1) fail[r] &= nb; else fail[r] |= b;
+  } else {
+    haystack ||= col.name.map((n, r) => fold(n + ' ' + col.brand[r]));
+    const words = fold(s).split(/\s+/).filter(Boolean);
+    for (let r = 0; r < N; r++) if (words.every(w => haystack[r].includes(w))) fail[r] &= nb; else fail[r] |= b;
+  }
+}
+
+function tally(d) { // counts for one chart, ignoring that chart's own selection
+  const nb = ~d.bit, c = d.counts, t = d.tot;
+  c.fill(0);
+  if (d.type === 'cat') {
+    const { off, val } = d;
+    for (let r = 0; r < N; r++) if ((fail[r] & nb) === 0) { const k = cls[r]; for (let i = off[r], e = off[r + 1]; i < e; i++) c[val[i] * K + k]++; }
+  } else if (d.type === 'num') {
+    const bin = d.bin;
+    for (let r = 0; r < N; r++) if ((fail[r] & nb) === 0 && bin[r] !== 255) c[bin[r] * K + cls[r]]++;
+  } else {
+    const X = D[d.x].bin, Y = D[d.y].bin, w = D[d.x].n;
+    for (let r = 0; r < N; r++) if ((fail[r] & nb) === 0 && X[r] !== 255 && Y[r] !== 255) c[(Y[r] * w + X[r]) * K + cls[r]]++;
+  }
+  for (let i = 0, j = 0; i < t.length; i++) { let s = 0; for (let k = 0; k < K; k++) s += c[j++]; t[i] = s; }
+}
+
+function median(d) {
+  const { q, qc } = d; let n = 0;
+  qc.fill(0);
+  for (let r = 0; r < N; r++) if (fail[r] === 0 && q[r] >= 0) { qc[q[r]]++; n++; }
+  if (!n) return null;
+  const a = (n - 1) >> 1, b = n >> 1; let seen = 0, lo = -1;
+  for (let i = 0; i < qc.length; i++) {
+    seen += qc[i];
+    if (lo < 0 && seen > a) lo = i;
+    if (seen > b) return (lo + i) / 2 / d.scale;
+  }
+}
+
+function select(d, sel) {
+  d.sel = sel; mark(d); page = 0; schedule();
+}
+let queued = false;
+function schedule() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; render(); }); } }
+
+function render() {
+  shown = 0;
+  for (let r = 0; r < N; r++) if (fail[r] === 0) shown++;
+  for (const k in D) if (D[k].draw) { tally(D[k]); D[k].draw(); }
+  drawBar(); drawTable(); refreshTip();
+  clearTimeout(render.t); render.t = setTimeout(saveHash, 250);
+}
+
+/* ---------- Text ---------- */
+
+const month = (d, i) => { const m = d.first + i; return MONTHS[m % 12] + ' ' + Math.floor(m / 12); };
+const num = v => String(+v.toFixed(2));
+function rangeText(d, lo, hi) {
+  if (d.date) return hi - lo === 1 ? month(d, lo) : month(d, lo) + ' to ' + month(d, hi - 1);
+  const u = d.unit ? ' ' + d.unit : '';
+  if (d.over && hi === d.n) return num(lo * d.step) + u + ' or more';
+  if (d.discrete) return hi - lo === 1 ? String(lo) : lo + ' to ' + (hi - 1);
+  return num(lo * d.step) + ' to ' + num(hi * d.step) + u;
+}
+const nameOf = (d, id) => id === d.nv ? d.none : d.names[id];
+function selText(d) {
+  if (d.type === 'cat') {
+    const a = [...d.sel].map(v => nameOf(d, v));
+    return a.length > 3 ? a.slice(0, 2).join(', ') + ' +' + (a.length - 2) : a.join(', ');
+  }
+  if (d.type === 'num') return rangeText(d, ...d.sel);
+  if (d.type === 'xy') { const s = d.sel; return `${rangeText(D[d.x], s[0], s[1])}, ${D[d.y].title.toLowerCase()} ${rangeText(D[d.y], s[2], s[3])}`; }
+  return '“' + d.sel + '”';
+}
+
+/* ---------- Tooltip ---------- */
+
+const tip = $('#tip');
+let tipState = null; // {x, y, make}
+function classNames() { return colourBy === 'grade' ? D.grade.order : colourBy === 'processing' ? [...D.processing.order, 'Not stated'] : null; }
+function showTip(x, y, make) { tipState = { x, y, make }; refreshTip(); }
+function hideTip() { if (tipState) { tipState = null; tip.style.visibility = 'hidden'; } }
+function refreshTip() {
+  if (!tipState) return;
+  const t = tipState.make();
+  if (!t) { tip.style.visibility = 'hidden'; return; }
+  const { title, d, i, whole, wholeText } = t, total = d.tot[i];
+  tip.textContent = '';
+  tip.append(el('div', { class: 'h', text: title }),
+    el('div', {}, el('span', { class: 'n', text: fmt(total) }), el('span', { class: 'l', text: total === 1 ? ' food' : ' foods' })));
+  if (whole && total) tip.append(el('div', { class: 'p', text: pct(total / whole) + ' ' + wholeText }));
+  const names = classNames();
+  if (names && total && d.key !== colourBy) {
+    const tb = el('table');
+    names.forEach((n, k) => {
+      const c = d.counts[i * K + k];
+      const sw = el('i'); sw.style.background = `var(--c${k})`;
+      tb.append(el('tr', {}, el('td', {}, sw, n), el('td', { class: 'r', text: fmt(c) }), el('td', { class: 'r p', text: pct(c / total) })));
+    });
+    tip.append(tb);
+  }
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = tipState.x + 16, y = tipState.y + 16;
+  if (x + w > innerWidth - 8) x = tipState.x - w - 12;
+  if (y + h > innerHeight - 8) y = tipState.y - h - 12;
+  tip.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, y)}px)`;
+  tip.style.visibility = 'visible';
+}
+const pct = f => f === 0 ? '0%' : f < 0.001 ? '<0.1%' : f < 0.1 ? (f * 100).toFixed(1) + '%' : Math.round(f * 100) + '%';
+// Foods this chart draws from: every selection except its own.
+function pool(d) { let n = 0; const nb = ~d.bit; for (let r = 0; r < N; r++) if ((fail[r] & nb) === 0) n++; return n; }
+const poolText = d => { for (const k in D) if (D[k] !== d && D[k].sel) return 'of the selected foods'; return 'of all foods'; };
+
+/* ---------- List charts ---------- */
+
+const RH = 32;
+function listPanel(d, rows) {
+  const n = d.fixedOrder ? d.fixedOrder.length : Infinity;
+  const scroll = n > (rows || n);
+  const head = el('div', { class: 'head' });
+  const h2 = el('h2', { id: 'h-' + d.key, text: d.title }), small = el('small');
+  if (!d.fixedOrder) h2.append(small);
+  const x = el('button', { class: 'x', type: 'button', text: 'Clear', 'aria-label': 'Clear ' + d.title });
+  x.onclick = () => select(d, null);
+  head.append(h2, x);
+  let query = '';
+  if (d.find) {
+    const f = el('input', { class: 'find', type: 'search', placeholder: 'Find', 'aria-label': 'Find in ' + d.title, autocomplete: 'off', spellcheck: 'false' });
+    f.oninput = () => { query = fold(f.value.trim()); sig = null; d.draw(); };
+    head.append(f);
+  }
+  const box = el('div', { class: 'list' + (scroll ? ' scroll' : ''), role: 'listbox', tabindex: '0', 'aria-multiselectable': 'true', 'aria-labelledby': 'h-' + d.key });
+  const space = el('div'), none = el('p', { class: 'none', text: 'Nothing to show' });
+  box.append(space, none);
+  if (rows) box.style.height = rows * RH + 'px'; else box.style.height = n * RH + 1 + 'px';
+  const miss = el('button', { class: 'miss', type: 'button' }, el('span', { text: d.none }), el('span', { class: 'ct' }));
+  miss.onclick = () => toggle(d.nv);
+  const panel = el('section', { class: 'panel', 'aria-labelledby': 'h-' + d.key }, head, box);
+  if (d.all[d.nv]) panel.append(miss);
+
+  const pool_ = []; let order = [], active = -1, sig = null;
+  function toggle(id) {
+    const s = new Set(d.sel || []);
+    s.has(id) ? s.delete(id) : s.add(id);
+    select(d, s.size ? s : null);
+  }
+  function rowEl(i) {
+    if (pool_[i]) return pool_[i];
+    const e = el('div', { class: 'row', role: 'option', id: `o-${d.key}-${i}` });
+    const nm = el('span', { class: 'nm' }), ct = el('span', { class: 'ct' }), s = el('div', { class: 's' });
+    e.append(el('div', { class: 't' }, nm, ct), s);
+    e.onclick = () => { active = -1; toggle(order[e.at]); };
+    e.onpointermove = ev => { if (ev.pointerType !== 'touch') showTip(ev.clientX, ev.clientY, () => tipFor(order[e.at])); };
+    e.onpointerleave = hideTip;
+    Object.assign(e, { nm, ct, s });
+    box.append(e);
+    return pool_[i] = e;
+  }
+  const tipFor = id => id === undefined ? null : { title: d.key === 'grade' ? 'Grade ' + d.names[id] : d.names[id], d, i: id, whole: pool(d), wholeText: poolText(d) };
+
+  let max = 1;
+  function place() { // draw only the rows in view
+    const first = Math.max(0, Math.floor(box.scrollTop / RH) - 1), wide = box.clientWidth - (scroll ? 10 : 0);
+    const count = Math.min(order.length - first, Math.ceil(box.clientHeight / RH) + 2);
+    for (let i = 0; i < Math.max(count, pool_.length); i++) {
+      if (i >= count) { pool_[i].style.display = 'none'; continue; }
+      const e = rowEl(i), at = first + i, id = order[at], sel = d.sel && d.sel.has(id), tot = d.tot[id];
+      e.at = at;
+      e.style.display = ''; e.style.transform = `translateY(${at * RH}px)`;
+      e.classList.toggle('sel', !!sel); e.classList.toggle('dim', !!d.sel && !sel); e.classList.toggle('active', at === active);
+      e.setAttribute('aria-selected', !!sel);
+      if (at === active) box.setAttribute('aria-activedescendant', e.id);
+      if (d.key === 'grade') { if (!e.nm.firstChild) e.nm.append(el('span', { class: 'badge g' + d.names[id], text: d.names[id] })); }
+      else e.nm.textContent = d.names[id];
+      e.ct.textContent = fmt(tot);
+      let j = 0;
+      const seg = (px, bg) => {
+        const b = e.s.children[j] || e.s.appendChild(el('i'));
+        b.className = j && px > 3 ? 'gap' : ''; j++;
+        b.style.width = px + 'px'; b.style.background = bg; b.style.display = '';
+      };
+      const long = tot / max * wide;
+      if (!tot) { /* no bar */ }
+      else if (d.sel && !sel) seg(Math.max(2, long), 'var(--mute)');
+      else if (long < 2) { let k = 0; for (let q = 1; q < K; q++) if (d.counts[id * K + q] > d.counts[id * K + k]) k = q; seg(2, `var(--c${k})`); }
+      else for (let k = 0; k < K; k++) { const c = d.counts[id * K + k]; if (c) seg(c / max * wide, `var(--c${k})`); }
+      for (; j < e.s.children.length; j++) e.s.children[j].style.display = 'none';
+    }
+  }
+  d.draw = () => {
+    const t = d.tot;
+    let distinct = 0;
+    if (d.fixedOrder) order = d.fixedOrder;
+    else {
+      order = [];
+      for (let i = 0; i < d.nv; i++) {
+        if (t[i]) distinct++;
+        if ((t[i] || (d.sel && d.sel.has(i))) && (!query || d.folded[i].includes(query))) order.push(i);
+      }
+      order.sort((a, b) => t[b] - t[a] || d.all[b] - d.all[a] || a - b);
+      small.textContent = fmt(distinct);
+    }
+    max = 1; for (let i = 0; i < d.nv; i++) if (t[i] > max) max = t[i];
+    if (order.length * RH !== space.h) { space.h = order.length * RH; space.style.height = space.h + 'px'; }
+    // When something else changes the ranking, go back to the top, or to the first selected row.
+    const s = Object.keys(D).filter(k => D[k] !== d && D[k].sel).map(k => k + selKey(D[k])).join();
+    if (s !== sig) { sig = s; if (!d.fixedOrder) { const at = d.sel ? order.findIndex(i => d.sel.has(i)) : -1; box.scrollTop = at * RH < box.clientHeight - RH ? 0 : (at - 2) * RH; active = -1; } }
+    if (active >= order.length) active = -1;
+    if (active < 0) box.removeAttribute('aria-activedescendant');
+    none.style.display = order.length ? 'none' : '';
+    x.hidden = !d.sel;
+    miss.lastChild.textContent = fmt(t[d.nv]);
+    const ms = d.sel && d.sel.has(d.nv);
+    miss.classList.toggle('sel', !!ms); miss.classList.toggle('dim', !!d.sel && !ms); miss.setAttribute('aria-pressed', !!ms);
+    place();
+  };
+  box.addEventListener('scroll', () => { place(); hideTip(); }, { passive: true });
+  box.onkeydown = ev => {
+    const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8, Home: -1e9, End: 1e9 }[ev.key];
+    if (step) {
+      ev.preventDefault();
+      active = Math.max(0, Math.min(order.length - 1, active + step));
+      const y = active * RH;
+      if (y < box.scrollTop) box.scrollTop = y; else if (y + RH > box.scrollTop + box.clientHeight) box.scrollTop = y + RH - box.clientHeight;
+      place();
+      const r = box.getBoundingClientRect();
+      showTip(r.right - 40, r.top + y - box.scrollTop + 8, () => tipFor(order[active]));
+    } else if ((ev.key === 'Enter' || ev.key === ' ') && active >= 0) { ev.preventDefault(); toggle(order[active]); }
+    else if (ev.key === 'Escape') { hideTip(); if (d.sel) select(d, null); }
+  };
+  box.onblur = () => { active = -1; box.removeAttribute('aria-activedescendant'); place(); hideTip(); };
+  new ResizeObserver(place).observe(box);
+  return panel;
+}
+const selKey = d => d.type === 'cat' ? [...d.sel].join('|') : String(d.sel);
+
+/* ---------- Axes shared by the histograms and the nutrient map ---------- */
+
+class Axis {
+  constructor(d, size) { this.d = d; this.size = size; this.gap = d.over ? 6 : 0; this.w = (size - this.gap) / d.n; }
+  lo(i) { return i * this.w + (this.gap && i >= this.d.n - 1 ? this.gap : 0); }   // left edge of bin i
+  hi(i) { return (i + 1) * this.w + (this.gap && i === this.d.n - 1 ? this.gap : 0); }
+  at(p) { // bin under pixel p
+    const n = this.d.n;
+    if (this.gap) return p >= this.size - this.w - this.gap / 2 ? n - 1 : Math.max(0, Math.min(n - 2, Math.floor(p / this.w)));
+    return Math.max(0, Math.min(n - 1, Math.floor(p / this.w)));
+  }
+  edge(p) { const b = this.at(p); return p - this.lo(b) < this.hi(b) - p ? b : b + 1; } // nearest bin edge
+  ticks() {
+    const d = this.d;
+    if (d.date) {
+      const out = [], every = this.size / (d.n / 12) < 40 ? 2 : 1;
+      for (let i = 0; i < d.n - 6; i++) if ((d.first + i) % 12 === 0 && ((d.first + i) / 12) % every === 0) out.push([this.lo(i), String((d.first + i) / 12)]);
+      return out;
+    }
+    const mid = d.discrete ? this.w / 2 : 0;
+    const out = d.ticks.map(v => [v / d.step * this.w + mid, String(v)]);
+    if (d.over) out.push([this.lo(d.n - 1) + this.w / 2, num((d.n - 1) * d.step) + '+']);
+    return out;
+  }
+}
+// Drag along one axis from pixel p0 to p1. `m` is what the pointer took hold of.
+// Limits snap to the nearest bin edge, and at least one bin stays selected.
+function dragRange(m, ax, p0, p1, orig) {
+  const n = ax.d.n;
+  if (m === 'keep') return orig;
+  if (m === 'move') { const s = Math.max(-orig[0], Math.min(n - orig[1], Math.round((p1 - p0) / ax.w))); return [orig[0] + s, orig[1] + s]; }
+  const a = m === 'new' ? ax.edge(p0) : m === 'lo' ? orig[1] : orig[0], b = ax.edge(p1);
+  if (a !== b) return [Math.min(a, b), Math.max(a, b)];
+  const one = m === 'new' ? ax.at(p0) : m === 'lo' ? a - 1 : a;
+  return [one, one + 1];
+}
+
+/* ---------- Histograms ---------- */
+
+function niceStep(max) {
+  if (max <= 2) return 1;
+  const raw = max / 2, p = 10 ** Math.floor(Math.log10(raw));
+  for (const m of [5, 2, 1]) if (m * p <= raw) return m * p;
+  return p;
+}
+const short = n => n >= 10000 ? n / 1000 + 'K' : fmt(n);
+
+function histPanel(d) {
+  const note = el('span', { class: 'note' }), x = el('button', { class: 'x', type: 'button', text: 'Clear', 'aria-label': 'Clear ' + d.title });
+  x.onclick = () => select(d, null);
+  const h2 = el('h2', { text: d.title }); if (d.unit) h2.append(el('small', { text: d.unit }));
+  const s = svg('svg', { 'aria-hidden': 'true' }), box = el('div', { class: 'plot' }, s);
+  const gGrid = svg('g'), hov = svg('rect', { class: 'hov' }), bars = [];
+  s.append(gGrid, hov);
+  for (const k of ['m', 0, 1, 2, 3, 4]) { const p = svg('path', { class: 'k' + k }); bars.push(p); s.append(p); }
+  const gAxis = svg('g'), gSel = svg('g');
+  s.append(gAxis, gSel);
+  const knobs = ['lower', 'upper'].map((w, side) => {
+    const e = el('div', { class: 'knob', role: 'slider', tabindex: '0', 'aria-label': `${d.title}, ${w} limit`, 'aria-valuemin': 0, 'aria-valuemax': d.n });
+    e.onkeydown = ev => {
+      const cur = d.sel ? [...d.sel] : [0, d.n], by = ev.shiftKey ? 5 : 1;
+      const to = { ArrowLeft: cur[side] - by, ArrowDown: cur[side] - by, ArrowRight: cur[side] + by, ArrowUp: cur[side] + by, Home: side ? cur[0] + 1 : 0, End: side ? d.n : cur[1] - 1 }[ev.key];
+      if (ev.key === 'Escape') return d.sel && select(d, null);
+      if (to === undefined) return;
+      ev.preventDefault();
+      cur[side] = side ? Math.max(cur[0] + 1, Math.min(d.n, to)) : Math.max(0, Math.min(cur[1] - 1, to));
+      set(cur);
+    };
+    box.append(e); return e;
+  });
+  const set = r => select(d, r[0] === 0 && r[1] === d.n ? null : r);
+  let ax = null, W = 0, H = 0, drag = null;
+  const AXH = 20, TOP = 16;
+
+  d.draw = () => {
+    W = box.clientWidth; H = box.clientHeight - AXH;
+    if (W < 20) return;
+    ax = new Axis(d, W);
+    let max = 0; for (const t of d.tot) if (t > max) max = t;
+    const y = v => H - (max ? v / max * (H - TOP) : 0);
+    gGrid.textContent = '';
+    if (max) for (let st = niceStep(max), v = st; v <= max; v += st) {
+      gGrid.append(svg('line', { class: 'grid', x1: 0, x2: W, y1: Math.round(y(v)), y2: Math.round(y(v)) }));
+      const t = svg('text', { x: W, y: Math.round(y(v)) - 4, 'text-anchor': 'end' }); t.textContent = short(v); gGrid.append(t);
+    }
+    const path = ['', '', '', '', '', ''], air = ax.w > 3 ? 1 : 0;
+    for (let i = 0; i < d.n; i++) {
+      if (!d.tot[i]) continue;
+      const l = ax.lo(i).toFixed(2), w = (ax.w - air).toFixed(2);
+      const rect = (a, b) => `M${l} ${y(a).toFixed(2)}h${w}V${y(b).toFixed(2)}h-${w}z`;
+      if (d.sel && (i < d.sel[0] || i >= d.sel[1])) { path[0] += rect(0, d.tot[i]); continue; }
+      let a = 0;
+      for (let k = 0; k < K; k++) { const c = d.counts[i * K + k]; if (c) { path[k + 1] += rect(a, a + c); a += c; } }
+    }
+    path.forEach((p, i) => bars[i].setAttribute('d', p));
+    gAxis.textContent = '';
+    gAxis.append(svg('line', { class: 'base', x1: 0, x2: W, y1: H + .5, y2: H + .5 }));
+    for (const [px, label] of ax.ticks()) {
+      const edge = px < 8 ? 'start' : px > W - 14 ? 'end' : 'middle';
+      const t = svg('text', { x: edge === 'start' ? 0 : edge === 'end' ? W : px, y: H + 15, 'text-anchor': edge }); t.textContent = label; gAxis.append(t);
+    }
+    gSel.textContent = '';
+    const r = d.sel || [0, d.n], a = ax.lo(r[0]), b = ax.hi(r[1] - 1);
+    if (d.sel) {
+      gSel.append(svg('rect', { class: 'sel-area', x: a, y: 0, width: b - a, height: H }));
+      for (const e of [a, b]) gSel.append(svg('line', { class: 'sel-line', x1: e, x2: e, y1: 0, y2: H }), svg('rect', { class: 'grip', x: e - 3.5, y: H / 2 - 9, width: 7, height: 18 }));
+      note.textContent = ''; note.append(el('strong', { text: rangeText(d, ...d.sel) }));
+    } else if (d.date) note.textContent = 'foods per month';
+    else { const m = median(d); note.textContent = m === null ? '' : `median ${num(m)}${d.unit ? ' ' + d.unit : ''}`; }
+    x.hidden = !d.sel;
+    knobs.forEach((e, side) => {
+      e.style.left = (side ? b : a) + 'px';
+      e.setAttribute('aria-valuenow', r[side]);
+      e.setAttribute('aria-valuetext', (d.sel ? rangeText(d, ...d.sel) : 'No limit') + `, ${fmt(shown)} foods`);
+    });
+  };
+
+  const px = ev => ev.clientX - s.getBoundingClientRect().left;
+  function hit(p) {
+    if (!d.sel) return 'new';
+    const a = ax.lo(d.sel[0]), b = ax.hi(d.sel[1] - 1);
+    if (Math.abs(p - a) < 8 && (p < a + 2 || b - a > 16 || p < (a + b) / 2)) return 'lo';
+    if (Math.abs(p - b) < 8) return 'hi';
+    return p > a && p < b ? 'move' : 'new';
+  }
+  s.onpointerdown = ev => {
+    if (ev.button || !ax) return;
+    const p = px(ev); s.setPointerCapture(ev.pointerId);
+    drag = { m: hit(p), b0: ax.at(p), x0: p, orig: d.sel, moved: false };
+    hideTip(); hov.setAttribute('width', 0);
+  };
+  s.onpointermove = ev => {
+    if (!ax) return;
+    const p = px(ev);
+    if (drag) {
+      if (!drag.moved && Math.abs(p - drag.x0) < 4) return;
+      drag.moved = true;
+      const r = dragRange(drag.m, ax, drag.x0, p, drag.orig);
+      if (!d.sel || r[0] !== d.sel[0] || r[1] !== d.sel[1]) set(r);
+      return;
+    }
+    s.style.cursor = { new: 'crosshair', lo: 'ew-resize', hi: 'ew-resize', move: 'grab' }[hit(p)];
+    if (ev.pointerType === 'touch') return;
+    const i = ax.at(p);
+    hov.setAttribute('x', ax.lo(i)); hov.setAttribute('width', ax.w); hov.setAttribute('y', 0); hov.setAttribute('height', H);
+    showTip(ev.clientX, ev.clientY, () => ({ title: d.key === 'additives' ? (i === 1 ? '1 additive' : rangeText(d, i, i + 1) + ' additives') : d.date ? rangeText(d, i, i + 1) : d.title + ' ' + rangeText(d, i, i + 1), d, i, whole: pool(d), wholeText: poolText(d) }));
+  };
+  s.onpointerup = () => {
+    if (drag && !drag.moved) { if (drag.m === 'new') set([drag.b0, drag.b0 + 1]); else select(d, null); }
+    drag = null;
+  };
+  s.onpointercancel = () => { if (drag && drag.moved) select(d, drag.orig); drag = null; };
+  s.onpointerleave = () => { hideTip(); hov.setAttribute('width', 0); };
+  new ResizeObserver(() => d.draw()).observe(box);
+  return el('section', { class: 'panel' + (d.wide ? ' wide' : ''), 'aria-label': d.title }, el('div', { class: 'head' }, h2, note, x), box);
+}
+
+/* ---------- Nutrient map ---------- */
+
+function mapPanel(d) {
+  const pick = (which, label) => {
+    const e = el('select', { 'aria-label': label });
+    for (const k of AXES) e.append(el('option', { value: k, text: D[k].title + (D[k].unit ? ' (' + D[k].unit + ')' : '') }));
+    e.onchange = () => {
+      const other = which === 'x' ? 'y' : 'x', old = d[which];
+      d[which] = e.value; if (d[other] === e.value) d[other] = old;   // same nutrient twice: swap
+      d.size(); d.sync(); select(d, null);
+    };
+    return e;
+  };
+  const selY = pick('y', 'Vertical axis'), selX = pick('x', 'Horizontal axis');
+  d.sync = () => { selX.value = d.x; selY.value = d.y; };
+  d.size = () => { const n = D[d.x].n * D[d.y].n; d.counts = new Uint32Array(n * K); d.tot = new Uint32Array(n); };
+  d.size(); d.sync();
+  const x = el('button', { class: 'x', type: 'button', text: 'Clear', 'aria-label': 'Clear the nutrient map' }); x.onclick = () => select(d, null);
+  const sizes = el('div', { class: 'sizes', 'aria-hidden': 'true' });
+  const s = svg('svg', { role: 'img', 'aria-label': 'Map of foods by two nutrients. The histograms below select the same ranges from the keyboard.' });
+  const box = el('div', { class: 'plot' }, s), root = svg('g');
+  const gGrid = svg('g'), cells = [], hov = svg('rect', { class: 'cell', width: 0, height: 0, visibility: 'hidden' }), gSel = svg('g');
+  root.append(gGrid);
+  for (const k of ['m', 0, 1, 2, 3, 4]) { const p = svg('path', { class: 'k' + k }); cells.push(p); root.append(p); }
+  root.append(hov, gSel); s.append(root);
+  const L = 34, B = 20, T = 6;
+  let ax, ay, W, H, drag = null;
+
+  d.draw = () => {
+    W = box.clientWidth - L; H = box.clientHeight - B - T;
+    if (W < 20 || H < 20) return;
+    const dx = D[d.x], dy = D[d.y]; ax = new Axis(dx, W); ay = new Axis(dy, H);
+    root.setAttribute('transform', `translate(${L} ${T})`);
+    gGrid.textContent = '';
+    for (const [p, label] of ax.ticks()) {
+      const v = Math.round(p); gGrid.append(svg('line', { class: 'grid', x1: v, x2: v, y1: 0, y2: H }));
+      const t = svg('text', { x: Math.min(v, W - 2), y: H + 16, 'text-anchor': v > W - 14 ? 'end' : 'middle' }); t.textContent = label; gGrid.append(t);
+    }
+    for (const [p, label] of ay.ticks()) {
+      const v = Math.round(H - p); gGrid.append(svg('line', { class: 'grid', x1: 0, x2: W, y1: v, y2: v }));
+      const t = svg('text', { x: -7, y: Math.max(v + 4, 6), 'text-anchor': 'end' }); t.textContent = label; gGrid.append(t);
+    }
+    gGrid.append(svg('line', { class: 'base', x1: 0, x2: W, y1: H, y2: H }), svg('line', { class: 'base', x1: 0, x2: 0, y1: 0, y2: H }));
+    let max = 1; for (const t of d.tot) if (t > max) max = t;
+    const side = c => max === 1 ? .6 : .26 + .74 * Math.log(c) / Math.log(max);
+    const path = ['', '', '', '', '', ''];
+    for (let j = 0, i = 0; j < dy.n; j++) for (let a = 0; a < dx.n; a++, i++) {
+      const c = d.tot[i]; if (!c) continue;
+      let k = 0, best = -1;
+      for (let q = 0; q < K; q++) if (d.counts[i * K + q] > best) { best = d.counts[i * K + q]; k = q; }
+      const f = side(c), w = Math.max(1.5, (ax.w - 1) * f), h = Math.max(1.5, (ay.w - 1) * f);
+      const cx = ax.lo(a) + ax.w / 2, cy = H - ay.lo(j) - ay.w / 2;
+      const inside = !d.sel || (a >= d.sel[0] && a < d.sel[1] && j >= d.sel[2] && j < d.sel[3]);
+      path[inside ? k + 1 : 0] += `M${(cx - w / 2).toFixed(1)} ${(cy - h / 2).toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h-${w.toFixed(1)}z`;
+    }
+    path.forEach((p, i) => cells[i].setAttribute('d', p));
+    gSel.textContent = '';
+    if (d.sel) { const r = rectOf(d.sel); gSel.append(svg('rect', { class: 'sel-box', ...r })); }
+    x.hidden = !d.sel;
+    sizes.textContent = '';
+    const mid = Math.round(Math.sqrt(max));
+    if (d.tot.some(t => t)) for (const c of [...new Set([1, mid, max])]) {
+      const q = el('i'), f = side(c); q.style.width = Math.max(1.5, (ax.w - 1) * f) + 'px'; q.style.height = Math.max(1.5, (ay.w - 1) * f) + 'px';
+      sizes.append(el('span', {}, q, fmt(c) + (c === max ? (c === 1 ? ' food' : ' foods') : '')));
+    }
+  };
+  const rectOf = q => { const a = ax.lo(q[0]), b = ax.hi(q[1] - 1), t = H - ay.hi(q[3] - 1), u = H - ay.lo(q[2]); return { x: a, y: t, width: b - a, height: u - t }; };
+  const pt = ev => { const r = s.getBoundingClientRect(); return [ev.clientX - r.left - L, H - (ev.clientY - r.top - T)]; };
+  function hit(p) { // [x mode, y mode]
+    if (!d.sel) return ['new', 'new'];
+    const r = [[ax.lo(d.sel[0]), ax.hi(d.sel[1] - 1)], [ay.lo(d.sel[2]), ay.hi(d.sel[3] - 1)]];
+    const near = 7, out = [0, 1].some(i => p[i] < r[i][0] - near || p[i] > r[i][1] + near);
+    if (out) return ['new', 'new'];
+    const m = [0, 1].map(i => { const g = Math.min(near, (r[i][1] - r[i][0]) / 3); return p[i] < r[i][0] + g ? 'lo' : p[i] > r[i][1] - g ? 'hi' : 'move'; });
+    if (m[0] === 'move' && m[1] === 'move') return m;
+    return m.map(v => v === 'move' ? 'keep' : v);
+  }
+  const cursor = m => m[0] === 'new' ? 'crosshair' : m[0] === 'move' ? 'grab' : m[0] === 'keep' ? 'ns-resize' : m[1] === 'keep' ? 'ew-resize' : (m[0] === 'lo') === (m[1] === 'lo') ? 'nesw-resize' : 'nwse-resize';
+  s.onpointerdown = ev => {
+    if (ev.button || !ax) return;
+    const p = pt(ev); s.setPointerCapture(ev.pointerId);
+    drag = { m: hit(p), p0: p, b0: [ax.at(p[0]), ay.at(p[1])], orig: d.sel, moved: false };
+    hideTip(); hov.setAttribute('visibility', 'hidden');
+  };
+  s.onpointermove = ev => {
+    if (!ax) return;
+    const p = pt(ev), b = [ax.at(p[0]), ay.at(p[1])];
+    if (drag) {
+      if (!drag.moved && Math.hypot(p[0] - drag.p0[0], p[1] - drag.p0[1]) < 4) return;
+      drag.moved = true;
+      const o = drag.orig || [0, 0, 0, 0];
+      const q = [...dragRange(drag.m[0], ax, drag.p0[0], p[0], [o[0], o[1]]), ...dragRange(drag.m[1], ay, drag.p0[1], p[1], [o[2], o[3]])];
+      if (String(q) !== String(d.sel)) select(d, q);
+      return;
+    }
+    s.style.cursor = cursor(hit(p));
+    if (ev.pointerType === 'touch') return;
+    const i = b[1] * D[d.x].n + b[0];
+    if (p[0] < 0 || p[1] < 0 || !d.tot[i]) { hideTip(); hov.setAttribute('visibility', 'hidden'); return; }
+    hov.setAttribute('visibility', 'visible');
+    hov.setAttribute('x', ax.lo(b[0]) - 1); hov.setAttribute('width', ax.w + 1); hov.setAttribute('y', H - ay.hi(b[1]) - 1); hov.setAttribute('height', ay.w + 1);
+    const X = D[d.x], Y = D[d.y];
+    showTip(ev.clientX, ev.clientY, () => i < d.tot.length ? { title: `${X.title} ${rangeText(X, b[0], b[0] + 1)}, ${Y.title.toLowerCase()} ${rangeText(Y, b[1], b[1] + 1)}`, d, i } : null);
+  };
+  s.onpointerup = () => {
+    if (drag && !drag.moved) {
+      const [a, b] = drag.b0;
+      if (drag.m[0] === 'new' && d.tot[b * D[d.x].n + a]) select(d, [a, a + 1, b, b + 1]);
+      else if (d.sel) select(d, null);
+    }
+    drag = null;
+  };
+  s.onpointercancel = () => { if (drag && drag.moved) select(d, drag.orig); drag = null; };
+  s.onpointerleave = () => { hideTip(); hov.setAttribute('visibility', 'hidden'); };
+  new ResizeObserver(() => d.draw()).observe(box);
+  return el('section', { class: 'panel scatter', 'aria-label': 'Nutrient map' },
+    el('div', { class: 'head' }, el('h2', { text: 'Nutrient map' }), el('span', { class: 'maplegend' }), x, sizes),
+    el('div', { class: 'axisrow' }, selY, el('span', { text: 'up,' }), selX, el('span', { text: 'across' })), box);
+}
+
+/* ---------- Selection bar ---------- */
+
+function drawBar() {
+  const c = $('#count'); c.textContent = '';
+  const active = Object.values(D).filter(d => d.sel);
+  c.append(el('strong', { text: fmt(shown) }), active.length ? ` of ${fmt(N)} foods` : ' foods');
+  const chips = $('#chips'), had = document.activeElement && chips.contains(document.activeElement);
+  chips.textContent = '';
+  if (!active.length) chips.append(el('p', { text: 'Click a bar or drag across a chart. The other charts then show only those foods.' }));
+  for (const d of active) {
+    const title = d.type === 'xy' ? D[d.x].title : d.title;
+    const b = el('button', { class: 'chip', type: 'button', title: 'Remove this selection' }, el('b', { text: title }), ' ' + selText(d), el('span', { text: '✕', 'aria-hidden': 'true' }));
+    b.onclick = () => { if (d === D.q) $('#q').value = ''; select(d, null); };
+    chips.append(b);
+  }
+  if (active.length > 1) { const b = el('button', { class: 'clear', type: 'button', text: 'Clear all' }); b.onclick = clearAll; chips.append(b); }
+  if (had) (chips.querySelector('button') || $('#q')).focus();
+}
+function clearAll() { for (const k in D) { D[k].sel = null; } $('#q').value = ''; fail.fill(0); page = 0; schedule(); }
+
+function drawLegend() {
+  const names = classNames();
+  for (const u of document.querySelectorAll('.legend')) {
+    u.textContent = '';
+    (names || []).forEach((n, k) => { const i = el('i'); i.style.background = `var(--c${k})`; u.append(el('li', {}, i, n)); });
+  }
+  $('.maplegend').textContent = colourBy === 'off' ? '' : colourBy === 'grade' ? 'Colour: most common grade' : 'Colour: most common level';
+}
+function setColour(v) {
+  colourBy = v; document.documentElement.dataset.colour = v;
+  if (v === 'off') cls.fill(0);
+  else { const d = D[v]; for (let r = 0; r < N; r++) cls[r] = d.val[r]; } // one value per food in both
+  drawLegend(); schedule();
+}
+
+/* ---------- Table of foods ---------- */
+
+const COLS = [
+  ['name', 'Name', 17], ['brand', 'Brand', 9], ['category', 'Category', 11], ['grade', 'Grade', 4.5], ['processing', 'Processing', 9],
+  ['kcal', 'kcal', 5, 1], ['fat', 'Fat g', 5, 1], ['saturated', 'Sat. g', 5, 1], ['sugar', 'Sugar g', 5.5, 1], ['protein', 'Protein g', 6, 1], ['salt', 'Salt g', 5, 1], ['additives', 'Additives', 6, 1],
+  ['countries', 'Country', 9], ['added', 'Added', 6.5],
+];
+const perms = {};
+function perm(key) { // foods in ascending order, those without a value kept apart
+  if (perms[key]) return perms[key];
+  const have = [], lack = [], raw = col[key];
+  for (let r = 0; r < N; r++) (raw[r] === '' ? lack : have).push(r);
+  if (D[key] && D[key].type === 'num') { const v = D[key].v; have.sort((a, b) => v[a] - v[b] || a - b); }
+  else {
+    const uniq = [...new Set(raw)], rank = new Map(uniq.sort(new Intl.Collator('en', { numeric: true }).compare).map((v, i) => [v, i]));
+    const key_ = raw.map(v => rank.get(v)); have.sort((a, b) => key_[a] - key_[b] || a - b);
+  }
+  return perms[key] = { have, lack };
+}
+let tb, thead, pageText, prev, next, emptyMsg, tableEl;
+function tablePanel() {
+  thead = el('tr'); tb = el('tbody'); const cg = el('colgroup');
+  for (const [key, label, w, right] of COLS) {
+    const c = el('col'); c.style.width = w + '%'; cg.append(c);
+    const b = el('button', { type: 'button', text: label });
+    b.onclick = () => { sort = sort.key === key ? { key, desc: !sort.desc } : { key, desc: !!right || key === 'added' }; page = 0; drawTable(); saveHash(); };
+    const th = el('th', { scope: 'col', class: right ? 'r' : '' }, b); th.key = key; th.label = label; thead.append(th);
+  }
+  prev = el('button', { type: 'button', text: 'Previous' }); next = el('button', { type: 'button', text: 'Next' }); pageText = el('span');
+  prev.onclick = () => { page--; drawTable(); }; next.onclick = () => { page++; drawTable(); };
+  emptyMsg = el('p', { class: 'empty', text: 'No foods match all of these selections. Remove one at the top of the page.' });
+  tableEl = el('table', { 'aria-label': 'Foods' }, cg, el('thead', {}, thead), tb);
+  return el('section', { class: 'panel foods', 'aria-label': 'Foods' },
+    el('div', { class: 'head' }, el('h2', { text: 'Foods' }), el('div', { class: 'pager' }, pageText, prev, next)),
+    el('div', { class: 'tw' }, tableEl), emptyMsg);
+}
+function drawTable() {
+  const { have, lack } = perm(sort.key), start = page * PAGE, rows = [];
+  let seen = 0;
+  const take = r => { if (fail[r] === 0 && seen++ >= start) rows.push(r); return rows.length < PAGE; };
+  let more = true;
+  if (sort.desc) for (let i = have.length - 1; i >= 0 && (more = take(have[i])); i--); else for (let i = 0; i < have.length && (more = take(have[i])); i++);
+  if (more) for (let i = 0; i < lack.length && take(lack[i]); i++);
+  for (const th of thead.children) {
+    const on = th.key === sort.key;
+    on ? th.setAttribute('aria-sort', sort.desc ? 'descending' : 'ascending') : th.removeAttribute('aria-sort');
+    th.firstChild.textContent = th.label + (on ? (sort.desc ? ' ↓' : ' ↑') : '');
+  }
+  tb.textContent = '';
+  for (const r of rows) {
+    const tr = el('tr');
+    for (const [key, , , right] of COLS) {
+      let v = col[key][r]; const td = el('td', { class: right ? 'r' : '' });
+      if (key === 'name') td.append(el('a', { href: 'https://world.openfoodfacts.org/product/' + encodeURIComponent(col.code[r]), target: '_blank', rel: 'noopener', text: v || 'Unnamed food' }));
+      else if (v === '') { td.textContent = '–'; td.classList.add('na'); }
+      else if (key === 'grade') td.append(el('span', { class: 'badge g' + v, text: v }));
+      else { if (key === 'countries') v = v.split('|').join(', '); if (key === 'added') v = v.slice(0, 10); td.textContent = v; }
+      if (['name','brand','category','countries'].includes(key) && v) td.title = v;
+      tr.append(td);
+    }
+    tb.append(tr);
+  }
+  tableEl.parentNode.hidden = !shown; emptyMsg.hidden = !!shown;
+  pageText.textContent = shown ? `${fmt(start + 1)} to ${fmt(start + rows.length)} of ${fmt(shown)}` : '';
+  prev.disabled = page === 0; next.disabled = start + PAGE >= shown;
+}
+
+/* ---------- Keep the view in the address, so reload and bookmarks work ---------- */
+
+function saveHash() {
+  const p = new URLSearchParams();
+  for (const k in D) {
+    const d = D[k]; if (!d.sel) continue;
+    if (d.type === 'cat') for (const v of d.sel) p.append(k, v === d.nv ? '' : d.names[v]);
+    else p.set(k, d.type === 'q' ? d.sel : d.sel.join('-'));
+  }
+  if (D.map.x !== 'fat' || D.map.y !== 'sugar') p.set('axes', D.map.x + '-' + D.map.y);
+  if (colourBy !== 'grade') p.set('colour', colourBy);
+  if (sort.key !== 'added' || !sort.desc) p.set('sort', (sort.desc ? '-' : '') + sort.key);
+  const h = p.toString();
+  try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch { /* too many updates: the next one saves it */ }
+}
+function loadHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const axes = (p.get('axes') || 'fat-sugar').split('-');
+  if (AXES.includes(axes[0]) && AXES.includes(axes[1]) && axes[0] !== axes[1]) { [D.map.x, D.map.y] = axes; D.map.size(); D.map.sync(); }
+  const range = (s, n) => { const a = s.map(Number); return a.every(Number.isInteger) && a[0] >= 0 && a[0] < a[1] && a[1] <= n ? a : null; };
+  for (const k in D) {
+    const d = D[k]; let sel = null;
+    if (p.has(k)) {
+      if (d.type === 'cat') { const ids = p.getAll(k).map(v => v === '' ? d.nv : d.names.indexOf(v)).filter(v => v >= 0); if (ids.length) sel = new Set(ids); }
+      else if (d.type === 'q') sel = p.get(k).trim() || null;
+      else {
+        const a = p.get(k).split('-');
+        if (d.type === 'num' && a.length === 2) sel = range(a, d.n);
+        if (d.type === 'xy' && a.length === 4) { const u = range(a.slice(0, 2), D[d.x].n), v = range(a.slice(2), D[d.y].n); if (u && v) sel = [...u, ...v]; }
+      }
+    }
+    d.sel = sel; mark(d);
+  }
+  const s = p.get('sort') || '-added', key = s.replace(/^-/, '');
+  if (COLS.some(c => c[0] === key)) sort = { key, desc: s[0] === '-' };
+  $('#q').value = D.q.sel || '';
+  const c = ['processing', 'off'].includes(p.get('colour')) ? p.get('colour') : 'grade';
+  $(`#colour input[value=${c}]`).checked = true;
+  page = 0; setColour(c);
+}
+
+/* ---------- Start ---------- */
+
+async function start() {
+  const res = await fetch('foods.csv');
+  if (!res.ok) throw new Error(`The server answered ${res.status} for foods.csv.`);
+  col = parseCSV(await res.text());
+  const need = ['code', ...COLS.map(c => c[0]), 'group', 'subgroup', 'labels', 'allergens'].filter(k => !col[k]);
+  if (need.length) throw new Error('foods.csv has no column named ' + need.join(', ') + '.');
+  N = col.code.length;
+  col.name = col.name.map(decode); col.brand = col.brand.map(decode);
+  fail = new Uint32Array(N); cls = new Uint8Array(N);
+  let bit = 1;
+  const add = (d, type) => { d.type = type; d.bit = bit; bit <<= 1; D[d.key] = d; };
+  for (const d of CATS) { buildCat(d); add(d, 'cat'); }
+  for (const d of NUMS) { buildNum(d); add(d, 'num'); }
+  add({ key: 'map', x: 'fat', y: 'sugar', sel: null }, 'xy');
+  add({ key: 'q', title: 'Name or brand', sel: null }, 'q');
+
+  const main = $('#main'); main.textContent = '';
+  const inline = el('ul', { class: 'legend inline', 'aria-label': 'Colours' }); inline.style.marginBottom = '16px';
+  const sub = listPanel(D.subgroup, 5);
+  main.append(inline,
+    el('div', { class: 'top' },
+      el('div', { class: 'col' }, listPanel(D.grade), listPanel(D.processing), histPanel(D.additives)),
+      mapPanel(D.map),
+      el('div', { class: 'col' }, listPanel(D.group), sub)),
+    el('div', { class: 'hists' }, ...['kcal','fat','saturated','sugar','protein','salt','added'].map(k => histPanel(D[k]))),
+    el('div', { class: 'lists' }, ...['category','brand','countries','labels','allergens'].map(k => listPanel(D[k], 10))),
+    tablePanel());
+  $('#tools').hidden = $('#bar').hidden = false;
+
+  let t; $('#q').oninput = e => { clearTimeout(t); const v = e.target.value.trim(); t = setTimeout(() => select(D.q, v || null), 150); };
+  $('#colour').onchange = e => setColour(e.target.value);
+  addEventListener('hashchange', loadHash);
+  loadHash();
+}
+start().catch(err => {
+  const m = $('#msg') || $('#main').appendChild(el('p', { class: 'msg', id: 'msg' }));
+  m.textContent = location.protocol === 'file:'
+    ? 'The browser cannot read foods.csv from a page opened as a file. Start a web server in this folder, for example with “python3 -m http.server”, and open the address it prints.'
+    : 'The foods could not be loaded. ' + err.message + ' Check that foods.csv is in the same folder as this page.';
+  console.error(err);
+});
+</script>
+</body>
+</html>

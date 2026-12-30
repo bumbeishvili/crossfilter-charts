@@ -17,6 +17,8 @@ Don't add a script named `build`, `prepare` or `install` to `package.json`. With
 
 `node scripts/previews/record.js` records the animations of the README. It needs [Playwright](https://playwright.dev) and [img2webp](https://developers.google.com/speed/webp/docs/img2webp).
 
+The page `/compare` shows a test with Claude. The scripts of the test are in `scripts/compare/`. Do not change the pages in `static/comparison/`, because they are the results.
+
 ## Counting
 
 The library doesn't use [Crossfilter](https://github.com/crossfilter/crossfilter), but it counts in the same way. Each row stores which filters it fails. When a filter changes, the charts add or remove only the rows whose result changed. The code is in `library/data/store.js`.

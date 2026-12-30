@@ -9,3 +9,4 @@ skills
 library/geo/world-*.js
 library/icon-names.js
 static/crossfilter-charts/
+static/comparison/

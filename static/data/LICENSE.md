@@ -13,6 +13,7 @@ These files are an adapted version of that database, under the same Open Databas
 - They have the 1,282,505 products with a Nutri-Score, and 16 of the columns.
 - Impossible values are empty, such as 2,000 g of sugar in 100 g.
 - The `foods-sample` files have 20,002 of these products. `scripts/pack-sample.js` chose them evenly.
+- `foods.csv` in the folder `comparison` has 50,000 of these products. `scripts/compare/make-csv.js` chose them evenly.
 - Some groups, labels and countries appear under several names, as in the export.
 
 ## Earthquakes

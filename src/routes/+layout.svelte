@@ -8,7 +8,8 @@
 
 	const PAGES = [
 		['/', 'Charts'],
-		['/docs', 'Docs']
+		['/docs', 'Docs'],
+		['/compare', 'AI test']
 	];
 
 	const GITHUB_MARK =

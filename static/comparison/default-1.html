@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>50,000 foods from Open Food Facts</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, .10);
+  --wash: rgba(11, 11, 11, .045);
+  --mark: #257de0;
+  --mark-hover: #1b64be;
+  --mark-off: #cfcfcf;
+  --band: rgba(37, 125, 224, .10);
+  --focus: #1b64be;
+  --row: 24px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, .10);
+    --wash: rgba(255, 255, 255, .06);
+    --mark: #338ced;
+    --mark-hover: #6aabf1;
+    --mark-off: #4a4a4a;
+    --band: rgba(51, 140, 237, .16);
+    --focus: #6aabf1;
+  }
+}
+@media (pointer: coarse) { :root { --row: 34px; } }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.wrap { max-width: 1720px; margin: 0 auto; padding: 0 16px; }
+h1 { font-size: 18px; font-weight: 600; margin: 14px 0 2px; }
+
+/* Filter bar: fixed height, so that the charts do not move when a filter is added. */
+.bar { position: sticky; top: 0; z-index: 5; background: var(--page); border-bottom: 1px solid var(--border); }
+.bar .wrap { display: flex; align-items: center; gap: 16px; height: 56px; }
+.count { flex: none; white-space: nowrap; color: var(--ink-2); }
+.count b { font-size: 26px; font-weight: 600; color: var(--ink); margin-right: 2px; }
+.chips { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; height: 40px; color: var(--ink-2); }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border-radius: 6px; background: var(--band); color: var(--ink); white-space: nowrap; }
+.chip:hover { box-shadow: inset 0 0 0 1px var(--mark); }
+.chip span { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.chip:focus-visible { outline-offset: -2px; }
+.field { height: 30px; padding: 0 9px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); }
+.field::placeholder { color: var(--ink-2); opacity: 1; }
+#search { flex: none; width: 210px; }
+.btn { flex: none; height: 30px; padding: 0 11px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); }
+.btn:hover:not(:disabled) { background: var(--wash); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; padding-top: 12px; padding-bottom: 12px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px 12px; min-width: 0; display: flex; flex-direction: column; }
+.s-group { grid-column: span 3; grid-row: span 2; }
+.s-group .row { grid-template-columns: minmax(0, 44%) 1fr 46px; }
+.s-score { grid-column: span 3; }
+.s-proc { grid-column: 4 / span 3; }
+.s-map { grid-column: 7 / span 6; grid-row: 1 / span 2; }
+.s-hist { grid-column: span 2; }
+.s-time { grid-column: span 9; }
+.s-add { grid-column: span 3; }
+.s-list { grid-column: span 4; }
+.s-table { grid-column: span 12; }
+
+.head { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+h2 { font-size: 13px; font-weight: 600; margin: 0; white-space: nowrap; }
+.sub { color: var(--ink-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.head .clear { margin-left: auto; flex: none; height: 24px; padding: 0 7px; border-radius: 5px; font-size: 12px; color: var(--ink-2); }
+.head .clear:hover { background: var(--wash); color: var(--ink); }
+.find { height: 26px; width: 124px; font-size: 12px; }
+
+/* Lists of bars */
+.rows { flex: 1; display: flex; flex-direction: column; margin: 4px -6px 0; }
+.row { flex: 1 0 var(--row); max-height: 36px; display: grid; grid-template-columns: minmax(0, 38%) 1fr 46px; align-items: center; gap: 8px; padding: 0 6px; border-radius: 4px; text-align: left; width: 100%; }
+.row:hover { background: var(--wash); }
+.row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.row .bar-fill { display: block; height: 12px; min-width: 1px; border-radius: 0 4px 4px 0; background: var(--mark); }
+.row.zero .bar-fill { visibility: hidden; }
+.row.off .bar-fill { background: var(--mark-off); }
+.row.off .name { color: var(--ink-2); }
+.row.on .name { font-weight: 600; }
+.row.blank .name { font-style: italic; }
+.row.unused { visibility: hidden; }
+.foot { display: flex; align-items: center; gap: 4px; margin-top: 6px; min-height: 26px; color: var(--ink-2); font-size: 12px; }
+.foot .note { margin-left: auto; text-align: right; }
+.page { width: 26px; height: 26px; border-radius: 5px; font-size: 16px; line-height: 1; }
+.page:hover:not(:disabled) { background: var(--wash); color: var(--ink); }
+.page:disabled { opacity: .35; cursor: default; }
+
+/* Histograms and map */
+.plot { display: block; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: crosshair; border-radius: 3px; }
+.plot:focus:not(:focus-visible) { outline: none; } /* Chrome gives a focused SVG its own outline. */
+.plot text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.plot .gl { stroke: var(--grid); }
+.plot .ax { stroke: var(--axis); }
+.plot .b { fill: var(--mark); }
+.plot .b.off { fill: var(--mark-off); }
+.plot .b.hot { fill: var(--mark-hover); }
+.plot .b.off.hot { fill: var(--ink-2); }
+.plot .band { fill: var(--band); }
+.plot .edge { stroke: var(--mark); stroke-width: 1.5; fill: none; }
+.plot .cursor { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.mapbox { position: relative; flex: 1; min-height: 300px; margin-top: 4px; }
+.mapbox canvas, .mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mapbox canvas { pointer-events: none; }
+.pick { height: 26px; padding: 0 4px; border: 1px solid var(--axis); border-radius: 5px; background: var(--surface); font-weight: 600; }
+.key { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+.key canvas { width: 72px; height: 10px; border-radius: 2px; }
+.key i { width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
+
+/* Table */
+.scroll { overflow-x: auto; margin: 4px -12px 0; padding: 0 12px; }
+table { width: 100%; border-collapse: collapse; min-width: 1300px; table-layout: fixed; }
+th, td { padding: 0 8px; height: 30px; text-align: left; border-bottom: 1px solid var(--grid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+th:first-child, td:first-child { padding-left: 0; }
+th { font-weight: 400; color: var(--ink-2); font-size: 12px; }
+th button { height: 28px; color: inherit; max-width: 100%; }
+th button:hover, th[aria-sort] button { color: var(--ink); }
+th[aria-sort] button { font-weight: 600; }
+th button:focus-visible { outline-offset: -2px; }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+td a { color: inherit; text-decoration-color: var(--axis); text-underline-offset: 2px; }
+td a:hover { text-decoration-color: currentColor; }
+td a:focus-visible { outline-offset: -2px; }
+tr.unused td { visibility: hidden; }
+
+#tip { position: fixed; z-index: 10; left: 0; top: 0; max-width: 280px; padding: 7px 10px; border-radius: 6px; background: var(--surface); border: 1px solid var(--axis); box-shadow: 0 3px 12px rgba(0, 0, 0, .14); pointer-events: none; font-size: 12px; color: var(--ink-2); }
+#tip b { display: block; color: var(--ink); font-size: 13px; font-weight: 600; }
+#tip div { overflow-wrap: anywhere; }
+
+.notes { color: var(--ink-2); font-size: 12px; max-width: 90ch; padding: 4px 0 28px; }
+.notes p { margin: 0 0 6px; }
+.notes a { color: inherit; }
+#status { padding: 60px 0; max-width: 60ch; font-size: 15px; }
+
+@media (max-width: 1240px) {
+  .s-group { grid-column: span 6; }
+  .s-score, .s-proc { grid-column: 7 / span 6; }
+  .s-map { grid-column: span 12; grid-row: auto; }
+  .mapbox { min-height: 340px; }
+  .s-hist { grid-column: span 4; }
+  .s-time { grid-column: span 8; }
+  .s-add { grid-column: span 4; }
+  .s-list { grid-column: span 6; }
+}
+@media (max-width: 760px) {
+  .s-group, .s-score, .s-proc, .s-map, .s-time, .s-add, .s-list, .s-table { grid-column: span 12; grid-row: auto; }
+  .s-hist { grid-column: span 6; }
+  .bar .wrap { flex-wrap: wrap; height: 98px; gap: 0 12px; align-content: center; }
+  #search { flex: 1 1 120px; width: 0; }
+  .chips { order: 1; flex: 1 1 60%; }
+  #reset { order: 2; }
+  .field, .pick { font-size: 16px; }
+  .find { width: 140px; }
+  .s-map .head { flex-wrap: wrap; }
+}
+@media (max-width: 520px) { .s-hist { grid-column: span 12; } }
+</style>
+</head>
+<body>
+<header class="wrap"><h1>50,000 foods from Open Food Facts</h1></header>
+
+<main>
+  <div id="status" class="wrap" role="status">Loading foods.csv…</div>
+
+  <div id="app" hidden>
+    <div class="bar">
+      <div class="wrap">
+        <div class="count"><b id="n"></b> <span id="of"></span></div>
+        <div class="chips" id="chips"></div>
+        <button class="btn" id="reset" disabled>Clear all</button>
+        <input class="field" id="search" type="search" placeholder="Search food names" aria-label="Search food names" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="wrap grid" id="grid"></div>
+    <footer class="wrap"><div class="notes" id="notes"></div></footer>
+  </div>
+</main>
+<div id="tip" hidden></div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* ---------- Small helpers ---------- */
+const $ = id => document.getElementById(id);
+const int = new Intl.NumberFormat('en-US');
+const dec = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+const plural = (n, one, many) => `${int.format(n)} ${n === 1 ? one : many}`;
+const foods = n => plural(n, 'food', 'foods');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const percent = (a, b) => {
+  if (!b) return '0%';
+  const p = a / b * 100;
+  return p > 0 && p < 0.1 ? 'under 0.1%' : `${p.toFixed(p < 10 && p % 1 ? 1 : 0)}%`;
+};
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in attrs) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k]);
+  }
+  e.append(...kids);
+  return e;
+}
+function svg(tag, attrs = {}) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+/* Set text only when it changes: this keeps live brushing cheap. */
+function text(node, s) { if (node.textContent !== s) node.textContent = s; }
+
+const tip = {
+  show(x, y, strong, ...lines) {
+    const t = $('tip');
+    t.replaceChildren(el('b', {}, strong), ...lines.filter(Boolean).map(l => el('div', {}, l)));
+    t.hidden = false;
+    const r = t.getBoundingClientRect();
+    const left = x + 14 + r.width > innerWidth - 6 ? x - r.width - 14 : x + 14;
+    const top = y + 16 + r.height > innerHeight - 6 ? y - r.height - 12 : y + 16;
+    t.style.transform = `translate(${Math.round(Math.max(6, left))}px, ${Math.round(Math.max(6, top))}px)`;
+  },
+  hide() { $('tip').hidden = true; }
+};
+
+/* ---------- Data ---------- */
+let N = 0;
+const col = {};                 // raw columns that the table shows
+const dims = {};                // every field that can be filtered
+let fail;                       // one bit per filter; 0 means that the food is selected
+let selected = 0;
+
+const NUTRIENTS = {
+  kcal:      { label: 'Energy',        unit: 'kcal', step: 30,  bins: 30, ticks: [0, 300, 600, 900] },
+  fat:       { label: 'Fat',           unit: 'g',    step: 4,   bins: 25, ticks: [0, 20, 40, 60, 80, 100] },
+  saturated: { label: 'Saturated fat', unit: 'g',    step: 1,   bins: 30, ticks: [0, 10, 20, 30] },
+  sugar:     { label: 'Sugar',         unit: 'g',    step: 4,   bins: 25, ticks: [0, 20, 40, 60, 80, 100] },
+  protein:   { label: 'Protein',       unit: 'g',    step: 2,   bins: 20, ticks: [0, 10, 20, 30, 40] },
+  salt:      { label: 'Salt',          unit: 'g',    step: 0.2, bins: 20, ticks: [0, 1, 2, 3, 4] },
+};
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+function parseCSV(s, onRow) {
+  const n = s.length;
+  let i = s.charCodeAt(0) === 0xFEFF ? 1 : 0, row = [];
+  while (i < n) {
+    let v;
+    if (s.charCodeAt(i) === 34) {
+      let j = i + 1, escaped = false;
+      for (;;) {
+        j = s.indexOf('"', j);
+        if (j < 0) { j = n; break; }
+        if (s.charCodeAt(j + 1) !== 34) break;
+        escaped = true; j += 2;
+      }
+      v = s.slice(i + 1, j);
+      if (escaped) v = v.replaceAll('""', '"');
+      i = j + 1;
+    } else {
+      let j = i, c;
+      while (j < n && (c = s.charCodeAt(j)) !== 44 && c !== 10 && c !== 13) j++;
+      v = s.slice(i, j); i = j;
+    }
+    row.push(v);
+    const c = s.charCodeAt(i);
+    if (c === 44) { i++; continue; }
+    if (c === 13) i++;
+    if (s.charCodeAt(i) === 10) i++;
+    onRow(row); row = [];
+  }
+  if (row.length) { row.push(''); onRow(row); }
+}
+
+function load(csv) {
+  const names = ['code', 'name', 'brand', 'group', 'subgroup', 'category', 'grade', 'processing', 'kcal', 'fat', 'saturated', 'sugar', 'protein', 'salt', 'additives', 'countries', 'labels', 'allergens', 'added'];
+  const raw = {}; for (const k of names) raw[k] = [];
+  let at = null;
+  parseCSV(csv, r => {
+    if (!at) {
+      at = names.map(k => r.indexOf(k));
+      const missing = names.filter((k, i) => at[i] < 0);
+      if (missing.length) throw new Error(`foods.csv has no column named ${missing.join(', ')}.`);
+      return;
+    }
+    if (r.length === 1 && r[0] === '') return;
+    for (let k = 0; k < names.length; k++) raw[names[k]].push(r[at[k]] ?? '');
+  });
+  N = raw.code.length;
+  if (!N) throw new Error('foods.csv has no rows.');
+  fail = new Int32Array(N);
+  col.code = raw.code; col.name = raw.name;
+
+  let bit = 1;
+  const add = (id, d) => { dims[id] = Object.assign(d, { id, bit, filter: null, total: 0 }); bit <<= 1; return dims[id]; };
+
+  const single = (id, label, order) => {
+    const count = new Map();
+    for (const v of raw[id]) if (v) count.set(v, (count.get(v) || 0) + 1);
+    const keys = [...count.keys()].sort((a, b) => count.get(b) - count.get(a));
+    if (order) keys.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    const labels = ['', ...keys], codeOf = new Map(labels.map((l, i) => [l, i]));
+    add(id, { kind: 'set', label, labels, code: Uint16Array.from(raw[id], v => codeOf.get(v)), counts: new Uint32Array(labels.length) });
+  };
+  const multi = (id, label) => {
+    const count = new Map(), off = new Uint32Array(N + 1);
+    const parts = raw[id].map(v => v ? [...new Set(v.split('|'))] : []);
+    parts.forEach((p, i) => { off[i + 1] = off[i] + p.length; for (const v of p) count.set(v, (count.get(v) || 0) + 1); });
+    const labels = ['', ...[...count.keys()].sort((a, b) => count.get(b) - count.get(a))];
+    const codeOf = new Map(labels.map((l, i) => [l, i])), val = new Uint16Array(off[N]);
+    let j = 0; for (const p of parts) for (const v of p) val[j++] = codeOf.get(v);
+    add(id, { kind: 'set', multi: true, label, labels, off, val, counts: new Uint32Array(labels.length) });
+  };
+  const byValue = values => {
+    const have = []; for (let i = 0; i < N; i++) if (values[i] === values[i]) have.push(i);
+    return Uint32Array.from(have).sort((a, b) => values[a] - values[b] || a - b);
+  };
+  const numeric = (id, d) => {
+    const values = Float64Array.from(raw[id], v => v === '' ? NaN : +v);
+    const code = new Uint16Array(N), fine = new Uint16Array(N), half = d.whole ? 1 : 2;
+    let max = 0, blank = 0;
+    for (let i = 0; i < N; i++) {
+      const v = values[i];
+      if (v !== v) { code[i] = d.bins; fine[i] = 65535; blank++; continue; }
+      if (v > max) max = v;
+      // The small number corrects floating-point steps, for example 0.6 / 0.2.
+      code[i] = clamp(Math.floor(v / d.step + 1e-9), 0, d.bins - 1);
+      fine[i] = clamp(Math.floor(v / d.step * half + 1e-9), 0, d.bins * half - 1);
+    }
+    const order = byValue(values);
+    const top = d.whole ? d.bins - 1 : d.bins * d.step;
+    add(id, Object.assign({ kind: 'range', values, code, fine, half, order, blank, overflow: max > top, counts: new Uint32Array(d.bins + 1) }, d));
+    dims[id].medianAll = median(dims[id]);
+  };
+
+  single('grade', 'Nutri-Score', ['A', 'B', 'C', 'D', 'E']);
+  single('processing', 'Processing', ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed']);
+  single('group', 'Food group');
+  single('subgroup', 'Subgroup');
+  single('category', 'Category');
+  single('brand', 'Brand');
+  multi('countries', 'Country');
+  multi('labels', 'Label');
+  multi('allergens', 'Allergen');
+  dims.allergens.labels = dims.allergens.labels.map(s => s.charAt(0).toUpperCase() + s.slice(1));
+  for (const id in NUTRIENTS) numeric(id, NUTRIENTS[id]);
+  numeric('additives', { label: 'Additives', unit: '', step: 1, bins: 13, whole: true });
+
+  // Dates have the form 2020-04-23T13:00.
+  let first = Infinity, last = -Infinity;
+  const month = raw.added.map(s => {
+    const m = +s.slice(0, 4) * 12 + +s.slice(5, 7) - 1;
+    if (s) { first = Math.min(first, m); last = Math.max(last, m); }
+    return s ? m : NaN;
+  });
+  const bins = last - first + 1;
+  add('added', { kind: 'range', label: 'Added', month: true, first, bins, step: 1, code: Uint16Array.from(month, m => m === m ? m - first : bins), counts: new Uint32Array(bins + 1) });
+  col.added = raw.added;
+  col.addedOrder = byValue(raw.added.map(s => s ? Date.parse(s + 'Z') : NaN));
+
+  add('search', { kind: 'text', label: 'Name' });
+}
+
+/* The median of the selected foods. Each field keeps its rows in sorted order. */
+function median(d) {
+  const o = d.order; let m = 0;
+  for (let k = 0; k < o.length; k++) if (fail[o[k]] === 0) m++;
+  if (!m) return NaN;
+  const a = (m - 1) >> 1, b = m >> 1; let seen = 0, va = 0;
+  for (let k = 0; k < o.length; k++) {
+    if (fail[o[k]] !== 0) continue;
+    if (seen === a) va = d.values[o[k]];
+    if (seen === b) return (va + d.values[o[k]]) / 2;
+    seen++;
+  }
+}
+
+/* ---------- Filters ---------- */
+/* A chart never filters itself: it counts the foods that pass every other filter. */
+function setFilter(d, f) {
+  if (f && f.set && !f.set.size) f = null;
+  const same = d.filter && f && d.kind === 'range' && d.filter.lo === f.lo && d.filter.hi === f.hi;
+  if (same || (!f && !d.filter)) return;
+  d.filter = f;
+  const b = d.bit, clear = ~b;
+  if (!f) for (let i = 0; i < N; i++) fail[i] &= clear;
+  else if (d.kind === 'range') {
+    const { code } = d, { lo, hi } = f;
+    for (let i = 0; i < N; i++) if (code[i] >= lo && code[i] <= hi) fail[i] &= clear; else fail[i] |= b;
+  } else if (d.kind === 'text') {
+    d.folded ||= col.name.map(fold);
+    const words = fold(f.text).split(/\s+/).filter(Boolean);
+    for (let i = 0; i < N; i++) if (words.every(w => d.folded[i].includes(w))) fail[i] &= clear; else fail[i] |= b;
+  } else {
+    const want = new Uint8Array(d.labels.length); for (const c of f.set) want[c] = 1;
+    if (d.multi) {
+      const { off, val } = d;
+      for (let i = 0; i < N; i++) {
+        let ok = off[i] === off[i + 1] ? want[0] : 0;
+        for (let j = off[i]; j < off[i + 1] && !ok; j++) ok = want[val[j]];
+        if (ok) fail[i] &= clear; else fail[i] |= b;
+      }
+    } else for (let i = 0; i < N; i++) if (want[d.code[i]]) fail[i] &= clear; else fail[i] |= b;
+  }
+  for (const id in dims) if (dims[id] !== d) dims[id].page = 0;
+  table.page = 0;
+  schedule();
+}
+function toggle(d, code) {
+  const set = new Set(d.filter ? d.filter.set : []);
+  if (!set.delete(code)) set.add(code);
+  setFilter(d, { set });
+}
+
+function countAll() {
+  selected = 0;
+  for (let i = 0; i < N; i++) if (fail[i] === 0) selected++;
+  for (const id in dims) {
+    const d = dims[id]; if (!d.counts) continue;
+    const { counts } = d, keep = ~d.bit; let total = 0;
+    counts.fill(0);
+    if (d.multi) {
+      const { off, val } = d;
+      for (let i = 0; i < N; i++) if ((fail[i] & keep) === 0) {
+        total++;
+        const a = off[i], b = off[i + 1];
+        if (a === b) counts[0]++; else for (let j = a; j < b; j++) counts[val[j]]++;
+      }
+    } else {
+      const { code } = d;
+      for (let i = 0; i < N; i++) if ((fail[i] & keep) === 0) { total++; counts[code[i]]++; }
+    }
+    d.total = total;
+  }
+}
+
+/* The text for a range of bins, for example "4–8 g" or "March 2017". */
+function rangeText(d, lo, hi, step = d.step, bins = d.bins) {
+  if (d.month) {
+    const name = b => `${MONTHS[(d.first + b) % 12]} ${Math.floor((d.first + b) / 12)}`;
+    return lo === hi ? name(lo) : `${name(lo)} – ${name(hi)}`;
+  }
+  const end = hi === bins - 1;
+  if (lo === 0 && end) return 'any value';
+  if (d.whole) return end && d.overflow ? `${lo} or more` : lo === hi ? `${lo}` : `${lo}–${hi}`;
+  const a = dec.format(lo * step), b = dec.format((hi + 1) * step);
+  return end && d.overflow ? `${a} ${d.unit} or more` : `${a}–${b} ${d.unit}`;
+}
+function filterText(d) {
+  if (d.kind === 'range') return `${d.label}: ${rangeText(d, d.filter.lo, d.filter.hi)}`;
+  if (d.kind === 'text') return `Name has “${d.filter.text}”`;
+  const all = [...d.filter.set].map(c => d.labels[c] || 'Not given');
+  return `${d.label}: ${all.slice(0, 3).join(', ')}${all.length > 3 ? ` +${all.length - 3}` : ''}`;
+}
+
+/* ---------- Drawing loop ---------- */
+const views = [];
+let queued = false;
+function schedule() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => { queued = false; draw(); });
+}
+let liveTimer;
+function draw() {
+  countAll();
+  drawBar();
+  for (const v of views) v.render();
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => text($('live'), `${foods(selected)} selected`), 600);
+}
+let chipKey = null;
+function drawBar() {
+  const active = Object.values(dims).filter(d => d.filter);
+  text($('n'), int.format(selected));
+  text($('of'), active.length ? `of ${int.format(N)} foods` : 'foods');
+  $('reset').disabled = !active.length;
+  const key = active.map(filterText).join('\n');
+  if (key === chipKey) return;
+  chipKey = key;
+  $('chips').replaceChildren(...active.length
+    ? active.map(d => {
+        const t = filterText(d);
+        return el('button', { class: 'chip', 'aria-label': `Remove filter ${t}`, title: 'Remove this filter', onclick: () => clearDim(d) }, el('span', {}, t), '×');
+      })
+    : ['Click a bar or drag across a chart. All the other charts then show only those foods.']);
+}
+function clearDim(d) {
+  if (d.kind === 'text') $('search').value = '';
+  setFilter(d, null);
+}
+
+function card(cls, title, d, ...extra) {
+  const clear = el('button', { class: 'clear', onclick: () => clearDim(d) }, 'Clear');
+  clear.style.visibility = 'hidden';
+  const head = el('div', { class: 'head' }, el('h2', {}, title), ...extra);
+  if (d) head.insertBefore(clear, head.querySelector('.find'));
+  const node = el('section', { class: `card ${cls}`, 'aria-label': title }, head);
+  $('grid').append(node);
+  return { node, head, clear };
+}
+const showClear = (btn, on) => { btn.style.visibility = on ? 'visible' : 'hidden'; };
+
+/* ---------- Lists of bars ---------- */
+class BarList {
+  /* A short list shows every value in a fixed order. A long list is sorted, searched and paged. */
+  constructor(cls, title, d, { long = false, blankNote = '' } = {}) {
+    Object.assign(this, { d, long, blankNote, query: '' });
+    d.page = 0;
+    this.size = long ? 10 : d.labels.length - 1 + (d.code.includes(0) ? 1 : 0);
+    const find = long && d.labels.length > 45
+      ? [this.find = el('input', { class: 'field find', type: 'search', placeholder: 'Find', 'aria-label': `Find in ${title}`, autocomplete: 'off', spellcheck: 'false', oninput: e => { this.query = fold(e.target.value.trim()); d.page = 0; this.render(); } })]
+      : [];
+    const c = card(cls, title, d, ...find);
+    this.clear = c.clear;
+    this.rows = Array.from({ length: this.size }, () => {
+      const name = el('span', { class: 'name' }), fill = el('span', { class: 'bar-fill' }), num = el('span', { class: 'num' });
+      const node = el('button', { class: 'row' }, name, el('span', {}, fill), num);
+      const row = { node, name, fill, num, code: -1 };
+      node.addEventListener('click', () => toggle(d, row.code));
+      node.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') this.tip(row, e.clientX, e.clientY); });
+      node.addEventListener('pointerleave', tip.hide);
+      node.addEventListener('focus', () => { if (node.matches(':focus-visible')) { const r = node.getBoundingClientRect(); this.tip(row, r.left + r.width / 2, r.bottom - 8); } });
+      node.addEventListener('blur', tip.hide);
+      return row;
+    });
+    c.node.append(el('div', { class: 'rows', role: 'group', 'aria-label': title }, ...this.rows.map(r => r.node)));
+    if (long) {
+      const go = by => () => { d.page += by; this.render(); };
+      this.prev = el('button', { class: 'page', 'aria-label': `Previous ${title.toLowerCase()}`, onclick: go(-1) }, '‹');
+      this.next = el('button', { class: 'page', 'aria-label': `Next ${title.toLowerCase()}`, onclick: go(1) }, '›');
+      this.where = el('span'); this.note = el('span', { class: 'note' });
+      c.node.append(el('div', { class: 'foot' }, this.prev, this.where, this.next, this.note));
+    }
+    views.push(this);
+  }
+  tip(row, x, y) {
+    if (row.code < 0) return;
+    const n = this.d.counts[row.code];
+    tip.show(x, y, foods(n), this.d.labels[row.code] || `${this.d.label} not given`, `${percent(n, this.d.total)} of ${foods(this.d.total)}`);
+  }
+  render() {
+    const { d, rows, size } = this, { counts, labels, filter } = d;
+    let codes = [], max = 1;
+    if (this.long) {
+      for (let c = 1; c < counts.length; c++) {
+        if (counts[c] > max) max = counts[c];
+        if (counts[c] && (!this.query || (d.foldedLabels ||= labels.map(fold))[c].includes(this.query))) codes.push(c);
+      }
+      codes.sort((a, b) => counts[b] - counts[a] || a - b);
+      const pages = Math.max(1, Math.ceil(codes.length / size));
+      d.page = clamp(d.page, 0, pages - 1);
+      const from = d.page * size, total = codes.length;
+      codes = codes.slice(from, from + size);
+      text(this.where, total ? `${int.format(from + 1)}–${int.format(from + codes.length)} of ${int.format(total)}` : 'None');
+      this.prev.disabled = d.page === 0;
+      this.next.disabled = d.page >= pages - 1;
+      text(this.note, counts[0] ? `${this.blankNote} ${foods(counts[0])}` : '');
+    } else {
+      for (let c = 1; c < labels.length; c++) codes.push(c);
+      if (rows.length > codes.length) codes.push(0);
+      for (const c of codes) max = Math.max(max, counts[c]);
+    }
+    showClear(this.clear, filter);
+    rows.forEach((r, i) => {
+      const c = i < codes.length ? codes[i] : -1;
+      r.code = c;
+      const on = !!filter && c >= 0 && filter.set.has(c);
+      r.node.className = `row${c < 0 ? ' unused' : ''}${on ? ' on' : filter ? ' off' : ''}${c === 0 ? ' blank' : ''}${c >= 0 && !counts[c] ? ' zero' : ''}`;
+      r.node.disabled = c < 0;
+      if (c < 0) return;
+      r.node.setAttribute('aria-pressed', on);
+      text(r.name, labels[c] || 'Not given');
+      text(r.num, int.format(counts[c]));
+      r.fill.style.width = `${counts[c] / max * 100}%`;
+    });
+  }
+}
+
+/* ---------- Range selection, shared by the histograms and the map ---------- */
+/* One axis of a drag. The range always snaps to whole bins. */
+function dragAxis(mode, start, now, from, size, bins) {
+  const bw = size / bins, bin = p => clamp(Math.floor(p / bw), 0, bins - 1), edge = p => clamp(Math.round(p / bw), 0, bins);
+  if (mode === 'keep') return from;
+  if (mode === 'lo') { const e = edge(now); return e <= from.hi ? { lo: e, hi: from.hi } : { lo: from.hi, hi: Math.max(from.hi, e - 1) }; }
+  if (mode === 'hi') { const e = edge(now); return e > from.lo ? { lo: from.lo, hi: e - 1 } : { lo: e, hi: from.lo }; }
+  if (mode === 'move') { const s = clamp(Math.round((now - start) / bw), -from.lo, bins - 1 - from.hi); return { lo: from.lo + s, hi: from.hi + s }; }
+  const a = bin(start), b = bin(now);
+  return { lo: Math.min(a, b), hi: Math.max(a, b) };
+}
+/* Which part of the current range is under the pointer. */
+function hitAxis(p, range, size, bins) {
+  const bw = size / bins, a = range.lo * bw, b = (range.hi + 1) * bw, inner = Math.min(5, (b - a) / 4);
+  if (p >= a - 7 && p <= a + inner) return 'lo';
+  if (p >= b - inner && p <= b + 7) return 'hi';
+  return p > a && p < b ? 'move' : 'new';
+}
+
+/* ---------- Histogram ---------- */
+class Histogram {
+  constructor(cls, title, d, { height = 116, sub = '' } = {}) {
+    Object.assign(this, { d, title, H: height, hot: -1, key: -1 });
+    this.sub = el('span', { class: 'sub' }, sub);
+    this.fixedSub = sub;
+    const inHead = d.month || d.whole;
+    const c = card(cls, title, d, ...(inHead ? [this.sub] : []));
+    this.clear = c.clear;
+    if (!inHead) c.node.append(this.sub);
+    this.svg = svg('svg', { class: 'plot', height, tabindex: 0, role: 'group', 'aria-roledescription': 'histogram', 'aria-label': `${title}. Arrow keys move between bars, Enter selects a bar, Shift and arrow keys select a range, Escape clears.` });
+    this.svg.style.marginTop = '4px';
+    this.back = svg('g'); this.band = svg('rect', { class: 'band' }); this.bars = svg('g');
+    this.edges = svg('path', { class: 'edge' }); this.front = svg('g'); this.focus = svg('rect', { class: 'cursor', rx: 2 });
+    this.svg.append(this.back, this.band, this.bars, this.edges, this.front, this.focus);
+    this.rects = Array.from({ length: d.bins }, () => this.bars.appendChild(svg('rect', { class: 'b' })));
+    c.node.append(this.svg);
+    this.events();
+    views.push(this);
+    new ResizeObserver(() => { const w = this.svg.clientWidth; if (w && w !== this.W) { this.W = w; this.render(); } }).observe(this.svg);
+  }
+  get L() { return 38; }
+  get w() { return Math.max(10, (this.W || 200) - this.L - 16); }
+  get h() { return this.H - 8 - 20; }
+
+  render() {
+    if (!this.W) this.W = this.svg.clientWidth;
+    const { d, L, w, h, svg: s } = this, { counts, bins, filter } = d, T = 8, bw = w / bins;
+    let max = 1; for (let b = 0; b < bins; b++) if (counts[b] > max) max = counts[b];
+    const y = v => T + h - v / max * h;
+
+    // Grid: at most four lines, at round steps.
+    const unit = 10 ** Math.floor(Math.log10(max));
+    const step = Math.max(1, [.5, 1, 2, 5].map(k => k * unit).find(k => max / k < 5));
+    const grid = [];
+    for (let v = step; v <= max && counts.some(Boolean); v += step) {
+      const l = svg('line', { class: 'gl', x1: L, x2: L + w, y1: Math.round(y(v)) + .5, y2: Math.round(y(v)) + .5 });
+      const t = svg('text', { x: L - 5, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = max >= 10000 ? `${dec.format(v / 1000)}K` : int.format(v);
+      grid.push(l, t);
+    }
+    this.back.replaceChildren(...grid);
+
+    const gap = bw > 12 ? 2 : bw > 4 ? 1 : .5;
+    this.rects.forEach((r, b) => {
+      const n = counts[b], bh = n ? Math.max(1, n / max * h) : 0;
+      r.setAttribute('x', L + b * bw + gap / 2); r.setAttribute('width', Math.max(.5, bw - gap));
+      r.setAttribute('y', T + h - bh); r.setAttribute('height', bh);
+      const off = filter && (b < filter.lo || b > filter.hi);
+      r.setAttribute('class', `b${off ? ' off' : ''}${b === this.hot ? ' hot' : ''}`);
+    });
+
+    const ticks = [svg('line', { class: 'ax', x1: L, x2: L + w, y1: T + h + .5, y2: T + h + .5 })];
+    const label = (x, str) => { const t = svg('text', { x, y: this.H - 5, 'text-anchor': 'middle' }); t.textContent = str; ticks.push(t); };
+    if (d.month) {
+      const every = w / bins * 12 > 36 ? 1 : 2;
+      for (let b = (12 - d.first % 12) % 12; b < bins; b += 12) {
+        const year = (d.first + b) / 12;
+        const x = L + b * bw;
+        ticks.push(svg('line', { class: 'ax', x1: x, x2: x, y1: T + h, y2: T + h + 4 }));
+        if (year % every === 0 && x + 30 < L + w + 8) label(x, year);
+      }
+    } else if (d.whole) {
+      for (let b = 0; b < bins; b += 2) label(L + (b + .5) * bw, b === bins - 1 && d.overflow ? `${b}+` : b);
+    } else {
+      const end = d.ticks.at(-1);
+      for (const v of d.ticks) label(L + v / d.step * bw, v === end && d.overflow ? `${v}+` : v);
+    }
+    this.front.replaceChildren(...ticks);
+
+    const f = filter;
+    this.band.style.display = this.edges.style.display = f ? '' : 'none';
+    if (f) {
+      const a = L + f.lo * bw, b = L + (f.hi + 1) * bw, m = T + h / 2;
+      this.band.setAttribute('x', a); this.band.setAttribute('width', b - a); this.band.setAttribute('y', T); this.band.setAttribute('height', h);
+      this.edges.setAttribute('d', `M${a} ${T}V${T + h}M${b} ${T}V${T + h}M${a - 2.5} ${m - 7}v14M${b + 2.5} ${m - 7}v14`);
+    }
+    const k = this.key;
+    this.focus.style.display = k < 0 ? 'none' : '';
+    if (k >= 0) { this.focus.setAttribute('x', L + k * bw - .5); this.focus.setAttribute('width', bw + 1); this.focus.setAttribute('y', T); this.focus.setAttribute('height', h); }
+
+    showClear(this.clear, f);
+    if (d.values && !d.whole) {
+      const some = Object.values(dims).some(x => x.filter), v = median(d);
+      text(this.sub, v !== v ? 'No values' : `Median ${dec.format(v)} ${d.unit}${some ? ` (all foods ${dec.format(d.medianAll)})` : ''}`);
+    } else if (d.whole) text(this.sub, counts[bins] ? `not given for ${foods(counts[bins])}` : '');
+  }
+
+  binAt(p) { return clamp(Math.floor(p / this.w * this.d.bins), 0, this.d.bins - 1); }
+  tip(b, x, y) {
+    const { d } = this, n = d.counts[b];
+    tip.show(x, y, foods(n), d.month ? rangeText(d, b, b) : d.whole ? plural(b, 'additive', 'additives').replace(/^\S+/, rangeText(d, b, b)) : `${d.label} ${rangeText(d, b, b)}`, `${percent(n, d.total)} of ${foods(d.total)}`);
+  }
+  setHot(b) {
+    if (b === this.hot) return;
+    this.rects[this.hot]?.classList.remove('hot'); this.hot = b; this.rects[b]?.classList.add('hot');
+  }
+  pick(b) {
+    const { d } = this, f = d.filter;
+    setFilter(d, (f && f.lo === b && f.hi === b) || !d.counts[b] ? null : { lo: b, hi: b });
+  }
+  events() {
+    const s = this.svg, { d } = this;
+    const pos = e => e.clientX - s.getBoundingClientRect().left - this.L;
+    let drag = null;
+    s.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      s.setPointerCapture(e.pointerId);
+      const p = pos(e);
+      drag = { p, from: d.filter, mode: d.filter ? hitAxis(p, d.filter, this.w, d.bins) : 'new', moved: false };
+      this.key = -1;
+    });
+    s.addEventListener('pointermove', e => {
+      const p = pos(e);
+      if (drag) {
+        if (!drag.moved && Math.abs(p - drag.p) < 4) return;
+        drag.moved = true;
+        setFilter(d, dragAxis(drag.mode, drag.p, p, drag.from, this.w, d.bins));
+        tip.show(e.clientX, e.clientY, rangeText(d, d.filter.lo, d.filter.hi));
+        return;
+      }
+      if (e.pointerType !== 'mouse') return;
+      const mode = d.filter ? hitAxis(p, d.filter, this.w, d.bins) : 'new';
+      s.style.cursor = mode === 'lo' || mode === 'hi' ? 'ew-resize' : mode === 'move' ? 'grab' : 'crosshair';
+      const b = this.binAt(p); this.setHot(b); this.tip(b, e.clientX, e.clientY);
+    });
+    s.addEventListener('pointerup', e => {
+      if (drag && !drag.moved) this.pick(this.binAt(pos(e)));
+      if (drag && drag.moved) tip.hide();
+      drag = null;
+    });
+    s.addEventListener('pointercancel', () => { if (drag && drag.moved) setFilter(d, drag.from); drag = null; tip.hide(); });
+    s.addEventListener('pointerleave', () => { if (!drag) { this.setHot(-1); tip.hide(); } });
+
+    let anchor = 0;
+    const show = () => {
+      const r = s.getBoundingClientRect(), n = d.counts[this.key];
+      this.render();
+      this.tip(this.key, r.left + this.L + (this.key + 1) / d.bins * this.w, r.top + 10);
+      clearTimeout(liveTimer); liveTimer = setTimeout(() => text($('live'), `${rangeText(d, this.key, this.key)}: ${foods(n)}`), 150);
+    };
+    s.addEventListener('focus', () => { if (s.matches(':focus-visible')) { this.key = anchor = d.filter ? d.filter.lo : 0; show(); } });
+    s.addEventListener('blur', () => { if (this.key >= 0) { this.key = -1; this.render(); } tip.hide(); });
+    s.addEventListener('keydown', e => {
+      if (this.key < 0) anchor = this.key = d.filter ? d.filter.lo : 0;
+      const to = { ArrowRight: this.key + 1, ArrowLeft: this.key - 1, Home: 0, End: d.bins - 1 }[e.key];
+      if (to !== undefined) {
+        this.key = clamp(to, 0, d.bins - 1);
+        if (e.shiftKey) setFilter(d, { lo: Math.min(anchor, this.key), hi: Math.max(anchor, this.key) }); else anchor = this.key;
+        show();
+      } else if (e.key === 'Enter' || e.key === ' ') { anchor = this.key; this.pick(this.key); }
+      else if (e.key === 'Escape') setFilter(d, null);
+      else return;
+      e.preventDefault();
+    });
+  }
+}
+
+/* ---------- Map of two nutrients ---------- */
+const DOTS_BELOW = 2000;
+class NutrientMap {
+  /* It has no filter of its own. A rectangle sets the filters of the two nutrients. */
+  constructor(cls) {
+    this.x = dims.sugar; this.y = dims.fat; this.hover = null; this.key = null;
+    const choose = (axis, label) => {
+      const s = el('select', { class: 'pick', 'aria-label': label, onchange: e => {
+        const other = axis === 'x' ? 'y' : 'x', next = dims[e.target.value];
+        if (next === this[other]) { this[other] = this[axis]; this.pickers[other].value = this[other].id; }
+        this[axis] = next; this.key = this.hover = null; this.render();
+      } }, ...[...Object.keys(NUTRIENTS), 'additives'].map(id => el('option', { value: id }, dims[id].label)));
+      s.value = this[axis].id;
+      return s;
+    };
+    this.pickers = { y: choose('y', 'Vertical axis'), x: choose('x', 'Horizontal axis') };
+    this.keyBox = el('span', { class: 'key' });
+    const c = card(cls, 'Two nutrients', null, this.pickers.y, el('span', { class: 'sub' }, 'against'), this.pickers.x, this.keyBox);
+    this.clear = el('button', { class: 'clear', onclick: () => { setFilter(this.x, null); setFilter(this.y, null); } }, 'Clear');
+    c.head.insertBefore(this.clear, this.keyBox);
+    this.canvas = el('canvas');
+    this.svg = svg('svg', { class: 'plot', tabindex: 0, role: 'group', 'aria-roledescription': 'density map', 'aria-label': 'Map of two nutrients. Arrow keys move between squares, Enter selects a square, Shift and arrow keys select an area, Escape clears.' });
+    this.back = svg('g'); this.sel = svg('g'); this.mark = svg('g');
+    this.svg.append(this.back, this.sel, this.mark);
+    this.box = el('div', { class: 'mapbox' }, this.canvas, this.svg);
+    c.node.append(this.box);
+    this.colors();
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { this.colors(); this.render(); });
+    this.events();
+    views.push(this);
+    new ResizeObserver(() => this.render()).observe(this.box);
+  }
+  colors() {
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const mix = stops => Array.from({ length: 64 }, (_, i) => {
+      const t = i / 63 * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(t)), f = t - k;
+      const ch = o => Math.round(parseInt(stops[k].slice(o, o + 2), 16) * (1 - f) + parseInt(stops[k + 1].slice(o, o + 2), 16) * f);
+      return `rgb(${ch(1)},${ch(3)},${ch(5)})`;
+    });
+    this.ramp = mix(dark ? ['#0e3d7e', '#1757ac', '#2370cd', '#519ced', '#9dc8f7', '#cce3fd'] : ['#cce3fd', '#9dc8f7', '#519ced', '#2370cd', '#1757ac', '#0e3d7e']);
+    this.gray = mix(dark ? ['#2a2a2a', '#7a7a7a'] : ['#ececec', '#9a9a9a']);
+    this.dot = dark ? '#338ced' : '#257de0'; this.dotOff = dark ? '#5a5a5a' : '#c4c4c4';
+  }
+  range(d) { return d.filter || { lo: 0, hi: d.bins - 1 }; }
+  render() {
+    const W = this.box.clientWidth, H = this.box.clientHeight; if (!W) return;
+    const L = 40, T = 10, B = 34, R = 10, w = this.w = W - L - R, h = this.h = H - T - B, { x, y } = this;
+    this.L = L; this.T = T;
+    const keep = ~(x.bit | y.bit), nx = x.bins * x.half, ny = y.bins * y.half;
+    const cells = this.cells = new Uint32Array(nx * ny); let total = 0, max = 1;
+    for (let i = 0; i < N; i++) if ((fail[i] & keep) === 0 && x.fine[i] !== 65535 && y.fine[i] !== 65535) {
+      total++; const n = ++cells[y.fine[i] * nx + x.fine[i]]; if (n > max) max = n;
+    }
+    this.total = total; this.nx = nx;
+    const dots = this.dots = total <= DOTS_BELOW;
+    const rx = this.range(x), ry = this.range(y);
+
+    const dpr = devicePixelRatio || 1, cv = this.canvas;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    this.points = [];
+    if (dots) {
+      g.scale(dpr, dpr);
+      const px = (d, i) => d.whole ? (Math.min(d.values[i], d.bins - 1) + .5) / d.bins : Math.min(1, d.values[i] / (d.bins * d.step));
+      for (let i = 0; i < N; i++) if ((fail[i] & keep) === 0 && x.fine[i] !== 65535 && y.fine[i] !== 65535)
+        this.points.push({ i, x: L + px(x, i) * w, y: T + h - px(y, i) * h, on: x.code[i] >= rx.lo && x.code[i] <= rx.hi && y.code[i] >= ry.lo && y.code[i] <= ry.hi });
+      g.globalAlpha = total < 300 ? .8 : .5;
+      for (const on of [false, true]) {
+        g.fillStyle = on ? this.dot : this.dotOff;
+        for (const p of this.points) if (p.on === on) { g.beginPath(); g.arc(p.x, p.y, 3, 0, 7); g.fill(); }
+      }
+      g.globalAlpha = 1;
+    } else {
+      const logMax = Math.log(max) || 1, X = c => Math.round((L + c / nx * w) * dpr), Y = c => Math.round((T + h - c / ny * h) * dpr);
+      for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) {
+        const n = cells[r * nx + c]; if (!n) continue;
+        const bx = Math.floor(c / x.half), by = Math.floor(r / y.half);
+        const on = bx >= rx.lo && bx <= rx.hi && by >= ry.lo && by <= ry.hi;
+        g.fillStyle = (on ? this.ramp : this.gray)[Math.round(Math.log(n) / logMax * 63)];
+        g.fillRect(X(c), Y(r + 1), X(c + 1) - X(c), Y(r) - Y(r + 1));
+      }
+    }
+
+    // Axes
+    const out = [], line = (cls, x1, y1, x2, y2) => out.push(svg('line', { class: cls, x1, y1, x2, y2 }));
+    const label = (tx, ty, s, anchor) => { const t = svg('text', { x: tx, y: ty, 'text-anchor': anchor }); t.textContent = s; out.push(t); };
+    const ticks = d => (d.ticks || [0, 2, 4, 6, 8, 10, 12]).map(v => ({ at: d.whole ? (v + .5) / d.bins : v / (d.bins * d.step), s: `${v}${d.overflow && v === (d.ticks || [12]).at(-1) ? '+' : ''}` }));
+    line('ax', L, T + h + .5, L + w, T + h + .5); line('ax', L - .5, T, L - .5, T + h);
+    for (const t of ticks(x)) label(L + t.at * w, T + h + 14, t.s, t.at === 1 ? 'end' : 'middle');
+    for (const t of ticks(y)) label(L - 6, T + h - t.at * h + (t.at === 1 ? 8 : 4), t.s, 'end');
+    label(L + w / 2, H - 4, `${x.label}${x.unit && `, ${x.unit}`}`, 'middle');
+    const yt = svg('text', { transform: `translate(11 ${T + h / 2}) rotate(-90)`, 'text-anchor': 'middle' }); yt.textContent = `${y.label}${y.unit && `, ${y.unit}`}`; out.push(yt);
+    this.back.replaceChildren(...out);
+
+    const any = x.filter || y.filter;
+    this.sel.replaceChildren(...any ? [this.rect(rx, ry, 'edge')] : []);
+    showClear(this.clear, any);
+    this.drawKey(max);
+    this.drawMark();
+  }
+  rect(rx, ry, cls) {
+    const { x, y, w, h, L, T } = this, cw = w / x.bins, ch = h / y.bins;
+    return svg('rect', { class: cls, x: L + rx.lo * cw, width: (rx.hi - rx.lo + 1) * cw, y: T + h - (ry.hi + 1) * ch, height: (ry.hi - ry.lo + 1) * ch });
+  }
+  drawKey(max) {
+    const id = `${this.dots}|${max}|${this.ramp[0]}`; if (id === this.keyId) return; this.keyId = id;
+    if (this.dots) return this.keyBox.replaceChildren(el('i'), 'one food');
+    const c = el('canvas', { width: 64, height: 1 }), g = c.getContext('2d');
+    this.ramp.forEach((v, i) => { g.fillStyle = v; g.fillRect(i, 0, 1, 1); });
+    this.keyBox.replaceChildren('1', c, `${foods(max)} per square`);
+  }
+  drawMark() {
+    const { hover: v, key: k } = this, out = [];
+    if (k) out.push(this.rect({ lo: k[0], hi: k[0] }, { lo: k[1], hi: k[1] }, 'cursor'));
+    else if (v && v.point) out.push(svg('circle', { class: 'cursor', cx: v.point.x, cy: v.point.y, r: 5 }));
+    else if (v && v.cell) {
+      const ny = this.y.bins * this.y.half, cw = this.w / this.nx, ch = this.h / ny;
+      out.push(svg('rect', { class: 'cursor', x: this.L + v.cell[0] * cw, y: this.T + this.h - (v.cell[1] + 1) * ch, width: cw, height: ch }));
+    }
+    this.mark.replaceChildren(...out);
+  }
+  /* The most frequent subgroups in one square. */
+  common(test) {
+    const s = dims.subgroup, keep = ~(this.x.bit | this.y.bit), n = new Map();
+    for (let i = 0; i < N; i++) if ((fail[i] & keep) === 0 && s.code[i] && test(i)) n.set(s.code[i], (n.get(s.code[i]) || 0) + 1);
+    const best = [...n].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c, k]) => `${s.labels[c]} (${int.format(k)})`);
+    return best.length ? `Mostly ${best.join(', ')}` : '';
+  }
+  point(e) {
+    const { x, y } = this, r = this.svg.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    if (this.dots) {
+      let best = null, d2 = 16 * 16;
+      for (const p of this.points) { const q = (p.x - px) ** 2 + (p.y - py) ** 2; if (q < d2) { d2 = q; best = p; } }
+      this.hover = best && { point: best };
+      if (best) {
+        const one = d => `${d.label} ${dec.format(d.values[best.i])}${d.unit && ` ${d.unit}`}`;
+        tip.show(e.clientX, e.clientY, col.name[best.i] || 'No name', dims.brand.labels[dims.brand.code[best.i]], `${one(y)}, ${one(x)}`);
+      } else tip.hide();
+    } else {
+      const ny = y.bins * y.half, c = Math.floor((px - this.L) / this.w * this.nx), q = Math.floor((this.T + this.h - py) / this.h * ny);
+      const n = c >= 0 && c < this.nx && q >= 0 && q < ny ? this.cells[q * this.nx + c] : 0;
+      this.hover = n ? { cell: [c, q] } : null;
+      if (n) tip.show(e.clientX, e.clientY, foods(n),
+        `${y.label} ${rangeText(y, q, q, y.step / y.half, ny)}`, `${x.label} ${rangeText(x, c, c, x.step / x.half, this.nx)}`,
+        this.common(i => x.fine[i] === c && y.fine[i] === q));
+      else tip.hide();
+    }
+    this.drawMark();
+  }
+  apply(rx, ry) {
+    const whole = (d, r) => r.lo === 0 && r.hi === d.bins - 1 ? null : r;
+    setFilter(this.x, whole(this.x, rx)); setFilter(this.y, whole(this.y, ry));
+  }
+  pick(bx, by) {
+    const { x, y } = this, one = (d, b) => d.filter && d.filter.lo === b && d.filter.hi === b;
+    let n = 0; for (let r = 0; r < y.half; r++) for (let c = 0; c < x.half; c++) n += this.cells[(by * y.half + r) * this.nx + bx * x.half + c];
+    if (!n || (one(x, bx) && one(y, by))) { setFilter(x, null); setFilter(y, null); }
+    else { setFilter(x, { lo: bx, hi: bx }); setFilter(y, { lo: by, hi: by }); }
+  }
+  events() {
+    const s = this.svg; let drag = null;
+    // y runs upward from the baseline, so that both axes work the same way.
+    const pos = e => { const r = s.getBoundingClientRect(); return [e.clientX - r.left - this.L, this.T + this.h - (e.clientY - r.top)]; };
+    const modes = (px, py) => {
+      const { x, y } = this;
+      if (!x.filter && !y.filter) return ['new', 'new'];
+      const a = hitAxis(px, this.range(x), this.w, x.bins), b = hitAxis(py, this.range(y), this.h, y.bins);
+      if (a === 'new' || b === 'new') return ['new', 'new'];
+      if (a === 'move' && b === 'move') return x.filter && y.filter ? ['move', 'move'] : ['new', 'new'];
+      return [a === 'move' ? 'keep' : a, b === 'move' ? 'keep' : b];
+    };
+    s.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      s.setPointerCapture(e.pointerId);
+      const p = pos(e);
+      drag = { p, mode: modes(...p), was: [this.x.filter, this.y.filter], from: [this.range(this.x), this.range(this.y)], moved: false };
+      this.key = this.hover = null;
+    });
+    s.addEventListener('pointermove', e => {
+      const p = pos(e), { x, y } = this;
+      if (drag) {
+        if (!drag.moved && Math.hypot(p[0] - drag.p[0], p[1] - drag.p[1]) < 4) return;
+        drag.moved = true;
+        const rx = dragAxis(drag.mode[0], drag.p[0], p[0], drag.from[0], this.w, x.bins), ry = dragAxis(drag.mode[1], drag.p[1], p[1], drag.from[1], this.h, y.bins);
+        this.apply(rx, ry);
+        tip.show(e.clientX, e.clientY, `${y.label} ${rangeText(y, ry.lo, ry.hi)}`, `${x.label} ${rangeText(x, rx.lo, rx.hi)}`);
+        return;
+      }
+      if (e.pointerType !== 'mouse') return;
+      const [a, b] = modes(...p), h = a === 'lo' || a === 'hi', v = b === 'lo' || b === 'hi';
+      s.style.cursor = h && v ? (a === b ? 'nesw-resize' : 'nwse-resize') : h ? 'ew-resize' : v ? 'ns-resize' : a === 'move' ? 'grab' : 'crosshair';
+      this.point(e);
+    });
+    s.addEventListener('pointerup', e => {
+      if (drag && !drag.moved) {
+        const [px, py] = pos(e);
+        if (px >= 0 && px <= this.w && py >= 0 && py <= this.h) this.pick(clamp(Math.floor(px / this.w * this.x.bins), 0, this.x.bins - 1), clamp(Math.floor(py / this.h * this.y.bins), 0, this.y.bins - 1));
+      } else if (drag) tip.hide();
+      drag = null;
+    });
+    s.addEventListener('pointercancel', () => { if (drag && drag.moved) { setFilter(this.x, drag.was[0]); setFilter(this.y, drag.was[1]); } drag = null; tip.hide(); });
+    s.addEventListener('pointerleave', () => { if (!drag) { this.hover = null; this.drawMark(); tip.hide(); } });
+
+    let anchor = [0, 0];
+    const show = () => {
+      const { x, y } = this, [a, b] = this.key, r = s.getBoundingClientRect(); let n = 0;
+      for (let q = 0; q < y.half; q++) for (let c = 0; c < x.half; c++) n += this.cells[(b * y.half + q) * this.nx + a * x.half + c];
+      this.drawMark();
+      tip.show(r.left + this.L + (a + 1) / x.bins * this.w, r.top + this.T + this.h - b / y.bins * this.h, foods(n), `${y.label} ${rangeText(y, b, b)}`, `${x.label} ${rangeText(x, a, a)}`);
+      clearTimeout(liveTimer); liveTimer = setTimeout(() => text($('live'), `${y.label} ${rangeText(y, b, b)}, ${x.label} ${rangeText(x, a, a)}: ${foods(n)}`), 150);
+    };
+    s.addEventListener('focus', () => { if (s.matches(':focus-visible')) { this.key = anchor = [this.range(this.x).lo, this.range(this.y).lo]; show(); } });
+    s.addEventListener('blur', () => { this.key = null; this.drawMark(); tip.hide(); });
+    s.addEventListener('keydown', e => {
+      this.key ||= anchor = [this.range(this.x).lo, this.range(this.y).lo];
+      const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (by) {
+        const k = this.key;
+        this.key = [clamp(k[0] + by[0], 0, this.x.bins - 1), clamp(k[1] + by[1], 0, this.y.bins - 1)];
+        if (e.shiftKey) this.apply(...[0, 1].map(a => ({ lo: Math.min(anchor[a], this.key[a]), hi: Math.max(anchor[a], this.key[a]) }))); else anchor = this.key;
+        show();
+      } else if (e.key === 'Enter' || e.key === ' ') { anchor = this.key; this.pick(...this.key); }
+      else if (e.key === 'Escape') { setFilter(this.x, null); setFilter(this.y, null); }
+      else return;
+      e.preventDefault();
+    });
+  }
+}
+
+/* ---------- Table ---------- */
+const table = { page: 0, size: 20, sort: 'added', down: true, orders: {} };
+function buildTable() {
+  const c = card('s-table', 'Selected foods', null);
+  const word = (id, label, width) => ({ id, label, width, cell: i => dims[id].labels[dims[id].code[i]] });
+  const num = (id, label, width = 72) => ({ id, label, width, right: true, cell: i => { const v = dims[id].values[i]; return v === v ? dec.format(v) : '–'; } });
+  const cols = table.cols = [
+    { id: 'name', label: 'Food' }, word('brand', 'Brand', 150), word('subgroup', 'Subgroup', 160), word('grade', 'Score', 58), word('processing', 'Processing', 122),
+    num('kcal', 'kcal', 60), num('fat', 'Fat, g', 60), num('saturated', 'Saturated, g', 92), num('sugar', 'Sugar, g', 68), num('protein', 'Protein, g', 76), num('salt', 'Salt, g', 62), num('additives', 'Additives', 74),
+    { id: 'added', label: 'Added', width: 100, cell: i => col.added[i].slice(0, 10) },
+  ];
+  const head = el('tr');
+  for (const k of cols) {
+    k.th = el('th', { scope: 'col', class: k.right ? 'r' : '' }, k.button = el('button', { onclick: () => {
+      if (table.sort === k.id) table.down = !table.down;
+      else { table.sort = k.id; table.down = !!k.right || k.id === 'added'; }
+      table.page = 0; table.render();
+    } }, k.label));
+    if (k.width) k.th.style.width = `${k.width}px`;
+    head.append(k.th);
+  }
+  table.rows = Array.from({ length: table.size }, () => {
+    const link = el('a', { target: '_blank', rel: 'noopener noreferrer' });
+    const cells = cols.map(k => el('td', { class: k.right ? 'r' : '' }));
+    cells[0].append(link);
+    return { node: el('tr', {}, ...cells), cells, link };
+  });
+  c.node.append(el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...table.rows.map(r => r.node)))));
+  const go = by => () => { table.page += by; table.render(); };
+  table.prev = el('button', { class: 'page', 'aria-label': 'Previous foods', onclick: go(-1) }, '‹');
+  table.next = el('button', { class: 'page', 'aria-label': 'Next foods', onclick: go(1) }, '›');
+  table.where = el('span');
+  c.node.append(el('div', { class: 'foot' }, table.prev, table.where, table.next, el('span', { class: 'note' }, 'Nutrients per 100 g or 100 ml. A name opens the product page on Open Food Facts.')));
+  views.push(table);
+}
+/* Rows in ascending order for one column. Foods with no value are not in the list. */
+function orderFor(id) {
+  if (id === 'added') return col.addedOrder;
+  if (dims[id] && dims[id].order) return dims[id].order;
+  return table.orders[id] ||= (() => {
+    const abc = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+    const rank = new Float64Array(N);
+    if (id === 'name') {
+      const sorted = [...new Set(col.name)].sort(abc.compare), at = new Map(sorted.map((s, i) => [s, i]));
+      for (let i = 0; i < N; i++) rank[i] = col.name[i] ? at.get(col.name[i]) : NaN;
+    } else {
+      const d = dims[id], codes = d.labels.map((_, c) => c), by = new Float64Array(d.labels.length);
+      // Score and processing keep their natural order. The other fields are alphabetical.
+      if (id !== 'grade' && id !== 'processing') codes.sort((a, b) => abc.compare(d.labels[a], d.labels[b]));
+      codes.forEach((c, r) => { by[c] = r; });
+      for (let i = 0; i < N; i++) rank[i] = d.code[i] ? by[d.code[i]] : NaN;
+    }
+    const have = []; for (let i = 0; i < N; i++) if (rank[i] === rank[i]) have.push(i);
+    return Uint32Array.from(have).sort((a, b) => rank[a] - rank[b] || a - b);
+  })();
+}
+table.render = function () {
+  const order = orderFor(this.sort), pages = Math.max(1, Math.ceil(selected / this.size));
+  this.page = clamp(this.page, 0, pages - 1);
+  const from = this.page * this.size, ids = []; let seen = 0;
+  const take = i => { if (fail[i] === 0 && seen++ >= from) ids.push(i); return ids.length === this.size; };
+  let full = false;
+  if (this.down) for (let k = order.length - 1; k >= 0 && !full; k--) full = take(order[k]);
+  else for (let k = 0; k < order.length && !full; k++) full = take(order[k]);
+  if (!full && order.length < N) {            // foods with no value come last
+    const have = (this.has ||= {})[this.sort] ||= order.reduce((a, i) => (a[i] = 1, a), new Uint8Array(N));
+    for (let i = 0; i < N && !full; i++) if (!have[i]) full = take(i);
+  }
+  this.rows.forEach((r, k) => {
+    const i = ids[k];
+    r.node.className = i === undefined ? 'unused' : '';
+    if (i === undefined) { r.link.removeAttribute('href'); r.link.textContent = ''; return; }
+    text(r.link, col.name[i] || 'No name'); r.link.title = col.name[i];
+    r.link.href = `https://world.openfoodfacts.org/product/${encodeURIComponent(col.code[i])}`;
+    for (let c = 1; c < this.cols.length; c++) text(r.cells[c], this.cols[c].cell(i) || '–');
+  });
+  for (const k of this.cols) {
+    const on = k.id === this.sort;
+    if (on) k.th.setAttribute('aria-sort', this.down ? 'descending' : 'ascending'); else k.th.removeAttribute('aria-sort');
+    text(k.button, on ? `${k.label} ${this.down ? '↓' : '↑'}` : k.label);
+  }
+  text(this.where, selected ? `${int.format(from + 1)}–${int.format(from + ids.length)} of ${int.format(selected)}` : 'No foods match these filters');
+  this.prev.disabled = this.page === 0; this.next.disabled = this.page >= pages - 1;
+};
+
+/* ---------- Page ---------- */
+function build() {
+  new BarList('s-group', 'Food group', dims.group);
+  new BarList('s-score', 'Nutri-Score', dims.grade);
+  new BarList('s-proc', 'Processing', dims.processing);
+  new NutrientMap('s-map');
+  for (const id in NUTRIENTS) new Histogram('s-hist', dims[id].label, dims[id]);
+  new Histogram('s-time', 'Added to Open Food Facts', dims.added, { sub: 'foods per month' });
+  new Histogram('s-add', 'Additives', dims.additives);
+  new BarList('s-list', 'Subgroup', dims.subgroup, { long: true, blankNote: 'Not given for' });
+  new BarList('s-list', 'Category', dims.category, { long: true, blankNote: 'Not given for' });
+  new BarList('s-list', 'Brand', dims.brand, { long: true, blankNote: 'Not given for' });
+  new BarList('s-list', 'Country', dims.countries, { long: true, blankNote: 'Not given for' });
+  new BarList('s-list', 'Label', dims.labels, { long: true, blankNote: 'Not given for' });
+  new BarList('s-list', 'Allergen', dims.allergens, { long: true, blankNote: 'Not given for' });
+  buildTable();
+
+  $('reset').addEventListener('click', () => { for (const id in dims) if (dims[id].filter) clearDim(dims[id]); });
+  let wait;
+  $('search').addEventListener('input', e => {
+    clearTimeout(wait);
+    wait = setTimeout(() => { const t = e.target.value.trim(); setFilter(dims.search, t ? { text: t } : null); }, 120);
+  });
+  addEventListener('scroll', tip.hide, { passive: true });
+
+  const blanks = Object.keys(NUTRIENTS).map(id => `${dims[id].label.toLowerCase()} ${int.format(dims[id].blank)}`).join(', ');
+  const link = (href, t) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, t);
+  $('notes').append(
+    el('p', {}, 'In one chart, a second selection adds to the first: a food needs only one of the selected values. Across charts, a food must match every filter.'),
+    el('p', {}, 'A food can have more than one country, label or allergen, so those bars add up to more than the number of foods. “Not given” means that the file has no value. It does not mean that the food has no allergens or additives.'),
+    el('p', {}, `Foods with no value for a nutrient are not in its chart: ${blanks}.`),
+    el('p', {}, 'Data: ', link('https://world.openfoodfacts.org/', 'Open Food Facts'), ', ', link('https://opendatacommons.org/licenses/odbl/1-0/', 'Open Database License'), '.'),
+  );
+}
+
+(async () => {
+  try {
+    if (location.protocol === 'file:') throw new Error('The browser cannot read foods.csv from a page that you open as a file. Open this page from a web server.');
+    const r = await fetch('foods.csv').catch(() => { throw new Error('foods.csv did not load. Make sure that the web server is running, and then load the page again.'); });
+    if (!r.ok) throw new Error(`foods.csv did not load (error ${r.status}). Put it in the same folder as index.html.`);
+    load(await r.text());
+    const title = `${int.format(N)} foods from Open Food Facts`;
+    document.title = title; document.querySelector('h1').textContent = title;
+    $('app').hidden = false;
+    build();
+    draw();
+    $('status').remove();
+  } catch (e) {
+    console.error(e);
+    $('app').hidden = true;
+    $('status').textContent = e.message;
+  }
+})();
+</script>
+</body>
+</html>

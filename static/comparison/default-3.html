@@ -1,0 +1,1316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Food Facts explorer</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light;
+  --page: #ffffff;
+  --ink: #191919;
+  --muted: #666666;
+  --hair: #e7e7e7;
+  --axis: #c2c2c2;
+  --mark: #257de0;
+  --mark-hover: #1b64be;
+  --off: #c9c9c9;
+  --off-hover: #a9a9a9;
+  --wash: rgba(37, 125, 224, .11);
+  --hover: rgba(25, 25, 25, .05);
+  --chip: #eef4fc;
+  --row: 24px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #191919;
+    --ink: #efefef;
+    --muted: #9c9c9c;
+    --hair: #303030;
+    --axis: #474747;
+    --mark: #338ced;
+    --mark-hover: #6aabf1;
+    --off: #505050;
+    --off-hover: #6b6b6b;
+    --wash: rgba(51, 140, 237, .17);
+    --hover: rgba(255, 255, 255, .06);
+    --chip: #1f2e40;
+  }
+}
+@media (pointer: coarse) { :root { --row: 34px; } }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.wrap { max-width: 1480px; margin: 0 auto; padding: 0 28px; }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Title */
+.top { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: end; justify-content: space-between; padding-top: 24px; padding-bottom: 12px; }
+h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
+.top p { margin: 4px 0 0; color: var(--muted); max-width: 75ch; }
+.search { flex: 0 1 320px; }
+.search span { display: block; font-weight: 600; margin-bottom: 4px; }
+input[type=search] {
+  width: 100%; background: var(--page); border: 1px solid var(--axis); border-radius: 4px; padding: 6px 8px;
+}
+input[type=search]::placeholder { color: var(--muted); }
+
+/* Sticky status bar */
+.status { position: sticky; top: 0; z-index: 5; background: var(--page); }
+.status .in { display: flex; align-items: center; gap: 20px; height: 56px; border-top: 1px solid var(--ink); border-bottom: 8px solid var(--ink); }
+.count { white-space: nowrap; color: var(--muted); }
+.count b { font-size: 30px; line-height: 1; font-weight: 800; letter-spacing: -.02em; color: var(--ink); margin-right: 2px; }
+.chips { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 3px; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; display: flex; align-items: center; gap: 6px; max-width: 340px; background: var(--chip); border-radius: 4px; padding: 4px 8px; }
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip i { font-style: normal; color: var(--muted); font-size: 15px; line-height: 1; }
+.chip:hover i { color: var(--ink); }
+.link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 3px; white-space: nowrap; }
+.link:hover { text-decoration-color: currentColor; }
+.link:disabled { visibility: hidden; }
+
+/* Sections and charts */
+.sec { padding: 14px 0 26px; }
+.sec + .sec { border-top: 4px solid var(--ink); }
+h2 { margin: 0 0 10px; font-size: 20px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 36px; }
+.stack { display: grid; gap: 18px; align-content: start; }
+.wide2 { grid-column: span 2; }
+.wide3 { grid-column: span 3; }
+.note { margin: 12px 0 0; color: var(--muted); }
+.head { display: flex; align-items: center; gap: 10px; height: 28px; }
+h3 { margin: 0; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.head .say { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.head .find { flex: 0 1 110px; min-width: 50px; margin-left: auto; padding: 2px 6px; font-size: 12px; }
+.head .link { margin-left: auto; font-size: 12px; }
+.head .find + .link { margin-left: 0; }
+.head .link:disabled { display: none; }
+
+.rows { min-height: calc(var(--n) * var(--row)); }
+.row {
+  display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr) 6ch; gap: 8px; align-items: center;
+  width: 100%; height: var(--row); border-top: 1px solid var(--hair);
+}
+.row:hover { background: var(--hover); }
+.row:focus-visible { outline-offset: -2px; }
+.row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .num { text-align: right; font-variant-numeric: tabular-nums; }
+.row .fill { display: block; height: 12px; border-radius: 0 4px 4px 0; background: var(--mark); }
+.row:hover .fill { background: var(--mark-hover); }
+.picked .row:not([aria-pressed=true]) .fill { background: var(--off); }
+.picked .row:not([aria-pressed=true]):hover .fill { background: var(--off-hover); }
+.picked .row:not([aria-pressed=true]) { color: var(--muted); }
+.row[aria-pressed=true] { font-weight: 700; }
+.row.none { color: var(--muted); }
+.row.none[aria-pressed=true] { color: var(--ink); }
+.empty { color: var(--muted); padding: 6px 0; border-top: 1px solid var(--hair); }
+.foot { display: flex; gap: 14px; height: 26px; align-items: center; border-top: 1px solid var(--hair); font-size: 12px; }
+
+.plot { position: relative; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plot svg.over { position: absolute; inset: 0; }
+.plot text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.g-line { stroke: var(--hair); shape-rendering: crispEdges; }
+.g-base { stroke: var(--axis); shape-rendering: crispEdges; }
+.b-on { fill: var(--mark); }
+.b-off { fill: var(--off); }
+.band { fill: var(--wash); }
+.edge { stroke: var(--mark); stroke-width: 2; }
+.box { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.cur { fill: var(--hover); }
+.cell { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+
+.heat { display: flex; flex-direction: column; grid-row: span 3; }
+.heat .plot { flex: 1; min-height: 340px; }
+.heat select {
+  appearance: none; -webkit-appearance: none; background: var(--page); border: 1px solid var(--axis); border-radius: 4px;
+  font-weight: 700; padding: 3px 24px 3px 8px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
+  background-size: 5px 5px; background-position: right 13px center, right 8px center; background-repeat: no-repeat;
+}
+.heat .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
+.scale { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; width: 200px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.scale div { grid-column: 1 / -1; height: 8px; border-radius: 2px; margin-bottom: 1px; }
+
+/* Table */
+.tablehead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-bottom: 8px; }
+.tablehead h2 { margin: 0; }
+.pager { display: flex; align-items: center; gap: 14px; font-variant-numeric: tabular-nums; }
+.pager .link:disabled { visibility: visible; color: var(--muted); text-decoration: none; cursor: default; }
+.scroll { overflow-x: auto; min-height: 740px; }
+table { width: 100%; min-width: 1120px; border-collapse: collapse; table-layout: fixed; }
+th { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 0; font-weight: 700; }
+th button { font-weight: 700; width: 100%; padding: 6px 12px 6px 0; white-space: nowrap; }
+th button:focus-visible { outline-offset: -2px; }
+td { border-bottom: 1px solid var(--hair); padding: 0 12px 0 0; height: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+td:last-child, th:last-child button { padding-right: 0; }
+th.r button, td.r { text-align: right; font-variant-numeric: tabular-nums; }
+th[aria-sort=ascending] button::after { content: " ↑"; }
+th[aria-sort=descending] button::after { content: " ↓"; }
+td.na, td .na { color: var(--muted); }
+td a { color: inherit; text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 3px; }
+td a:hover { text-decoration-color: currentColor; }
+
+/* Tooltip */
+#tip {
+  position: fixed; z-index: 20; left: 0; top: 0; max-width: 300px; pointer-events: none;
+  background: var(--page); color: var(--ink); border: 1px solid var(--ink); padding: 7px 10px; line-height: 1.35;
+}
+#tip b { display: block; font-size: 15px; }
+#tip small { display: block; font-size: 12px; color: var(--muted); }
+
+#load { padding: 60px 0; font-size: 15px; }
+
+@media (max-width: 1140px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wide3 { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .wide2, .wide3 { grid-column: auto; }
+  h1 { font-size: 24px; }
+  .search { flex-basis: 100%; }
+  input[type=search], .heat select { font-size: 16px; }
+  .status .in { gap: 12px; }
+  .count b { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap top">
+  <div>
+    <h1 id="title">Open Food Facts</h1>
+    <p>Click bars, or drag across a histogram or the heatmap. Every other chart then shows only those foods. Click a selection again to remove it.</p>
+  </div>
+  <label class="search"><span>Search name or brand</span><input type="search" id="q" autocomplete="off" disabled></label>
+</header>
+
+<div class="status" id="status" hidden>
+  <div class="wrap"><div class="in">
+    <div class="count" id="count"></div>
+    <div class="chips" id="chips"></div>
+    <button class="link" id="reset" disabled>Clear all</button>
+  </div></div>
+</div>
+<div class="sr" id="live" role="status"></div>
+
+<div class="wrap" id="load">Loading foods.csv…</div>
+
+<main class="wrap" id="main" hidden>
+  <section class="sec" aria-label="Type and quality">
+    <div class="grid">
+      <div id="c-group"></div>
+      <div id="c-subgroup"></div>
+      <div id="c-category"></div>
+      <div class="stack"><div id="c-grade"></div><div id="c-processing"></div></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-nut">
+    <h2 id="h-nut">Nutrition per 100 g</h2>
+    <div class="grid">
+      <div id="c-heat" class="heat wide2"></div>
+      <div id="c-kcal"></div><div id="c-fat"></div>
+      <div id="c-saturated"></div><div id="c-sugar"></div>
+      <div id="c-protein"></div><div id="c-salt"></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-label="Brand, country, labels and allergens">
+    <div class="grid">
+      <div id="c-brand"></div><div id="c-country"></div>
+      <div id="c-label"></div><div id="c-allergen"></div>
+    </div>
+    <p class="note">One food can have several countries, labels and allergens, so those counts add up to more than the number of foods.</p>
+  </section>
+
+  <section class="sec" aria-label="Additives and date added">
+    <div class="grid">
+      <div id="c-additives"></div>
+      <div id="c-added" class="wide3"></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-foods">
+    <div class="tablehead">
+      <h2 id="h-foods">Foods</h2>
+      <div class="pager">
+        <span id="where"></span>
+        <button class="link" id="prev">Previous</button>
+        <button class="link" id="next">Next</button>
+      </div>
+    </div>
+    <div class="scroll"><table id="table"></table></div>
+  </section>
+</main>
+
+<div id="tip" hidden></div>
+
+<script>
+'use strict';
+
+/* ---------- Helpers ---------- */
+
+const byId = id => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+const svg = (tag, attrs, parent) => {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.append(n);
+  return n;
+};
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+const num = v => nf.format(v);
+const foods = n => num(n) + (n === 1 ? ' food' : ' foods');
+const pct = r => r > 0 && r < .001 ? '<0.1%' : (r * 100).toFixed(r < .0995 ? 1 : 0) + '%';
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function parseCSV(text) {
+  const rows = [], n = text.length;
+  let row = [], i = 0;
+  while (i < n) {
+    let v = '';
+    if (text.charCodeAt(i) === 34) {
+      let j = i + 1;
+      for (;;) {
+        const q = text.indexOf('"', j);
+        if (q < 0) { v += text.slice(j); i = n; break; }
+        if (text.charCodeAt(q + 1) === 34) { v += text.slice(j, q + 1); j = q + 2; }
+        else { v += text.slice(j, q); i = q + 1; break; }
+      }
+    } else {
+      let j = i;
+      while (j < n) { const c = text.charCodeAt(j); if (c === 44 || c === 10 || c === 13) break; j++; }
+      v = text.slice(i, j);
+      i = j;
+    }
+    row.push(v);
+    if (text.charCodeAt(i) === 44) { if (++i === n) row.push(''); continue; }
+    if (text.charCodeAt(i) === 13) i++;
+    if (text.charCodeAt(i) === 10) i++;
+    rows.push(row);
+    row = [];
+  }
+  if (row.length) rows.push(row);
+  return rows;
+}
+
+/* ---------- Cross-filter engine ----------
+   Every filter owns one bit. fail[i] holds the bits of the filters that food i does not meet.
+   fail[i] === 0        -> the food is selected; it counts in every chart.
+   exactly one bit set  -> only that chart's own filter rejects it; it counts in that chart alone,
+                           so a chart keeps showing the bars you did not pick (in grey).            */
+
+let N = 0, fail, pass, passN = 0;
+const dims = [];
+
+function addDim(dim) {
+  dim.bit = dims.length;
+  dim.filter = null;
+  dim.own = null;
+  dim.ownN = 0;
+  dims.push(dim);
+  return dim;
+}
+
+function setFilter(dim, filter) {
+  dim.filter = filter;
+  if (filter && !dim.own) dim.own = new Int32Array(N);
+  const on = 1 << dim.bit, off = ~on;
+  if (!filter) for (let i = 0; i < N; i++) fail[i] &= off;
+  else {
+    const ok = dim.test(filter);
+    for (let i = 0; i < N; i++) if (ok(i)) fail[i] &= off; else fail[i] |= on;
+  }
+  table.page = 0;
+  schedule();
+}
+
+function recount() {
+  passN = 0;
+  for (const d of dims) d.ownN = 0;
+  for (let i = 0; i < N; i++) {
+    const f = fail[i];
+    if (f === 0) pass[passN++] = i;
+    else if ((f & (f - 1)) === 0) { const d = dims[31 - Math.clz32(f)]; d.own[d.ownN++] = i; }
+  }
+}
+
+/* Calls visit(list, length) for the foods a chart shows: the selected ones plus its own rejects. */
+function eachList(dim, visit) {
+  visit(pass, passN);
+  if (dim.ownN) visit(dim.own, dim.ownN);
+}
+
+let queued = false;
+const views = [];
+function schedule() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => { queued = false; render(); });
+}
+function render() {
+  recount();
+  for (const v of views) v.update();
+  renderStatus();
+}
+
+/* ---------- Dimensions ---------- */
+
+function categoryDim(id, title, cells, opt = {}) {
+  // Codes run from the most to the least common value; code K means "not stated".
+  const freq = new Map();
+  const lists = cells.map(c => c === '' ? [] : opt.multi ? c.split('|') : [c]);
+  for (const l of lists) for (const v of l) freq.set(v, (freq.get(v) || 0) + 1);
+  const values = opt.order
+    ? [...opt.order.filter(v => freq.has(v)), ...[...freq.keys()].filter(v => !opt.order.includes(v))]
+    : [...freq.keys()].sort((a, b) => freq.get(b) - freq.get(a) || (a < b ? -1 : 1));
+  const code = new Map(values.map((v, k) => [v, k]));
+  const K = values.length;
+  const start = new Uint32Array(N + 1), vals = [];
+  lists.forEach((l, i) => {
+    if (l.length) for (const v of l) vals.push(code.get(v)); else vals.push(K);
+    start[i + 1] = vals.length;
+  });
+  const flat = Int32Array.from(vals);
+  const names = values.map(v => opt.name ? opt.name(v) : v);
+  const dim = addDim({
+    id, title, K, names, start, flat, counts: new Int32Array(K + 1),
+    nameOf: k => k === K ? 'Not stated' : names[k],
+    test(sel) {
+      const flag = new Uint8Array(K + 1);
+      for (const k of sel) flag[k] = 1;
+      return i => { for (let p = start[i]; p < start[i + 1]; p++) if (flag[flat[p]]) return true; return false; };
+    },
+    tally() {
+      const c = this.counts.fill(0);
+      eachList(this, (list, n) => {
+        for (let q = 0; q < n; q++) for (let i = list[q], p = start[i], e = start[i + 1]; p < e; p++) c[flat[p]]++;
+      });
+      return c;
+    },
+    say(sel) {
+      const s = [...sel].map(k => this.nameOf(k));
+      return s.slice(0, 2).join(', ') + (s.length > 2 ? ` +${s.length - 2}` : '');
+    },
+  });
+  dim.base = new Int32Array(K + 1);
+  for (const k of flat) dim.base[k]++;
+  return dim;
+}
+
+const NOBIN = 255;
+
+/* Equal-width bins from 0. With open = true the last bin holds everything from its lower edge up. */
+function binnedDim(id, title, value, o) {
+  const bin = new Uint8Array(N).fill(NOBIN), base = new Int32Array(o.n);
+  let missing = 0;
+  for (let i = 0; i < N; i++) {
+    if (Number.isNaN(value[i])) { missing++; continue; }
+    // The small offset keeps decimals such as 0.3 / 0.1 = 2.9999999999999996 in the right bin.
+    base[bin[i] = clamp(Math.floor(value[i] / o.step + 1e-9), 0, o.n - 1)]++;
+  }
+  const edge = k => num(+(k * o.step).toFixed(6));
+  return addDim({
+    id, title, value, bin, base, missing, n: o.n, unit: o.unit || '', ticks: o.ticks, centred: o.centred, digits: o.digits || 0,
+    counts: new Int32Array(o.n),
+    range(a, b) {
+      if (o.range) return o.range(a, b);
+      const u = o.unit ? ' ' + o.unit : '';
+      if (o.open && b === o.n - 1) return `${edge(a)}${u} or more`;
+      return `${edge(a)}–${edge(b + 1)}${u}`;
+    },
+    test: f => i => bin[i] >= f.a && bin[i] <= f.b && bin[i] !== NOBIN,
+    tally() {
+      const c = this.counts.fill(0);
+      eachList(this, (list, n) => { for (let q = 0; q < n; q++) { const b = bin[list[q]]; if (b !== NOBIN) c[b]++; } });
+      return c;
+    },
+    say(f) { return this.range(f.a, f.b); },
+  });
+}
+
+/* Exact median of the selected foods, by counting ranks instead of sorting on every change. */
+function medianOf(value) {
+  const uniq = Float64Array.from(new Set(value.filter(v => !Number.isNaN(v)))).sort();
+  const at = new Map(Array.from(uniq, (v, k) => [v, k]));
+  const rank = Int32Array.from(value, v => Number.isNaN(v) ? -1 : at.get(v));
+  const c = new Int32Array(uniq.length);
+  return () => {
+    c.fill(0);
+    let n = 0;
+    for (let q = 0; q < passN; q++) { const r = rank[pass[q]]; if (r >= 0) { c[r]++; n++; } }
+    if (!n) return { n, median: NaN };
+    const pick = k => { let r = 0, s = c[0]; while (s <= k) s += c[++r]; return uniq[r]; };
+    return { n, median: (pick((n - 1) >> 1) + pick(n >> 1)) / 2 };
+  };
+}
+
+/* ---------- Tooltip ---------- */
+
+const tip = {
+  node: byId('tip'),
+  show(x, y, big, lines) {
+    this.node.replaceChildren(el('b', '', big), ...lines.filter(Boolean).map((t, k) => el(k ? 'small' : 'div', '', t)));
+    this.node.hidden = false;
+    const w = this.node.offsetWidth, h = this.node.offsetHeight;
+    const left = x + 14 + w > innerWidth - 6 ? x - w - 14 : x + 14;
+    const top = y + 16 + h > innerHeight - 6 ? y - h - 12 : y + 16;
+    this.node.style.transform = `translate(${Math.max(6, left)}px, ${Math.max(6, top)}px)`;
+  },
+  hide() { this.node.hidden = true; },
+};
+addEventListener('scroll', () => tip.hide(), { passive: true });
+
+/* "12% of the foods in this chart, 5.1% of all foods" */
+function share(dim, count, base) {
+  const shown = passN + dim.ownN;
+  const all = `${pct(base / N)} of all foods`;
+  return shown === N || !shown ? all : `${pct(count / shown)} of the foods in this chart, ${all}`;
+}
+
+/* ---------- Bar list ---------- */
+
+class BarList {
+  constructor(host, dim, opt = {}) {
+    Object.assign(this, { host, dim, ranked: !!opt.rows, base: opt.rows || dim.K, extra: 0, query: '' });
+    const hid = 'h-' + dim.id;
+    const head = el('div', 'head'), h = el('h3', '', dim.title);
+    h.id = hid;
+    head.append(h);
+    if (opt.find) {
+      const f = el('input', 'find');
+      f.type = 'search'; f.placeholder = 'Find'; f.autocomplete = 'off';
+      f.setAttribute('aria-label', `Find in ${dim.title}`);
+      const folded = dim.names.map(fold);
+      f.oninput = () => {
+        this.query = fold(f.value.trim());
+        this.match = this.query ? Uint8Array.from(folded, s => s.includes(this.query) ? 1 : 0) : null;
+        this.update();
+      };
+      head.append(f);
+    }
+    this.clear = el('button', 'link', 'Clear');
+    this.clear.setAttribute('aria-label', `Clear ${dim.title}`);
+    this.clear.onclick = () => setFilter(dim, null);
+    head.append(this.clear);
+
+    this.rows = el('div', 'rows');
+    this.rows.style.setProperty('--n', this.base);
+    this.pool = [];
+    host.setAttribute('role', 'group');
+    host.setAttribute('aria-labelledby', hid);
+    host.append(head, this.rows);
+    if (dim.base[dim.K]) {
+      this.none = this.makeRow();
+      this.none.classList.add('none');
+      host.append(this.none);
+    }
+    if (this.ranked) {
+      const foot = el('div', 'foot');
+      this.more = el('button', 'link', 'Show 20 more');
+      this.less = el('button', 'link', 'Show fewer');
+      this.more.onclick = () => { this.extra += 20; this.update(); };
+      this.less.onclick = () => { this.extra = 0; this.update(); };
+      foot.append(this.more, this.less);
+      host.append(foot);
+    }
+    const over = e => {
+      const r = e.target.closest('.row');
+      if (!r) return tip.hide();
+      const box = r.getBoundingClientRect();
+      const k = r.code, c = dim.counts[k];
+      const [x, y] = e.type === 'focusin' ? [box.left + 20, box.bottom - 10] : [e.clientX, e.clientY];
+      tip.show(x, y, foods(c), [dim.nameOf(k), share(dim, c, dim.base[k])]);
+    };
+    host.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') over(e); });
+    host.addEventListener('focusin', e => { if (e.target.matches('.row:focus-visible')) over(e); });
+    host.addEventListener('pointerleave', () => tip.hide());
+    host.addEventListener('focusout', () => tip.hide());
+  }
+
+  makeRow() {
+    const b = el('button', 'row');
+    b.name_ = el('span', 'name'); b.fill_ = el('span', 'fill'); b.num_ = el('span', 'num');
+    const track = el('span');
+    track.append(b.fill_);
+    b.append(b.name_, track, b.num_);
+    b.onclick = () => {
+      const sel = new Set(this.dim.filter);
+      if (!sel.delete(b.code)) sel.add(b.code);
+      setFilter(this.dim, sel.size ? sel : null);
+    };
+    return b;
+  }
+
+  fillRow(b, k, width) {
+    const c = this.dim.counts[k], on = !!this.dim.filter && this.dim.filter.has(k);
+    b.code = k;
+    b.name_.textContent = this.dim.nameOf(k);
+    b.num_.textContent = num(c);
+    b.fill_.style.width = width;
+    b.setAttribute('aria-pressed', on);
+  }
+
+  /* The most common values, always keeping the picked ones in view. */
+  top(limit) {
+    const { counts, K, filter } = this.dim, out = [];
+    let found = 0;
+    for (let k = 0; k < K; k++) {
+      const v = counts[k];
+      if (!v || (this.match && !this.match[k])) continue;
+      found++;
+      if (out.length === limit) { if (v <= counts[out[limit - 1]]) continue; out.pop(); }
+      let j = out.length;
+      while (j > 0 && counts[out[j - 1]] < v) { out[j] = out[j - 1]; j--; }
+      out[j] = k;
+    }
+    this.found = found;
+    if (filter && !this.match) {
+      const lost = [...filter].filter(k => k < K && !out.includes(k));
+      for (const k of lost) {
+        for (let j = out.length - 1; out.length >= limit && j >= 0; j--) if (!filter.has(out[j])) { out.splice(j, 1); break; }
+        out.push(k);
+      }
+      if (lost.length) out.sort((a, b) => counts[b] - counts[a] || a - b);
+    }
+    return out;
+  }
+
+  update() {
+    const { dim } = this, c = dim.tally();
+    const codes = this.ranked ? this.top(this.base + this.extra) : dim.names.map((_, k) => k);
+    let max = 0;
+    for (const k of codes) max = Math.max(max, c[k]);
+    codes.forEach((k, r) => {
+      const b = this.pool[r] || (this.pool[r] = this.makeRow());
+      if (!b.isConnected) this.rows.append(b);
+      this.fillRow(b, k, c[k] ? `max(2px, ${(c[k] / max * 100).toFixed(2)}%)` : '0');
+    });
+    for (let r = codes.length; r < this.pool.length; r++) this.pool[r].remove();
+    if (!codes.length) {
+      this.blank = this.blank || el('div', 'empty');
+      this.blank.textContent = this.query ? 'No match in the selected foods' : 'None in the selected foods';
+      this.rows.append(this.blank);
+    } else if (this.blank) this.blank.remove();
+    if (this.none) this.fillRow(this.none, dim.K, '0');
+    if (this.ranked) {
+      this.more.hidden = this.found <= codes.length;
+      this.more.textContent = `Show ${Math.min(20, this.found - codes.length)} more`;
+      this.less.hidden = !this.extra;
+    }
+    this.host.classList.toggle('picked', !!dim.filter);
+    this.clear.disabled = !dim.filter;
+  }
+}
+
+/* ---------- Histogram ---------- */
+
+const M = { l: 36, r: 8, t: 8, b: 20 };
+
+function yTicks(max) {
+  if (!max) return { list: [0], fmt: num };
+  const raw = max / 2, p = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [1, 2, 5, 10].map(m => m * p).filter(s => s <= raw).pop() || p);
+  const list = [];
+  for (let v = 0; v <= max; v += step) list.push(v);
+  const thin = list.length > 4 ? list.filter((_, k) => k % 2 === 0) : list;
+  const big = thin[thin.length - 1] >= 10000;
+  return { list: thin, fmt: v => big && v ? num(v / 1000) + 'K' : num(v) };
+}
+
+class Histogram {
+  constructor(host, dim, opt = {}) {
+    Object.assign(this, { host, dim, w: 0, h: opt.height || 104, at: 0 });
+    this.median = opt.median ? medianOf(dim.value) : null;
+    const head = el('div', 'head');
+    this.say = el('span', 'say');
+    this.clear = el('button', 'link', 'Clear');
+    this.clear.setAttribute('aria-label', `Clear ${dim.title}`);
+    this.clear.onclick = () => setFilter(dim, null);
+    head.append(el('h3', '', dim.title), this.say, this.clear);
+    this.plot = el('div', 'plot');
+    this.plot.style.height = this.h + 'px';
+    this.plot.tabIndex = 0;
+    this.plot.setAttribute('role', 'application');
+    this.plot.setAttribute('aria-label', `${dim.title} histogram. Arrow keys read the bars, Enter selects one, Shift and arrow select a range, Escape clears.`);
+    const s = this.svg = svg('svg', { 'aria-hidden': 'true' }, this.plot);
+    this.gGrid = svg('g', {}, s);
+    this.cur = svg('rect', { class: 'cur', visibility: 'hidden' }, s);
+    this.band = svg('rect', { class: 'band', visibility: 'hidden' }, s);
+    this.off = svg('path', { class: 'b-off' }, s);
+    this.on = svg('path', { class: 'b-on' }, s);
+    this.base = svg('line', { class: 'g-base' }, s);
+    this.edges = [svg('line', { class: 'edge' }, s), svg('line', { class: 'edge' }, s)];
+    this.gX = svg('g', {}, s);
+    host.append(head, this.plot);
+    this.events();
+    new ResizeObserver(() => {
+      const w = this.plot.clientWidth;
+      if (w && w !== this.w) { this.w = w; this.layout(); this.draw(); }
+    }).observe(this.plot);
+  }
+
+  layout() {
+    const { dim } = this;
+    this.bw = (this.w - M.l - M.r) / dim.n;
+    this.y0 = this.h - M.b;
+    this.gX.replaceChildren();
+    const room = (dim.ticks[1][0] - dim.ticks[0][0]) * this.bw, wide = 7 * dim.ticks[0][1].length + 6;
+    const every = dim.ticks[0][1].length > 1 ? Math.ceil(wide / room) : 1;
+    for (const [k, label] of dim.ticks.filter((_, j) => j % every === 0)) {
+      const x = M.l + (k + (dim.centred || label.endsWith('+') ? .5 : 0)) * this.bw;
+      if (!dim.centred) svg('line', { class: 'g-base', x1: x, x2: x, y1: this.y0, y2: this.y0 + 4 }, this.gX);
+      svg('text', { x, y: this.y0 + 15, 'text-anchor': 'middle' }, this.gX).textContent = label;
+    }
+    for (const [k, v] of Object.entries({ x1: M.l, x2: this.w - M.r, y1: this.y0, y2: this.y0 })) this.base.setAttribute(k, v);
+  }
+
+  update() {
+    this.dim.tally();
+    if (this.w) this.draw();
+    const f = this.dim.filter, parts = [];
+    if (this.median) {
+      const { n, median } = this.median();
+      if (n) parts.push(`median ${num(+median.toFixed(this.dim.digits))}${this.dim.unit ? ' ' + this.dim.unit : ''}`);
+      if (!f && passN > n) parts.push(`${num(passN - n)} not stated`);
+    }
+    this.say.textContent = parts.join(', ');
+    this.clear.disabled = !f;
+    if (this.drag && this.drag.moved && f) tip.show(this.px, this.py, foods(passN), [`${this.dim.title} ${this.dim.range(f.a, f.b)}`]);
+  }
+
+  bars(from, to, k0, max) {
+    const { counts } = this.dim, gap = this.bw > 9 ? 2 : 1, w = Math.max(1, this.bw - gap);
+    let d = '';
+    for (let k = from; k <= to; k++) {
+      if (!counts[k]) continue;
+      const h = Math.max(1, counts[k] / max * k0), x = M.l + k * this.bw + gap / 2, y = this.y0 - h, r = Math.min(4, w / 3, h);
+      d += `M${x.toFixed(2)} ${this.y0}V${(y + r).toFixed(2)}q0 ${-r} ${r} ${-r}h${(w - 2 * r).toFixed(2)}q${r} 0 ${r} ${r}V${this.y0}z`;
+    }
+    return d;
+  }
+
+  draw() {
+    const { dim } = this, f = dim.filter, n = dim.n, H = this.y0 - M.t;
+    let max = 0;
+    for (const c of dim.counts) if (c > max) max = c;
+    const { list, fmt } = yTicks(max);
+    this.gGrid.replaceChildren();
+    for (const v of list) {
+      const y = this.y0 - (max ? v / max * H : 0);
+      if (v) svg('line', { class: 'g-line', x1: M.l, x2: this.w - M.r, y1: y, y2: y }, this.gGrid);
+      svg('text', { x: M.l - 6, y: y + 4, 'text-anchor': 'end' }, this.gGrid).textContent = fmt(v);
+    }
+    this.on.setAttribute('d', max ? f ? this.bars(f.a, f.b, H, max) : this.bars(0, n - 1, H, max) : '');
+    this.off.setAttribute('d', max && f ? this.bars(0, f.a - 1, H, max) + this.bars(f.b + 1, n - 1, H, max) : '');
+    const vis = f ? 'visible' : 'hidden';
+    this.band.setAttribute('visibility', vis);
+    this.edges.forEach(e => e.setAttribute('visibility', vis));
+    if (f) {
+      const a = M.l + f.a * this.bw, b = M.l + (f.b + 1) * this.bw;
+      for (const [k, v] of Object.entries({ x: a, y: M.t - 4, width: b - a, height: H + 4 })) this.band.setAttribute(k, v);
+      [a, b].forEach((x, j) => {
+        for (const [k, v] of Object.entries({ x1: x, x2: x, y1: M.t - 4, y2: this.y0 })) this.edges[j].setAttribute(k, v);
+      });
+    }
+  }
+
+  hover(k, x, y) {
+    this.at = k;
+    const { dim } = this;
+    for (const [a, v] of Object.entries({ x: M.l + k * this.bw, y: M.t - 4, width: this.bw, height: this.y0 - M.t + 4, visibility: 'visible' })) this.cur.setAttribute(a, v);
+    const c = dim.counts[k];
+    tip.show(x, y, foods(c), [`${dim.title} ${dim.range(k, k)}`, share(dim, c, dim.base[k])]);
+    return `${dim.range(k, k)}: ${foods(c)}`;
+  }
+  leave() { this.cur.setAttribute('visibility', 'hidden'); tip.hide(); }
+
+  events() {
+    const { plot, dim } = this;
+    const pos = e => clamp((e.clientX - plot.getBoundingClientRect().left - M.l) / this.bw, 0, dim.n - 1e-6);
+    const zone = (p, e) => {
+      const f = dim.filter, near = (e.pointerType === 'mouse' ? 5 : 14) / this.bw;
+      if (!f) return 'new';
+      if (Math.abs(p - f.a) < near) return 'left';
+      if (Math.abs(p - f.b - 1) < near) return 'right';
+      return p > f.a && p < f.b + 1 ? 'move' : 'new';
+    };
+    plot.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      const p = pos(e), f = dim.filter, z = zone(p, e);
+      this.drag = { z, p, x: e.clientX, before: f, moved: false, anchor: z === 'left' ? f.b : z === 'right' ? f.a : Math.floor(p) };
+      plot.setPointerCapture(e.pointerId);
+    });
+    plot.addEventListener('pointermove', e => {
+      const p = pos(e), d = this.drag;
+      this.px = e.clientX; this.py = e.clientY;
+      if (!d) {
+        plot.style.cursor = { new: 'crosshair', move: 'grab', left: 'ew-resize', right: 'ew-resize' }[zone(p, e)];
+        if (e.pointerType === 'mouse') this.hover(Math.floor(p), e.clientX, e.clientY);
+        return;
+      }
+      if (!d.moved && Math.abs(e.clientX - d.x) < 4) return;
+      d.moved = true;
+      this.cur.setAttribute('visibility', 'hidden');
+      let a, b;
+      if (d.z === 'move') {
+        const s = clamp(Math.round(p - d.p), -d.before.a, dim.n - 1 - d.before.b);
+        a = d.before.a + s; b = d.before.b + s;
+      } else { const k = Math.floor(p); a = Math.min(d.anchor, k); b = Math.max(d.anchor, k); }
+      const f = dim.filter;
+      if (!f || f.a !== a || f.b !== b) setFilter(dim, { a, b });
+      else tip.show(this.px, this.py, foods(passN), [`${dim.title} ${dim.range(a, b)}`]);
+    });
+    plot.addEventListener('pointerup', e => {
+      const d = this.drag;
+      this.drag = null;
+      if (!d) return;
+      if (!d.moved) {
+        const k = Math.floor(d.p), f = d.before;
+        setFilter(dim, f && k >= f.a && k <= f.b ? null : { a: k, b: k });
+      } else tip.hide();
+    });
+    plot.addEventListener('pointercancel', () => {
+      // A touch that turned into a page scroll must not leave a selection behind.
+      if (this.drag && this.drag.moved) setFilter(dim, this.drag.before);
+      this.drag = null;
+      this.leave();
+    });
+    plot.addEventListener('pointerleave', () => { if (!this.drag) this.leave(); });
+    const speak = () => { const r = plot.getBoundingClientRect(); live(this.hover(this.at, r.left + M.l + (this.at + .5) * this.bw, r.bottom - 10)); };
+    plot.addEventListener('focus', () => { if (plot.matches(':focus-visible')) speak(); });
+    plot.addEventListener('blur', () => { this.anchor = null; this.leave(); });
+    plot.addEventListener('keydown', e => {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (step) {
+        if (!e.shiftKey) this.anchor = null; else if (this.anchor == null) this.anchor = this.at;
+        this.at = clamp(this.at + step, 0, dim.n - 1);
+        if (e.shiftKey) setFilter(dim, { a: Math.min(this.anchor, this.at), b: Math.max(this.anchor, this.at) });
+        speak();
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        const f = dim.filter;
+        setFilter(dim, f && f.a === this.at && f.b === this.at ? null : { a: this.at, b: this.at });
+      } else if (e.key === 'Escape') setFilter(dim, null);
+      else return;
+      e.preventDefault();
+    });
+  }
+}
+
+/* ---------- Heatmap of two nutrients ---------- */
+
+const RAMP = {
+  light: ['#84b9f3', '#6aabf1', '#519ced', '#338ced', '#257de0', '#2370cd', '#1b64be', '#1757ac', '#0f4a96', '#0e3d7e'],
+  dark: ['#1757ac', '#1b64be', '#2370cd', '#257de0', '#338ced', '#519ced', '#6aabf1', '#84b9f3', '#9dc8f7', '#cce3fd'],
+  lightOff: ['#dedede', '#8c8c8c'],
+  darkOff: ['#333333', '#848484'],
+};
+function lut(stops) {
+  const rgb = stops.map(h => [1, 3, 5].map(p => parseInt(h.slice(p, p + 2), 16)));
+  return Array.from({ length: 64 }, (_, k) => {
+    const t = k / 63 * (rgb.length - 1), j = Math.min(rgb.length - 2, Math.floor(t));
+    return `rgb(${rgb[j].map((v, c) => Math.round(v + (rgb[j + 1][c] - v) * (t - j))).join(',')})`;
+  });
+}
+
+class Heatmap {
+  constructor(host, axes, xId, yId) {
+    Object.assign(this, { host, axes, w: 0, h: 0, atX: 0, atY: 0 });
+    this.x = axes.find(d => d.id === xId);
+    this.y = axes.find(d => d.id === yId);
+    const self = this;
+    this.dim = addDim({
+      id: 'heat', title: '',
+      test(f) {
+        const bx = self.x.bin, by = self.y.bin;
+        return i => bx[i] >= f.x0 && bx[i] <= f.x1 && bx[i] !== NOBIN && by[i] >= f.y0 && by[i] <= f.y1 && by[i] !== NOBIN;
+      },
+      say: f => `${self.x.title} ${self.x.range(f.x0, f.x1)}, ${self.y.title} ${self.y.range(f.y0, f.y1)}`,
+    });
+    const pick = (axis, label) => {
+      const s = el('select');
+      s.setAttribute('aria-label', label);
+      for (const d of axes) s.append(new Option(`${d.title}, ${d.unit}`, d.id));
+      s.onchange = () => {
+        const d = axes.find(a => a.id === s.value), other = axis === 'x' ? 'y' : 'x';
+        if (this[other] === d) this[other] = this[axis];
+        this[axis] = d;
+        this.sx.value = this.x.id; this.sy.value = this.y.id;
+        this.atX = this.atY = 0;
+        this.layout();
+        setFilter(this.dim, null);
+      };
+      return s;
+    };
+    this.sy = pick('y', 'Vertical axis');
+    this.sx = pick('x', 'Horizontal axis');
+    this.sx.value = xId; this.sy.value = yId;
+    this.clear = el('button', 'link', 'Clear');
+    this.clear.setAttribute('aria-label', 'Clear heatmap selection');
+    this.clear.style.marginLeft = 'auto';
+    this.clear.onclick = () => setFilter(this.dim, null);
+    this.scale = el('div', 'scale');
+    this.scaleBar = el('div');
+    this.scaleText = [el('span'), el('span'), el('span')];
+    this.scale.append(this.scaleBar, ...this.scaleText);
+    const head = el('div', 'line'), foot = el('div', 'line');
+    head.append(this.sy, this.clear, this.scale);
+    this.note = el('span', 'say');
+    this.note.style.color = 'var(--muted)';
+    foot.append(this.note, this.sx);
+    this.plot = el('div', 'plot');
+    this.plot.tabIndex = 0;
+    this.plot.setAttribute('role', 'application');
+    this.plot.setAttribute('aria-label', 'Heatmap of two nutrients. Arrow keys read the cells, Enter selects one, Shift and arrow select a rectangle, Escape clears.');
+    this.canvas = el('canvas');
+    this.svg = svg('svg', { class: 'over', 'aria-hidden': 'true' });
+    this.gAxis = svg('g', {}, this.svg);
+    this.box = svg('rect', { class: 'box', visibility: 'hidden' }, this.svg);
+    this.cell = svg('rect', { class: 'cell', visibility: 'hidden' }, this.svg);
+    this.plot.append(this.canvas, this.svg);
+    host.append(head, this.plot, foot);
+    this.colours();
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { this.colours(); this.draw(); });
+    this.events();
+    new ResizeObserver(() => {
+      const { clientWidth: w, clientHeight: h } = this.plot;
+      if (w && (w !== this.w || h !== this.h)) { this.w = w; this.h = h; this.layout(); this.draw(); }
+    }).observe(this.plot);
+  }
+
+  colours() {
+    const mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    this.onLut = lut(RAMP[mode]);
+    this.offLut = lut(RAMP[mode + 'Off']);
+    this.scaleBar.style.background = `linear-gradient(to right, ${RAMP[mode].join(',')})`;
+  }
+
+  layout() {
+    if (!this.w) return;
+    const { x, y } = this;
+    this.cw = (this.w - M.l - M.r) / x.n;
+    this.ch = (this.h - M.t - M.b) / y.n;
+    this.y0 = this.h - M.b;
+    this.gAxis.replaceChildren();
+    for (const [k, label] of x.ticks) {
+      const px = M.l + (k + (label.endsWith('+') ? .5 : 0)) * this.cw;
+      svg('line', { class: 'g-base', x1: px, x2: px, y1: this.y0, y2: this.y0 + 4 }, this.gAxis);
+      svg('text', { x: px, y: this.y0 + 15, 'text-anchor': 'middle' }, this.gAxis).textContent = label;
+    }
+    for (const [k, label] of y.ticks) {
+      const py = this.y0 - (k + (label.endsWith('+') ? .5 : 0)) * this.ch;
+      svg('line', { class: 'g-base', x1: M.l - 4, x2: M.l, y1: py, y2: py }, this.gAxis);
+      svg('text', { x: M.l - 7, y: py + 4, 'text-anchor': 'end' }, this.gAxis).textContent = label;
+    }
+    svg('line', { class: 'g-base', x1: M.l, x2: this.w - M.r, y1: this.y0, y2: this.y0 }, this.gAxis);
+    svg('line', { class: 'g-base', x1: M.l, x2: M.l, y1: M.t, y2: this.y0 }, this.gAxis);
+    const dpr = devicePixelRatio || 1;
+    this.canvas.width = Math.round(this.w * dpr);
+    this.canvas.height = Math.round(this.h * dpr);
+  }
+
+  update() {
+    const nx = this.x.n, bx = this.x.bin, by = this.y.bin;
+    const c = this.counts = new Int32Array(nx * this.y.n);
+    let placed = 0, total = 0;
+    eachList(this.dim, (list, n) => {
+      total += n;
+      for (let q = 0; q < n; q++) {
+        const i = list[q];
+        if (bx[i] !== NOBIN && by[i] !== NOBIN) { c[by[i] * nx + bx[i]]++; placed++; }
+      }
+    });
+    this.max = 0;
+    for (const v of c) if (v > this.max) this.max = v;
+    this.note.textContent = total > placed ? `${foods(total - placed)} not shown: value missing` : '';
+    const mid = Math.round(Math.sqrt(this.max));
+    this.scale.style.visibility = this.max ? 'visible' : 'hidden';
+    this.scaleText[0].textContent = '1';
+    this.scaleText[1].textContent = mid > 1 && mid < this.max ? num(mid) : '';
+    this.scaleText[2].textContent = foods(this.max);
+    this.clear.disabled = !this.dim.filter;
+    this.clear.style.display = this.dim.filter ? '' : 'none';
+    this.draw();
+    const f = this.dim.filter;
+    if (this.drag && this.drag.moved && f) this.dragTip(f);
+  }
+
+  draw() {
+    if (!this.w || !this.counts) return;
+    const g = this.canvas.getContext('2d'), dpr = devicePixelRatio || 1, f = this.dim.filter, nx = this.x.n, ny = this.y.n;
+    g.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    const X = k => Math.round((M.l + k * this.cw) * dpr), Y = k => Math.round((this.y0 - k * this.ch) * dpr);
+    const gap = Math.max(1, Math.round(dpr * .75)), lm = Math.log(this.max);
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      const c = this.counts[y * nx + x];
+      if (!c) continue;
+      const on = !f || (x >= f.x0 && x <= f.x1 && y >= f.y0 && y <= f.y1);
+      const t = lm ? Math.log(c) / lm : 0;   // log scale: a few cells hold thousands of foods, most hold a handful
+      g.fillStyle = (on ? this.onLut : this.offLut)[Math.round(t * 63)];
+      g.fillRect(X(x) + gap, Y(y + 1), X(x + 1) - X(x) - gap, Y(y) - Y(y + 1) - gap);
+    }
+    this.place(this.box, f && [f.x0, f.x1, f.y0, f.y1]);
+  }
+
+  place(rect, r) {
+    rect.setAttribute('visibility', r ? 'visible' : 'hidden');
+    if (!r) return;
+    const [x0, x1, y0, y1] = r;
+    for (const [k, v] of Object.entries({
+      x: M.l + x0 * this.cw, y: this.y0 - (y1 + 1) * this.ch, width: (x1 - x0 + 1) * this.cw, height: (y1 - y0 + 1) * this.ch,
+    })) rect.setAttribute(k, v);
+  }
+
+  hover(cx, cy, px, py) {
+    this.atX = cx; this.atY = cy;
+    this.place(this.cell, [cx, cx, cy, cy]);
+    const c = this.counts[cy * this.x.n + cx];
+    const eg = [];
+    if (c) {
+      const bx = this.x.bin, by = this.y.bin;
+      eachList(this.dim, (list, n) => {
+        for (let q = 0; q < n && eg.length < 3; q++) { const i = list[q]; if (bx[i] === cx && by[i] === cy && name[i] && !eg.includes(name[i])) eg.push(name[i]); }
+      });
+    }
+    const where = `${this.x.title} ${this.x.range(cx, cx)}, ${this.y.title.toLowerCase()} ${this.y.range(cy, cy)}`;
+    tip.show(px, py, foods(c), [where, eg.length && (c > eg.length ? 'Such as ' : '') + eg.join('; ')]);
+    return `${where}: ${foods(c)}`;
+  }
+  leave() { this.place(this.cell, null); tip.hide(); }
+  dragTip(f) { tip.show(this.px, this.py, foods(passN), [this.dim.say(f)]); }
+
+  events() {
+    const { plot, dim } = this;
+    const pos = e => {
+      const r = plot.getBoundingClientRect();
+      return [clamp((e.clientX - r.left - M.l) / this.cw, 0, this.x.n - 1e-6), clamp((this.y0 - (e.clientY - r.top)) / this.ch, 0, this.y.n - 1e-6)];
+    };
+    const inside = ([x, y], f) => !!f && x >= f.x0 && x < f.x1 + 1 && y >= f.y0 && y < f.y1 + 1;
+    const rect = (x0, y0, x1, y1) => ({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0: Math.min(y0, y1), y1: Math.max(y0, y1) });
+    const same = (a, b) => a && b && a.x0 === b.x0 && a.x1 === b.x1 && a.y0 === b.y0 && a.y1 === b.y1;
+    plot.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      const p = pos(e);
+      this.drag = { p, cx: e.clientX, cy: e.clientY, before: dim.filter, move: inside(p, dim.filter), moved: false };
+      plot.setPointerCapture(e.pointerId);
+    });
+    plot.addEventListener('pointermove', e => {
+      const p = pos(e), d = this.drag;
+      this.px = e.clientX; this.py = e.clientY;
+      if (!d) {
+        plot.style.cursor = inside(p, dim.filter) ? 'grab' : 'crosshair';
+        const x = Math.floor(p[0]), y = Math.floor(p[1]);
+        if (e.pointerType === 'mouse') { if (this.counts[y * this.x.n + x]) this.hover(x, y, e.clientX, e.clientY); else this.leave(); }
+        return;
+      }
+      if (!d.moved && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < 4) return;
+      d.moved = true;
+      this.place(this.cell, null);
+      let f;
+      if (d.move) {
+        const b = d.before;
+        const sx = clamp(Math.round(p[0] - d.p[0]), -b.x0, this.x.n - 1 - b.x1), sy = clamp(Math.round(p[1] - d.p[1]), -b.y0, this.y.n - 1 - b.y1);
+        f = { x0: b.x0 + sx, x1: b.x1 + sx, y0: b.y0 + sy, y1: b.y1 + sy };
+      } else f = rect(...d.p.map(Math.floor), ...p.map(Math.floor));
+      if (!same(f, dim.filter)) setFilter(dim, f); else this.dragTip(f);
+    });
+    plot.addEventListener('pointerup', () => {
+      const d = this.drag;
+      this.drag = null;
+      if (!d) return;
+      if (d.moved) return tip.hide();
+      const [x, y] = d.p.map(Math.floor);
+      setFilter(dim, d.move ? null : { x0: x, x1: x, y0: y, y1: y });
+    });
+    plot.addEventListener('pointercancel', () => {
+      if (this.drag && this.drag.moved) setFilter(dim, this.drag.before);
+      this.drag = null;
+      this.leave();
+    });
+    plot.addEventListener('pointerleave', () => { if (!this.drag) this.leave(); });
+    const speak = () => {
+      const r = plot.getBoundingClientRect();
+      live(this.hover(this.atX, this.atY, r.left + M.l + (this.atX + 1) * this.cw, r.top + this.y0 - this.atY * this.ch));
+    };
+    plot.addEventListener('focus', () => { if (plot.matches(':focus-visible')) speak(); });
+    plot.addEventListener('blur', () => { this.anchor = null; this.leave(); });
+    plot.addEventListener('keydown', e => {
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (step) {
+        if (!e.shiftKey) this.anchor = null; else if (!this.anchor) this.anchor = [this.atX, this.atY];
+        this.atX = clamp(this.atX + step[0], 0, this.x.n - 1);
+        this.atY = clamp(this.atY + step[1], 0, this.y.n - 1);
+        if (e.shiftKey) setFilter(dim, rect(...this.anchor, this.atX, this.atY));
+        speak();
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        const f = rect(this.atX, this.atY, this.atX, this.atY);
+        setFilter(dim, same(f, dim.filter) ? null : f);
+      } else if (e.key === 'Escape') setFilter(dim, null);
+      else return;
+      e.preventDefault();
+    });
+  }
+}
+
+/* ---------- Table ---------- */
+
+const PAGE = 25;
+const table = {
+  page: 0, sort: 'added', desc: true, cols: [],
+
+  init(cols) {
+    this.cols = cols;
+    const t = byId('table'), group = el('colgroup'), head = el('tr');
+    for (const c of cols) {
+      const w = el('col');
+      w.style.width = c.width;
+      group.append(w);
+      const th = el('th', c.num ? 'r' : ''), b = el('button', '', c.label);
+      th.scope = 'col';
+      b.onclick = () => {
+        this.desc = this.sort === c.id ? !this.desc : !!c.num || c.id === 'added';
+        this.sort = c.id;
+        this.page = 0;
+        this.update();
+      };
+      th.append(b);
+      c.th = th;
+      head.append(th);
+    }
+    const thead = el('thead');
+    thead.append(head);
+    this.body = el('tbody');
+    t.append(el('caption', 'sr', 'Selected foods'), group, thead, this.body);
+    byId('prev').onclick = () => { this.page--; this.update(); };
+    byId('next').onclick = () => { this.page++; this.update(); };
+  },
+
+  /* Sorted once per column, then reused for every selection. Foods without a value always go last. */
+  order(c) {
+    if (c.sorted) return c.sorted;
+    const has = [], miss = [];
+    for (let i = 0; i < N; i++) (c.missing(i) ? miss : has).push(i);
+    if (c.num) has.sort((a, b) => c.value[a] - c.value[b] || a - b);
+    else if (c.plain) has.sort((a, b) => c.value[a] < c.value[b] ? -1 : c.value[a] > c.value[b] ? 1 : a - b);
+    else {
+      const uniq = [...new Set(has.map(i => c.value[i]))].sort(new Intl.Collator('en', { numeric: true }).compare);
+      const at = new Map(uniq.map((v, k) => [v, k]));
+      const rank = new Int32Array(N);
+      for (const i of has) rank[i] = at.get(c.value[i]);
+      has.sort((a, b) => rank[a] - rank[b] || a - b);
+    }
+    return c.sorted = { has, miss };
+  },
+
+  update() {
+    const c = this.cols.find(k => k.id === this.sort), { has, miss } = this.order(c);
+    const from = this.page * PAGE, out = [];
+    let seen = 0;
+    const take = i => { if (fail[i] === 0 && seen++ >= from) out.push(i); return out.length === PAGE; };
+    let full = false;
+    if (this.desc) for (let q = has.length - 1; q >= 0 && !full; q--) full = take(has[q]);
+    else for (let q = 0; q < has.length && !full; q++) full = take(has[q]);
+    for (let q = 0; q < miss.length && !full; q++) full = take(miss[q]);
+
+    this.body.replaceChildren(...out.map(i => {
+      const tr = el('tr');
+      for (const k of this.cols) {
+        const td = el('td', k.num ? 'r' : ''), miss = k.missing(i);
+        if (k.cell) k.cell(td, i);
+        else { td.textContent = miss ? '–' : k.show ? k.show(i) : k.value[i]; if (!k.num && !miss) td.title = td.textContent; }
+        if (miss) td.classList.add('na');
+        tr.append(td);
+      }
+      return tr;
+    }));
+    if (!passN) {
+      const tr = el('tr'), td = el('td', 'na', 'No foods match every filter. Remove one in the bar at the top.');
+      td.colSpan = this.cols.length;
+      tr.append(td);
+      this.body.append(tr);
+    }
+    for (const k of this.cols) k === c ? k.th.setAttribute('aria-sort', this.desc ? 'descending' : 'ascending') : k.th.removeAttribute('aria-sort');
+    byId('where').textContent = passN ? `${num(from + 1)}–${num(Math.min(from + PAGE, passN))} of ${num(passN)}` : '';
+    byId('prev').disabled = this.page === 0;
+    byId('next').disabled = from + PAGE >= passN;
+  },
+};
+
+/* ---------- Status bar and search ---------- */
+
+let liveTimer;
+function live(text) { clearTimeout(liveTimer); liveTimer = setTimeout(() => { byId('live').textContent = text; }, 250); }
+
+let active = [], lastN = -1;
+function renderStatus() {
+  active = active.filter(d => d.filter).concat(dims.filter(d => d.filter && !active.includes(d)));
+  byId('count').replaceChildren(el('b', '', num(passN)), ` ${active.length ? `of ${num(N)} ` : ''}foods`);
+  const chips = byId('chips'), had = chips.childElementCount;
+  chips.replaceChildren(...active.map(d => {
+    const b = el('button', 'chip'), t = el('span'), text = d.say(d.filter);
+    if (d.title) t.append(el('b', '', d.title), ' ');
+    t.append(text);
+    b.title = 'Remove this filter';
+    b.setAttribute('aria-label', `Remove filter: ${d.title} ${text}`);
+    b.append(t, el('i', '', '×'));
+    b.onclick = () => { if (d.id === 'search') byId('q').value = ''; setFilter(d, null); };
+    return b;
+  }));
+  if (active.length > had) chips.scrollLeft = chips.scrollWidth;
+  byId('reset').disabled = !active.length;
+  if (passN !== lastN) { if (lastN >= 0) live(`${foods(passN)} selected`); lastN = passN; }
+}
+
+/* ---------- Start ---------- */
+
+let name;
+
+function build(text) {
+  const rows = parseCSV(text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text);
+  const header = rows.shift();
+  N = rows.length;
+  fail = new Uint32Array(N);
+  pass = new Int32Array(N);
+  const col = key => {
+    const j = header.indexOf(key);
+    if (j < 0) throw new Error(`foods.csv has no column "${key}"`);
+    return rows.map(r => r[j] || '');
+  };
+  const nums = key => Float64Array.from(col(key), v => v === '' ? NaN : +v);
+
+  // A few names carry HTML entities such as &quot;
+  const decoder = el('textarea');
+  name = col('name').map(s => /&#?\w+;/.test(s) ? (decoder.innerHTML = s, decoder.value) : s);
+  const code = col('code'), brand = col('brand'), added = col('added');
+
+  /* Filters */
+  const hay = name.map((s, i) => fold(s + ' ' + brand[i]));
+  const search = addDim({
+    id: 'search', title: 'Search', say: q => `“${q}”`,
+    test(q) { const words = fold(q).split(/\s+/).filter(Boolean); return i => words.every(w => hay[i].includes(w)); },
+  });
+  const group = categoryDim('group', 'Food group', col('group'));
+  const subgroup = categoryDim('subgroup', 'Subgroup', col('subgroup'));
+  const category = categoryDim('category', 'Category', col('category'));
+  const grade = categoryDim('grade', 'Nutri-Score', col('grade'), { order: ['A', 'B', 'C', 'D', 'E'] });
+  const processing = categoryDim('processing', 'Processing', col('processing'), { order: ['Unprocessed', 'Kitchen ingredient', 'Processed', 'Ultra-processed'] });
+  const brands = categoryDim('brand', 'Brand', brand);
+  const country = categoryDim('country', 'Country', col('countries'), { multi: true });
+  const label = categoryDim('label', 'Label', col('labels'), { multi: true, name: cap });
+  const allergen = categoryDim('allergen', 'Allergen', col('allergens'), { multi: true, name: v => v === 'none' ? 'None (declared)' : cap(v) });
+
+  const ticks = (step, labels) => labels.map(l => [Math.round(parseFloat(l) / step), l]);
+  const g = { unit: 'g' };
+  const kcal = binnedDim('kcal', 'Energy', nums('kcal'), { step: 20, n: 46, open: true, unit: 'kcal', ticks: ticks(20, ['0', '200', '400', '600', '800', '900+']) });
+  const fat = binnedDim('fat', 'Fat', nums('fat'), { ...g, step: 2, n: 50, digits: 1, ticks: ticks(2, ['0', '20', '40', '60', '80', '100']) });
+  const saturated = binnedDim('saturated', 'Saturated fat', nums('saturated'), { ...g, step: 1, n: 41, open: true, digits: 1, ticks: ticks(1, ['0', '10', '20', '30', '40+']) });
+  const sugar = binnedDim('sugar', 'Sugar', nums('sugar'), { ...g, step: 2, n: 50, digits: 1, ticks: ticks(2, ['0', '20', '40', '60', '80', '100']) });
+  const protein = binnedDim('protein', 'Protein', nums('protein'), { ...g, step: 1, n: 51, open: true, digits: 1, ticks: ticks(1, ['0', '10', '20', '30', '40', '50+']) });
+  const salt = binnedDim('salt', 'Salt', nums('salt'), { ...g, step: .1, n: 41, open: true, digits: 2, ticks: ticks(.1, ['0', '1', '2', '3', '4+']) });
+  const additives = binnedDim('additives', 'Additives', nums('additives'), {
+    step: 1, n: 11, centred: true, ticks: ticks(1, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10+']),
+    range: (a, b) => b === 10 ? `${a} or more` : a === b ? `${a}` : `${a}–${b}`,
+  });
+
+  const monthIndex = s => +s.slice(0, 4) * 12 + +s.slice(5, 7) - 1;
+  const months = Float64Array.from(added, s => s === '' ? NaN : monthIndex(s));
+  let first = Infinity, last = 0;
+  for (const m of months) if (!Number.isNaN(m)) { first = Math.min(first, m); last = Math.max(last, m); }
+  first -= first % 12;
+  const monthName = k => `${MONTHS[(first + k) % 12]} ${Math.floor((first + k) / 12)}`;
+  const years = [];
+  for (let m = first; m <= last; m += 12) years.push([m - first, String(m / 12)]);
+  const addedDim = binnedDim('added', 'Added to the database', months.map(m => m - first), {
+    step: 1, n: last - first + 1, ticks: years, range: (a, b) => a === b ? monthName(a) : `${monthName(a)} – ${monthName(b)}`,
+  });
+
+  /* Charts */
+  byId('main').hidden = false;
+  views.push(
+    new BarList(byId('c-group'), group),
+    new BarList(byId('c-subgroup'), subgroup, { rows: 11, find: true }),
+    new BarList(byId('c-category'), category, { rows: 11, find: true }),
+    new BarList(byId('c-grade'), grade),
+    new BarList(byId('c-processing'), processing),
+    new Heatmap(byId('c-heat'), [kcal, fat, saturated, sugar, protein, salt], 'fat', 'kcal'),
+    ...[kcal, fat, saturated, sugar, protein, salt].map(d => new Histogram(byId('c-' + d.id), d, { median: true })),
+    new BarList(byId('c-brand'), brands, { rows: 10, find: true }),
+    new BarList(byId('c-country'), country, { rows: 10, find: true }),
+    new BarList(byId('c-label'), label, { rows: 10, find: true }),
+    new BarList(byId('c-allergen'), allergen, { rows: 10 }),
+    new Histogram(byId('c-additives'), additives, { median: true, height: 150 }),
+    new Histogram(byId('c-added'), addedDim, { height: 150 }),
+    table,
+  );
+
+  const text_ = (id, label, value, width) => ({ id, label, value, width, missing: i => value[i] === '' });
+  const numb = (dim, label, width) => ({ id: dim.id, label, value: dim.value, width, num: true, missing: i => Number.isNaN(dim.value[i]), show: i => num(dim.value[i]) });
+  table.init([
+    { ...text_('name', 'Name', name, '20%'), cell(td, i) {
+      const a = el('a', '', name[i] || 'Unnamed');
+      a.href = 'https://world.openfoodfacts.org/product/' + encodeURIComponent(code[i]);
+      a.target = '_blank'; a.rel = 'noopener';
+      td.title = a.textContent;
+      td.append(a);
+    } },
+    text_('brand', 'Brand', brand, '10.5%'),
+    text_('subgroup', 'Subgroup', col('subgroup'), '12%'),
+    text_('grade', 'Score', col('grade'), '5%'),
+    text_('processing', 'Processing', col('processing'), '10%'),
+    numb(kcal, 'kcal', '5%'), numb(fat, 'Fat', '4.5%'), numb(saturated, 'Sat.', '4.5%'), numb(sugar, 'Sugar', '5%'),
+    numb(protein, 'Protein', '5.5%'), numb(salt, 'Salt', '4.5%'), numb(additives, 'Additives', '6%'),
+    { ...text_('added', 'Added', added, '88px'), plain: true, show: i => added[i].slice(0, 10) },
+  ]);
+
+  byId('title').textContent = `${num(N)} foods from Open Food Facts`;
+  byId('status').hidden = false;
+  byId('reset').onclick = () => { byId('q').value = ''; for (const d of dims) if (d.filter) setFilter(d, null); };
+  const q = byId('q');
+  let timer;
+  q.disabled = false;
+  q.oninput = () => { clearTimeout(timer); timer = setTimeout(() => setFilter(search, q.value.trim() || null), 120); };
+  render();
+}
+
+(async () => {
+  const load = byId('load');
+  let text;
+  try {
+    const r = await fetch('foods.csv');
+    if (!r.ok) throw new Error(`the server answered ${r.status}`);
+    text = await r.text();
+  } catch (e) {
+    load.textContent = `Could not load foods.csv (${e.message}). Open this page from a web server, with foods.csv in the same folder as index.html.`;
+    return;
+  }
+  try { build(text); load.remove(); }
+  catch (e) { console.error(e); byId('main').hidden = true; load.textContent = `Could not read foods.csv: ${e.message}`; }
+})();
+</script>
+</body>
+</html>
