@@ -738,7 +738,7 @@ To check a config without drawing it, call `await checkConfig(config, store)`. I
 5. Choose `color` before the charts, because every chart uses it. Pick a category with 2 to 6 values that matters to the reader.
 6. Plan the page before you think about this library. Write down the fields that a reader looks for, the groups they belong to, and the charts and controls that show them. Then build that plan. The library changes how you make the charts, and the page still shows everything in your plan.
 7. Give each field that a reader may look for a chart of its own. In a list of houses, the price, the area and the age each get a `histogram`. Leave out only fields such as ids and links. If the page gets long, make the cards smaller and keep the charts. End with a table.
-8. Put the charts of one group next to each other. `width: 3` and `height: 150` fit four histograms in a row. A card needs at least 3 of the 12 columns. Set the same `height` for all charts in a row, because the tallest one sets the height of the row.
+8. Start with the charts of single fields, and put the numbers near the top. The charts that show how fields relate go below them, because they are large. A reader then finds each field without a long scroll. Put the charts of one group next to each other. `width: 3` and `height: 150` fit four histograms in a row. A card needs at least 3 of the 12 columns. Set the same `height` for all charts in a row, because the tallest one sets the height of the row.
 9. Choose the chart type by field:
    - a date: `area`
    - a number: `histogram`
@@ -749,7 +749,7 @@ To check a config without drawing it, call `await checkConfig(config, store)`. I
    - a latitude and a longitude: `dotmap`
    - a tree: `treemap`
 
-   These charts show how fields relate. Add them to the charts above:
+   These charts show how fields relate. Add them below the charts of single fields:
    - two numbers: `scatter` or `heatmap`
    - three or more numbers: `parallel`
    - two categories: `sankey` or `mosaic`
